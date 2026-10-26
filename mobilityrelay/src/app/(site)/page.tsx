@@ -80,7 +80,7 @@ export default function LandingPage() {
             <div className="space-y-4">
               <div className="rounded-lg border border-line bg-surface p-5 shadow-card">
                 <p className="text-[13px] font-bold text-ink-2">Score for an allowed pair (lower is better)</p>
-                <p className="mt-2 overflow-x-auto whitespace-nowrap font-mono text-[14px] text-ink">cost = −(100,000 + 120 × urgency + 2 × days waiting) + miles + 4 × |seat-width difference|</p>
+                <p className="mt-2 break-words font-mono text-[14px] leading-relaxed text-ink">cost = −(100,000 + 120 × urgency + 2 × days waiting) + miles + 4 × |seat-width difference|</p>
                 <p className="mt-2 text-[13px] text-ink-2">The fill reward dominates (the engine raises it automatically for very large pools), so filling one more request always outweighs every other term. The weights are policy choices made by people, shown openly.</p>
               </div>
               <ExampleComparison />

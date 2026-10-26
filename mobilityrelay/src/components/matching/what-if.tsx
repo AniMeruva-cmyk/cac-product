@@ -81,7 +81,7 @@ export function WhatIf() {
             { value: 'region', label: 'Pickup region' },
           ]}
         />
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3">
           {(variable === 'availability' || variable === 'region') && (
             <Field label="Equipment item" htmlFor="wi-item">
               <Select id="wi-item" value={targetItem} onChange={(e) => setItemId(e.target.value)}>
