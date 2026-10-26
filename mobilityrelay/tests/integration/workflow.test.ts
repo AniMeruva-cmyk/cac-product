@@ -7,6 +7,8 @@ import { dashboardMetrics, runIsOutdated } from '@/lib/domain/selectors';
 import type { Snapshot } from '@/lib/domain/types';
 import { compareMethods, isCompatible } from '@/lib/engine';
 
+const PASS_ALL = { frame: 'pass', wheels: 'pass', brakes: 'pass', folding: 'pass', parts: 'pass', cleaned: 'pass', capacityLabel: 'pass' } as const;
+
 const T0 = new Date('2026-10-20T15:00:00Z');
 let clock = T0;
 const advance = (days: number) => (clock = new Date(clock.getTime() + days * 86400000));
@@ -290,7 +292,7 @@ describe('dashboard', () => {
     const m = dashboardMetrics(s, clock);
     expect(m.pendingInspection).toBe(s.equipment.filter((e) => e.inspection === 'pending').length);
     expect(m.completedHandoffs).toBe(s.handoffs.filter((h) => h.status === 'completed').length);
-    const after = await store.dispatch({ type: 'equipment.inspect', id: s.equipment.find((e) => e.inspection === 'pending')!.id, outcome: 'approved', notes: '' });
+    const after = await store.dispatch({ type: 'equipment.inspect', id: s.equipment.find((e) => e.inspection === 'pending')!.id, outcome: 'approved', notes: '', checklist: PASS_ALL });
     expect(dashboardMetrics(after.snapshot, clock).pendingInspection).toBe(m.pendingInspection - 1);
   });
 
@@ -300,7 +302,25 @@ describe('dashboard', () => {
     let s = await store.load();
     expect(runIsOutdated(s)).toBe(false);
     const pend = s.equipment.find((e) => e.inspection === 'pending')!;
-    s = (await store.dispatch({ type: 'equipment.inspect', id: pend.id, outcome: 'approved', notes: '' })).snapshot;
+    s = (await store.dispatch({ type: 'equipment.inspect', id: pend.id, outcome: 'approved', notes: '', checklist: PASS_ALL })).snapshot;
     expect(runIsOutdated(s)).toBe(true);
+  });
+});
+
+describe('inspection checklist (demo store mirrors the database rules)', () => {
+  it('rollators need a passing brake check; failing checks block approval; needs-info keeps the item pending', async () => {
+    const store = new DemoStore(new MemoryStorage());
+    const s = await store.load();
+    const roll = (await store.dispatch({ type: 'equipment.create', input: { type: 'Rollator', description: 'Rollator for test', condition: 'Good', weightCapacity: 300, seatWidth: null, region: 'Charlotte', location: null, notes: '' } })).id!;
+    await expect(store.dispatch({ type: 'equipment.inspect', id: roll, outcome: 'approved', notes: '' })).rejects.toThrow(/brake check/);
+    await expect(store.dispatch({ type: 'equipment.inspect', id: roll, outcome: 'approved', notes: '', checklist: { ...PASS_ALL, brakes: 'fail' } })).rejects.toThrow(/cannot be approved/);
+    await expect(store.dispatch({ type: 'equipment.inspect', id: roll, outcome: 'approved', notes: '', checklist: { frame: 'pass' } })).rejects.toThrow(/Answer every/);
+    const ni = await store.dispatch({ type: 'equipment.inspect', id: roll, outcome: 'needs_info', notes: 'Missing a handgrip' });
+    expect(ni.snapshot.equipment.find((e) => e.id === roll)!.inspection).toBe('pending');
+    const ok = await store.dispatch({ type: 'equipment.inspect', id: roll, outcome: 'approved', notes: '', checklist: { ...PASS_ALL, folding: 'na' } });
+    const e = ok.snapshot.equipment.find((x) => x.id === roll)!;
+    expect(e.inspection).toBe('approved');
+    expect(e.specs?.brakesChecked).toBe(true);
+    expect(s).toBeTruthy();
   });
 });

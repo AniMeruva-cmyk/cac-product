@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Pencil, Plus, Search } from 'lucide-react';
-import { Card, EmptyState, Input, PageHeader, Select, Button, Field, Textarea } from '@/components/ui/primitives';
+import { Card, EmptyState, Input, PageHeader, Select, Button } from '@/components/ui/primitives';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { AvailabilityBadge, fmtDate, InspectionBadge } from '@/components/status';
 import { EquipmentForm } from '@/components/equipment-form';
+import { InspectionPanel } from '@/components/inspection-panel';
 import { History } from '@/components/history';
 import { Pager, usePage } from '@/components/pager';
 import { useWorkspace } from '@/lib/data/workspace';
@@ -192,10 +193,8 @@ function Filter({ id, label, value, onChange, options, noAll }: { id: string; la
 function EquipmentDetail({ id, onClose }: { id: string | null; onClose: () => void }) {
   const { snapshot, run } = useWorkspace();
   const e: Equipment | undefined = snapshot!.equipment.find((x) => x.id === id);
-  const [notes, setNotes] = useState('');
   const [confirm, setConfirm] = useState<null | 'reject' | 'withdraw' | 'unavailable' | 'reopen'>(null);
   const [editing, setEditing] = useState(false);
-  useEffect(() => setNotes(''), [id]);
   if (!e) return null;
   const events = snapshot!.audit.filter((a) => a.entity === 'equipment' && a.entityId === e.id);
   const handoff = snapshot!.handoffs.find((h) => h.equipmentId === e.id && ['approved', 'reserved', 'handed_off'].includes(h.status));
@@ -275,23 +274,7 @@ function EquipmentDetail({ id, onClose }: { id: string | null; onClose: () => vo
               )}
             </dl>
 
-            {e.inspection === 'pending' && e.availability !== 'withdrawn' && (
-              <div className="mt-5 rounded-md border border-line bg-sunken p-4">
-                <p className="text-sm font-bold text-ink">Record inspection</p>
-                <p className="mb-3 text-xs text-ink-2">Approve only after trained staff have checked, cleaned and tested the item. The software never approves equipment on its own.</p>
-                <Field label="Inspection notes" htmlFor="insp-notes" optional hint="Required when rejecting.">
-                  <Textarea id="insp-notes" value={notes} onChange={(x) => setNotes(x.target.value)} maxLength={300} />
-                </Field>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Button variant="primary" onClick={() => run({ type: 'equipment.inspect', id: e.id, outcome: 'approved', notes })}>
-                    Approve for matching
-                  </Button>
-                  <Button variant="danger" onClick={() => (notes.trim().length >= 3 ? run({ type: 'equipment.inspect', id: e.id, outcome: 'rejected', notes }) : setConfirm('reject'))}>
-                    Reject
-                  </Button>
-                </div>
-              </div>
-            )}
+            {e.inspection === 'pending' && e.availability !== 'withdrawn' && <InspectionPanel key={e.id} e={e} run={run} onRejectWithoutReason={() => setConfirm('reject')} />}
           </div>
           <div>
             <h3 className="mb-2 text-sm font-bold">Staff inspections</h3>
@@ -299,7 +282,7 @@ function EquipmentDetail({ id, onClose }: { id: string | null; onClose: () => vo
               <ul className="mb-4 space-y-1 text-sm">
                 {inspections.map((i) => (
                   <li key={i.id} className="text-ink-2">
-                    <span className="font-medium capitalize text-ink">{i.outcome}</span> by {i.actor}, {fmtDate(i.at)}
+                    <span className="font-medium text-ink">{i.outcome === 'needs_info' ? 'Needs more information' : i.outcome.charAt(0).toUpperCase() + i.outcome.slice(1)}</span> by {i.actor}, {fmtDate(i.at)}
                     {i.notes ? ` — ${i.notes}` : ''}
                   </li>
                 ))}

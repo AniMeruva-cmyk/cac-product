@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 
-export async function createDb(migrations = ['0001_schema.sql', '0002_functions.sql', '0003_platform.sql']) {
+export async function createDb(migrations = ['0001_schema.sql', '0002_functions.sql', '0003_platform.sql', '0004_safety.sql']) {
   const db = new PGlite();
   await db.exec(`
     create schema auth;

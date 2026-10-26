@@ -8,7 +8,7 @@ import type { EngineItem, EngineRequest } from '@/lib/engine/types';
 export const EXAMPLE_ITEMS: (EngineItem & { label: string })[] = [
   { id: 'T-01', type: 'Manual wheelchair', seatWidth: 18, weightLimit: 300, region: 'Matthews', eligible: true, label: 'Manual wheelchair, 18"' },
   { id: 'T-02', type: 'Transport chair', seatWidth: 18, weightLimit: 300, region: 'Huntersville', eligible: true, label: 'Transport chair, 18"' },
-  { id: 'T-03', type: 'Rollator', seatWidth: null, weightLimit: 350, region: 'Monroe', eligible: true, label: 'Rollator' },
+  { id: 'T-03', type: 'Rollator', seatWidth: null, weightLimit: 350, region: 'Monroe', eligible: true, brakesChecked: true, label: 'Rollator' },
   { id: 'T-04', type: 'Walker', seatWidth: null, weightLimit: 300, region: 'Concord', eligible: true, label: 'Walker' },
   { id: 'T-05', type: 'Manual wheelchair', seatWidth: 20, weightLimit: 350, region: 'Gastonia', eligible: true, label: 'Manual wheelchair, 20"' },
 ];
