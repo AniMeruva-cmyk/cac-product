@@ -23,6 +23,7 @@ import {
   UserRound,
   Map as MapIcon,
   Settings,
+  Scale,
 } from 'lucide-react';
 import { Brand, ThemeToggle } from '@/components/brand';
 import { Badge, Button, cn, Skeleton } from '@/components/ui/primitives';
@@ -50,7 +51,7 @@ function useNav() {
     { href: base + '/handoffs', label: 'Handoffs', icon: Route },
     { href: base + '/audit', label: 'Audit trail', icon: History },
   ];
-  if (base === '/demo') return [...DEMO_EXTRA, ...core, { href: '/demo/evidence', label: 'Evidence lab', icon: FlaskConical }];
+  if (base === '/demo') return [...DEMO_EXTRA, ...core, { href: '/demo/policy', label: 'Policy and fairness', icon: Scale }, { href: '/demo/evidence', label: 'Evidence lab', icon: FlaskConical }];
   return [...core, { href: '/org/settings', label: 'Organization settings', icon: Settings }, { href: '/account', label: 'My account', icon: UserRound }];
 }
 
