@@ -1,5 +1,6 @@
 'use client';
 
+import { useBase } from '@/lib/data/base';
 import Link from 'next/link';
 import { useMemo } from 'react';
 import { ArrowRight, ClipboardCheck, PlayCircle, ShieldCheck, Timer, UserCheck } from 'lucide-react';
@@ -12,6 +13,7 @@ import { dashboardMetrics, runIsOutdated } from '@/lib/domain/selectors';
 import { compareMethods } from '@/lib/engine';
 
 export default function DashboardPage() {
+  const base = useBase();
   const { snapshot, now, run } = useWorkspace();
   const s = snapshot!;
   const m = useMemo(() => dashboardMetrics(s, now), [s, now]);
@@ -25,13 +27,13 @@ export default function DashboardPage() {
   const approvedNotReserved = s.handoffs.filter((h) => h.status === 'approved');
 
   const actions = [
-    m.pendingInspection > 0 && { icon: ClipboardCheck, text: `${m.pendingInspection} donated item${m.pendingInspection === 1 ? '' : 's'} awaiting inspection`, href: '/inventory?inspection=pending', cta: 'Inspect' },
-    m.unverifiedRequests > 0 && { icon: UserCheck, text: `${m.unverifiedRequests} request${m.unverifiedRequests === 1 ? '' : 's'} need verification before matching`, href: '/requests?verification=unverified', cta: 'Verify' },
-    (!m.latest || outdated) && { icon: PlayCircle, text: !m.latest ? 'No matching run yet for the current queue' : 'Inventory or requests changed since the last matching run', href: '/matching', cta: 'Run matching' },
-    m.openProposals > 0 && !outdated && { icon: ShieldCheck, text: `${m.openProposals} proposed assignment${m.openProposals === 1 ? '' : 's'} awaiting a coordinator decision`, href: '/matching', cta: 'Review' },
-    approvedNotReserved.length > 0 && { icon: Timer, text: `${approvedNotReserved.length} approved assignment${approvedNotReserved.length === 1 ? '' : 's'} need a pickup reservation`, href: '/handoffs', cta: 'Reserve' },
-    soon.length > 0 && { icon: Timer, text: `${soon.length} reservation${soon.length === 1 ? '' : 's'} expire within 48 hours`, href: '/handoffs', cta: 'Open' },
-    handedOff.length > 0 && { icon: ClipboardCheck, text: `${handedOff.length} handoff${handedOff.length === 1 ? '' : 's'} awaiting follow-up to complete`, href: '/handoffs', cta: 'Complete' },
+    m.pendingInspection > 0 && { icon: ClipboardCheck, text: `${m.pendingInspection} donated item${m.pendingInspection === 1 ? '' : 's'} awaiting inspection`, href: base + '/inventory?inspection=pending', cta: 'Inspect' },
+    m.unverifiedRequests > 0 && { icon: UserCheck, text: `${m.unverifiedRequests} request${m.unverifiedRequests === 1 ? '' : 's'} need verification before matching`, href: base + '/requests?verification=unverified', cta: 'Verify' },
+    (!m.latest || outdated) && { icon: PlayCircle, text: !m.latest ? 'No matching run yet for the current queue' : 'Inventory or requests changed since the last matching run', href: base + '/matching', cta: 'Run matching' },
+    m.openProposals > 0 && !outdated && { icon: ShieldCheck, text: `${m.openProposals} proposed assignment${m.openProposals === 1 ? '' : 's'} awaiting a coordinator decision`, href: base + '/matching', cta: 'Review' },
+    approvedNotReserved.length > 0 && { icon: Timer, text: `${approvedNotReserved.length} approved assignment${approvedNotReserved.length === 1 ? '' : 's'} need a pickup reservation`, href: base + '/handoffs', cta: 'Reserve' },
+    soon.length > 0 && { icon: Timer, text: `${soon.length} reservation${soon.length === 1 ? '' : 's'} expire within 48 hours`, href: base + '/handoffs', cta: 'Open' },
+    handedOff.length > 0 && { icon: ClipboardCheck, text: `${handedOff.length} handoff${handedOff.length === 1 ? '' : 's'} awaiting follow-up to complete`, href: base + '/handoffs', cta: 'Complete' },
   ].filter(Boolean) as { icon: typeof Timer; text: string; href: string; cta: string }[];
 
   const chart = m.byType.map((t) => ({ name: t.type.replace('Manual wheelchair', 'Manual chair'), Available: t.available, Requests: t.demand }));
@@ -51,13 +53,13 @@ export default function DashboardPage() {
         }
       />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Approved, available equipment" value={m.approvedAvailable} sub="Eligible for matching" href="/inventory?inspection=approved&availability=available" />
-        <Stat label="Pending inspections" value={m.pendingInspection} tone={m.pendingInspection ? 'warn' : undefined} sub="Never matched until approved" href="/inventory?inspection=pending" />
-        <Stat label="Active requests" value={m.activeRequests} sub={`${m.matchableRequests} verified · ${m.unverifiedRequests} unverified`} href="/requests" />
-        <Stat label="Proposed assignments" value={m.latest ? m.openProposals : '—'} sub={m.latest ? `From ${m.latest.id}${outdated ? ' (outdated)' : ''}` : 'Run matching to generate'} href="/matching" />
-        <Stat label="High-priority requests" value={m.highPriority.length} tone={m.highPriority.length ? 'danger' : undefined} sub="Urgent, verified, still waiting" href="/requests?urgency=3" />
-        <Stat label="Active handoffs" value={m.activeHandoffs} sub="Approved, reserved or handed off" href="/handoffs" />
-        <Stat label="Completed handoffs" value={m.completedHandoffs} tone="accent" sub="Follow-up confirmed" href="/handoffs?view=completed" />
+        <Stat label="Approved, available equipment" value={m.approvedAvailable} sub="Eligible for matching" href={base + "/inventory?inspection=approved&availability=available"} />
+        <Stat label="Pending inspections" value={m.pendingInspection} tone={m.pendingInspection ? 'warn' : undefined} sub="Never matched until approved" href={base + "/inventory?inspection=pending"} />
+        <Stat label="Active requests" value={m.activeRequests} sub={`${m.matchableRequests} verified · ${m.unverifiedRequests} unverified`} href={base + "/requests"} />
+        <Stat label="Proposed assignments" value={m.latest ? m.openProposals : '—'} sub={m.latest ? `From ${m.latest.id}${outdated ? ' (outdated)' : ''}` : 'Run matching to generate'} href={base + "/matching"} />
+        <Stat label="High-priority requests" value={m.highPriority.length} tone={m.highPriority.length ? 'danger' : undefined} sub="Urgent, verified, still waiting" href={base + "/requests?urgency=3"} />
+        <Stat label="Active handoffs" value={m.activeHandoffs} sub="Approved, reserved or handed off" href={base + "/handoffs"} />
+        <Stat label="Completed handoffs" value={m.completedHandoffs} tone="accent" sub="Follow-up confirmed" href={base + "/handoffs?view=completed"} />
         <Stat label="Equipment utilization" value={pct(m.utilization)} sub={`${m.placed} of ${m.inService} approved items placed`} />
       </div>
 
@@ -68,7 +70,7 @@ export default function DashboardPage() {
             title="Allocation comparison on current data"
             description="Both methods run on exactly the same approved equipment and verified requests, right now."
             actions={
-              <Link href="/compare" className="text-[13px] font-medium text-accent hover:underline">
+              <Link href={base + "/compare"} className="text-[13px] font-medium text-accent hover:underline">
                 Full comparison
               </Link>
             }
@@ -182,7 +184,7 @@ export default function DashboardPage() {
               id="act-h"
               title="Recent activity"
               actions={
-                <Link href="/audit" className="text-[13px] font-medium text-accent hover:underline">
+                <Link href={base + "/audit"} className="text-[13px] font-medium text-accent hover:underline">
                   Audit trail
                 </Link>
               }

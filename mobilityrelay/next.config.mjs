@@ -8,6 +8,14 @@ const securityHeaders = [
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  async redirects() {
+    // The original single-workspace routes now live under the isolated demo.
+    return ['dashboard', 'inventory', 'requests', 'matching', 'compare', 'handoffs', 'audit'].map((p) => ({
+      source: `/${p}`,
+      destination: `/demo/${p}`,
+      permanent: false,
+    }));
+  },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

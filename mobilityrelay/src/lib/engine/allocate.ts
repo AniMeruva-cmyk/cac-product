@@ -1,7 +1,10 @@
-import { isCompatible } from './compatibility';
+import { isCompatible, travelOk } from './compatibility';
 import { haversineMiles, legacyMiles, resolvePoint } from './geo';
 import { hungarian } from './hungarian';
 import {
+  CONDITION_RANK,
+  DEFAULT_DEADLINE_REWARD,
+  DEFAULT_PREFERENCE_PENALTY,
   isSeated,
   LEGACY_WEIGHTS,
   type AllocationResult,
@@ -23,6 +26,35 @@ export function pairMiles(item: EngineItem, req: EngineRequest, mode: EngineMode
 }
 
 /**
+ * Distance used for scoring: a routed road distance from the configured
+ * provider when available, otherwise the straight-line estimate (flagged).
+ */
+export function pairDistance(item: EngineItem, req: EngineRequest, opts: EngineOptions): { miles: number; estimated: boolean } {
+  const mode = opts.mode ?? 'v2';
+  if (mode !== 'legacy' && opts.distance) {
+    const d = opts.distance(item, req);
+    if (d && Number.isFinite(d.miles)) return d;
+  }
+  return { miles: pairMiles(item, req, mode), estimated: true };
+}
+
+/** Soft preferences: never block a match, only add a small, explainable penalty. */
+export function preferenceOutcome(item: EngineItem, req: EngineRequest): { met: string[]; unmet: string[] } {
+  const met: string[] = [];
+  const unmet: string[] = [];
+  const p = req.prefs;
+  if (!p) return { met, unmet };
+  if (p.preferredType) (item.type === p.preferredType ? met : unmet).push(`Preferred type: ${p.preferredType}`);
+  if (p.minCondition) {
+    const ok = item.condition != null && CONDITION_RANK[item.condition] >= CONDITION_RANK[p.minCondition];
+    (ok ? met : unmet).push(`Condition ${p.minCondition} or better`);
+  }
+  if (p.wantsFoldable) (item.foldable === true ? met : unmet).push('Folding preferred');
+  if (p.wheels != null) (item.wheels === p.wheels ? met : unmet).push(`${p.wheels} wheels preferred`);
+  return { met, unmet };
+}
+
+/**
  * Cost of assigning `item` to `req` (lower is better). Same formula as the
  * prototype, evaluated in the same floating-point order so results are
  * bit-identical:
@@ -37,8 +69,17 @@ export function costBreakdown(
   fillReward: number = w.match,
 ): CostBreakdown {
   const seatDiff = isSeated(item.type) && item.seatWidth != null && req.seatWidth != null ? Math.abs(item.seatWidth - req.seatWidth) : 0;
-  const total = -(fillReward + w.urgency * req.urgency + w.waiting * req.waitingDays) + w.mile * miles + w.seatInch * seatDiff;
+  let total = -(fillReward + w.urgency * req.urgency + w.waiting * req.waitingDays) + w.mile * miles + w.seatInch * seatDiff;
+  // v3 terms. Both are exactly 0 for data without deadlines or preferences, so
+  // legacy and v2 results are unchanged (tested).
+  const deadlineReward = req.daysUntilNeeded != null ? (w.deadline ?? DEFAULT_DEADLINE_REWARD) * Math.max(0, 14 - Math.max(0, req.daysUntilNeeded)) : 0;
+  const pref = req.prefs ? preferenceOutcome(item, req) : null;
+  const preferencePenalty = pref ? (w.preference ?? DEFAULT_PREFERENCE_PENALTY) * pref.unmet.length : 0;
+  if (deadlineReward) total -= deadlineReward;
+  if (preferencePenalty) total += preferencePenalty;
   return {
+    ...(req.daysUntilNeeded != null ? { deadlineReward } : {}),
+    ...(pref ? { preferencePenalty, prefsMet: pref.met, prefsUnmet: pref.unmet } : {}),
     fillReward,
     urgencyReward: w.urgency * req.urgency,
     waitingReward: w.waiting * req.waitingDays,
@@ -111,7 +152,17 @@ export function optimize(items: EngineItem[], requests: EngineRequest[], opts: E
 
   // Precompute compatibility and distance once.
   const feas: boolean[][] = its.map((it) => rqs.map((rq) => isCompatible(it, rq, vetoed)));
-  const dist: number[][] = its.map((it, i) => rqs.map((rq, j) => (feas[i]![j] ? pairMiles(it, rq, mode) : 0)));
+  const est: boolean[][] = its.map(() => rqs.map(() => true));
+  const dist: number[][] = its.map((it, i) =>
+    rqs.map((rq, j) => {
+      if (!feas[i]![j]) return 0;
+      const d = pairDistance(it, rq, { ...opts, mode });
+      est[i]![j] = d.estimated;
+      // Transportation is a hard rule: beyond the recipient's travel limit (and not deliverable) = infeasible.
+      if (!travelOk(it, rq, d.miles)) feas[i]![j] = false;
+      return d.miles;
+    }),
+  );
 
   let fillReward = w.match;
   if (mode === 'v2') {
@@ -140,7 +191,9 @@ export function optimize(items: EngineItem[], requests: EngineRequest[], opts: E
     if (i < its.length && j >= 0 && j < rqs.length && feas[i]![j]) {
       const it = its[i]!;
       const rq = rqs[j]!;
-      matches.push({ itemId: it.id, requestId: rq.id, miles: dist[i]![j]!, cost: costBreakdown(it, rq, w, dist[i]![j]!, fillReward) });
+      const cost = costBreakdown(it, rq, w, dist[i]![j]!, fillReward);
+      if (mode !== 'legacy') cost.distanceEstimated = est[i]![j]!;
+      matches.push({ itemId: it.id, requestId: rq.id, miles: dist[i]![j]!, cost });
       usedItems.add(it.id);
       usedReqs.add(rq.id);
     }
@@ -184,7 +237,8 @@ export function firstComeFirstServed(items: EngineItem[], requests: EngineReques
     for (const it of free) {
       if (taken.has(it.id) || !isCompatible(it, r, vetoed)) continue;
       const fit = isSeated(it.type) && it.seatWidth != null && r.seatWidth != null ? Math.abs(it.seatWidth - r.seatWidth) : 0;
-      const m = pairMiles(it, r, mode);
+      const m = pairDistance(it, r, { ...opts, mode }).miles;
+      if (!travelOk(it, r, m)) continue;
       const key = m + w.seatInch * fit;
       if (key < bestKey) {
         bestKey = key;
@@ -204,6 +258,46 @@ export function firstComeFirstServed(items: EngineItem[], requests: EngineReques
     matches,
     unmatchedRequestIds: rqs.filter((r) => !served.has(r.id)).map((r) => r.id),
     unusedItemIds: free.filter((i) => !taken.has(i.id)).map((i) => i.id),
+    fillReward: w.match,
+    matrixSize: 0,
+    ms: now() - t0,
+  };
+}
+
+/**
+ * Second baseline for research comparisons: nearest-compatible greedy.
+ * Consider every compatible (item, request) pair from shortest trip to
+ * longest and accept a pair whenever both sides are still free. Locally
+ * sensible (short trips first) but blind to who else needs the item.
+ */
+export function nearestGreedy(items: EngineItem[], requests: EngineRequest[], opts: EngineOptions = {}): AllocationResult {
+  const t0 = now();
+  const mode: EngineMode = opts.mode ?? 'v2';
+  const w = opts.weights ?? LEGACY_WEIGHTS;
+  const { its, rqs } = pool(items, requests, mode);
+  const pairs: { it: EngineItem; rq: EngineRequest; miles: number }[] = [];
+  for (const it of its)
+    for (const rq of rqs) {
+      if (!isCompatible(it, rq, opts.vetoedPairs)) continue;
+      const m = pairDistance(it, rq, { ...opts, mode }).miles;
+      if (travelOk(it, rq, m)) pairs.push({ it, rq, miles: m });
+    }
+  pairs.sort((a, b) => a.miles - b.miles || byId(a.it, b.it) || byId(a.rq, b.rq));
+  const ui = new Set<string>();
+  const ur = new Set<string>();
+  const matches: MatchRecord[] = [];
+  for (const p of pairs) {
+    if (ui.has(p.it.id) || ur.has(p.rq.id)) continue;
+    ui.add(p.it.id);
+    ur.add(p.rq.id);
+    matches.push({ itemId: p.it.id, requestId: p.rq.id, miles: p.miles, cost: costBreakdown(p.it, p.rq, w, p.miles) });
+  }
+  return {
+    method: 'fcfs',
+    mode,
+    matches,
+    unmatchedRequestIds: rqs.filter((r) => !ur.has(r.id)).map((r) => r.id),
+    unusedItemIds: its.filter((i) => !ui.has(i.id)).map((i) => i.id),
     fillReward: w.match,
     matrixSize: 0,
     ms: now() - t0,

@@ -1,4 +1,4 @@
-import { isSeated, pairKey, SEAT_TOLERANCE_IN, type EngineItem, type EngineRequest } from './types';
+import { isSeated, pairKey, SEAT_DEPTH_TOLERANCE_IN, SEAT_TOLERANCE_IN, type EngineItem, type EngineRequest } from './types';
 
 /**
  * Hard compatibility constraints.
@@ -15,7 +15,7 @@ import { isSeated, pairKey, SEAT_TOLERANCE_IN, type EngineItem, type EngineReque
  * These checks express logistical fit only. They are not a medical
  * suitability determination; trained staff make that decision.
  */
-export type CheckKey = 'eligible' | 'open' | 'type' | 'weight' | 'seat' | 'veto';
+export type CheckKey = 'eligible' | 'open' | 'type' | 'weight' | 'seat' | 'veto' | 'seatDepth' | 'width' | 'fold' | 'handle' | 'brakes' | 'delivery' | 'travel';
 
 export interface CheckResult {
   key: CheckKey;
@@ -33,6 +33,7 @@ export function checkCompatibility(
   item: EngineItem,
   req: EngineRequest,
   vetoed?: ReadonlySet<string>,
+  miles?: number,
 ): CompatibilityReport {
   const checks: CheckResult[] = [];
   checks.push({
@@ -73,6 +74,7 @@ export function checkCompatibility(
     }
     checks.push({ key: 'seat', pass: seatOk, label: 'Seat width within 1 inch', detail });
   }
+  for (const c of extendedChecks(item, req, miles)) checks.push(c);
   if (vetoed && vetoed.size) {
     const v = vetoed.has(pairKey(item.id, req.id));
     checks.push({
@@ -99,5 +101,60 @@ export function isCompatible(item: EngineItem, req: EngineRequest, vetoed?: Read
     if (Math.abs(item.seatWidth - req.seatWidth) > SEAT_TOLERANCE_IN) return false;
   }
   if (vetoed && vetoed.has(pairKey(item.id, req.id))) return false;
+  if (hasExtended(item, req) && extendedChecks(item, req, undefined).some((c) => !c.pass)) return false;
   return true;
+}
+
+/** True when either side uses any v3 attribute (fast path: legacy data never does). */
+function hasExtended(item: EngineItem, req: EngineRequest): boolean {
+  return (
+    req.seatDepth != null ||
+    req.maxOverallWidth != null ||
+    !!req.needsFoldable ||
+    req.handleHeight != null ||
+    !!req.needsDelivery ||
+    (item.type === 'Rollator' && item.brakesChecked === false)
+  );
+}
+
+/**
+ * Mandatory physical and logistical requirements added in v3. A requirement
+ * that cannot be verified because the item's attribute was never recorded
+ * FAILS: the engine never recommends equipment it cannot show is compatible.
+ * The travel-distance rule is evaluated separately by the optimizer (it needs
+ * the distance), and only reported here when `miles` is supplied.
+ */
+export function extendedChecks(item: EngineItem, req: EngineRequest, miles: number | undefined): CheckResult[] {
+  const out: CheckResult[] = [];
+  if (item.type === 'Rollator' && item.brakesChecked === false) {
+    out.push({ key: 'brakes', pass: false, label: 'Brakes passed inspection', detail: 'Brakes failed or were not checked at inspection' });
+  }
+  if (req.seatDepth != null && isSeated(item.type)) {
+    const ok = item.seatDepth != null && Math.abs(item.seatDepth - req.seatDepth) <= SEAT_DEPTH_TOLERANCE_IN;
+    out.push({ key: 'seatDepth', pass: ok, label: `Seat depth within ${SEAT_DEPTH_TOLERANCE_IN} inches`, detail: item.seatDepth == null ? 'Seat depth not recorded for this item' : `Seat depth ${item.seatDepth}" vs needed ${req.seatDepth}"` });
+  }
+  if (req.maxOverallWidth != null) {
+    const ok = item.overallWidth != null && item.overallWidth <= req.maxOverallWidth;
+    out.push({ key: 'width', pass: ok, label: 'Fits through doorway', detail: item.overallWidth == null ? 'Overall width not recorded for this item' : `Overall width ${item.overallWidth}" vs doorway ${req.maxOverallWidth}"` });
+  }
+  if (req.needsFoldable) {
+    out.push({ key: 'fold', pass: item.foldable === true, label: 'Folds', detail: item.foldable === true ? 'Item folds' : item.foldable === false ? 'Item does not fold' : 'Foldability not recorded' });
+  }
+  if (req.handleHeight != null && (item.type === 'Walker' || item.type === 'Rollator' || item.handleHeightMin != null)) {
+    const ok = item.handleHeightMin != null && item.handleHeightMax != null && req.handleHeight >= item.handleHeightMin && req.handleHeight <= item.handleHeightMax;
+    out.push({ key: 'handle', pass: ok, label: 'Handle height adjusts to fit', detail: item.handleHeightMin == null || item.handleHeightMax == null ? 'Handle-height range not recorded' : `Range ${item.handleHeightMin}–${item.handleHeightMax}" vs needed ${req.handleHeight}"` });
+  }
+  if (req.needsDelivery) {
+    out.push({ key: 'delivery', pass: item.canDeliver === true, label: 'Can be delivered', detail: item.canDeliver ? 'Delivery available' : 'Pickup only; recipient needs delivery' });
+  }
+  if (miles !== undefined && req.maxTravelMiles != null && !item.canDeliver) {
+    const ok = miles <= req.maxTravelMiles;
+    out.push({ key: 'travel', pass: ok, label: 'Within travel range', detail: `${miles.toFixed(1)} mi vs recipient limit ${req.maxTravelMiles} mi` });
+  }
+  return out;
+}
+
+/** Travel rule: recipient's maximum pickup distance (waived when the item can be delivered). */
+export function travelOk(item: EngineItem, req: EngineRequest, miles: number): boolean {
+  return req.maxTravelMiles == null || !!item.canDeliver || miles <= req.maxTravelMiles;
 }

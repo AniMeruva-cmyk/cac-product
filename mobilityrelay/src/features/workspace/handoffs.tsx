@@ -1,5 +1,6 @@
 'use client';
 
+import { useBase } from '@/lib/data/base';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarClock, Check, PackageCheck, X } from 'lucide-react';
@@ -22,6 +23,7 @@ const VIEWS: { v: View; label: string }[] = [
 ];
 
 export default function HandoffsPage() {
+  const base = useBase();
   const { snapshot, run, now } = useWorkspace();
   const s = snapshot!;
   const initial = useInitialQuery();
@@ -79,7 +81,7 @@ export default function HandoffsPage() {
         {view === 'proposed' ? (
           <Card>
             {proposals.length === 0 ? (
-              <EmptyState title="No proposals awaiting approval" action={<Link href="/matching" className="text-sm font-medium text-accent hover:underline">Go to Matching</Link>}>
+              <EmptyState title="No proposals awaiting approval" action={<Link href={base + "/matching"} className="text-sm font-medium text-accent hover:underline">Go to Matching</Link>}>
                 Run matching to generate proposals, then approve them from the Matching workspace where each one is explained.
               </EmptyState>
             ) : (
@@ -99,7 +101,7 @@ export default function HandoffsPage() {
                         <Button size="sm" variant="primary" icon={<Check className="h-3.5 w-3.5" aria-hidden />} onClick={() => run({ type: 'proposal.approve', proposalId: p.id })}>
                           Approve
                         </Button>
-                        <Link href="/matching" className="inline-flex h-8 items-center rounded border border-line px-2.5 text-[13px] font-medium hover:bg-sunken">
+                        <Link href={base + "/matching"} className="inline-flex h-8 items-center rounded border border-line px-2.5 text-[13px] font-medium hover:bg-sunken">
                           Explain
                         </Link>
                       </span>

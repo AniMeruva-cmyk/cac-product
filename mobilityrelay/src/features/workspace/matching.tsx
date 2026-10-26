@@ -1,5 +1,6 @@
 'use client';
 
+import { useBase } from '@/lib/data/base';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeft, Check, PlayCircle, X } from 'lucide-react';
@@ -330,6 +331,7 @@ function ProposalRow({ p, selected, onSelect }: { p: Proposal; selected: boolean
 }
 
 function ProposalExplanation({ proposalId, result }: { proposalId: string; result: AllocationResult }) {
+  const base = useBase();
   const { snapshot, now, run } = useWorkspace();
   const input = useMemo(() => engineInput(snapshot!, now), [snapshot, now]);
   const [reject, setReject] = useState(false);
@@ -444,7 +446,7 @@ function ProposalExplanation({ proposalId, result }: { proposalId: string; resul
       {p.status === 'approved' && (
         <p className="text-[13px] text-ink-2">
           Approved.{' '}
-          <Link href="/handoffs" className="font-medium text-accent hover:underline">
+          <Link href={base + "/handoffs"} className="font-medium text-accent hover:underline">
             Continue in Handoffs
           </Link>
         </p>

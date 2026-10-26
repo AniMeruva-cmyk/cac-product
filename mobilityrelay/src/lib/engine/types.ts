@@ -43,7 +43,28 @@ export interface EngineItem {
   location?: GeoPoint | null;
   /** True only when staff-approved AND currently available. */
   eligible: boolean;
+  // ---- Optional extended attributes (v3). Absent = not recorded. ----
+  /** Seat depth in inches (seated equipment). */
+  seatDepth?: number | null;
+  /** Overall open width in inches (must fit through the recipient's narrowest doorway). */
+  overallWidth?: number | null;
+  foldable?: boolean | null;
+  /** Adjustable handle-height range in inches (walkers, rollators). */
+  handleHeightMin?: number | null;
+  handleHeightMax?: number | null;
+  wheels?: number | null;
+  /** Rollators: brakes checked at inspection. `false` makes the item ineligible. */
+  brakesChecked?: boolean | null;
+  condition?: Condition | null;
+  /** Donor or organization can deliver the item. */
+  canDeliver?: boolean | null;
 }
+
+export const CONDITION_RANK: Record<Condition, number> = { 'Like new': 3, Good: 2, Fair: 1, Poor: 0 };
+export type Condition = 'Like new' | 'Good' | 'Fair' | 'Poor';
+
+/** Allowed |item seat depth − requested seat depth| in inches. */
+export const SEAT_DEPTH_TOLERANCE_IN = 2;
 
 /** A recipient request as the engine sees it. */
 export interface EngineRequest {
@@ -60,6 +81,30 @@ export interface EngineRequest {
   location?: GeoPoint | null;
   /** True only when the request is active and verified (open for matching). */
   open: boolean;
+  // ---- Optional extended requirements (v3). Absent = no requirement. ----
+  /** Needed seat depth in inches (±2 in). */
+  seatDepth?: number | null;
+  /** Narrowest doorway or passage in inches: item overall width must not exceed it. */
+  maxOverallWidth?: number | null;
+  /** Must fold (e.g. for car transport). */
+  needsFoldable?: boolean | null;
+  /** Needed handle height in inches: must fall within the item's adjustable range. */
+  handleHeight?: number | null;
+  /** Recipient cannot travel; the item must be deliverable. */
+  needsDelivery?: boolean | null;
+  /** Farthest the recipient can travel to pick up (miles). Ignored when the item can be delivered. */
+  maxTravelMiles?: number | null;
+  /** Soft preferences: unmet preferences add a small penalty but never block a match. */
+  prefs?: RequestPreferences | null;
+  /** Days until the equipment is needed (e.g. a discharge date). Sooner = higher priority. */
+  daysUntilNeeded?: number | null;
+}
+
+export interface RequestPreferences {
+  preferredType?: EquipmentType | null;
+  minCondition?: Condition | null;
+  wantsFoldable?: boolean | null;
+  wheels?: number | null;
 }
 
 export interface Weights {
@@ -73,7 +118,14 @@ export interface Weights {
   mile: number;
   /** Penalty per inch of seat-width difference. */
   seatInch: number;
+  /** Penalty per unmet soft preference (v3; treated as 15 when omitted). */
+  preference?: number;
+  /** Reward per day sooner than 14 days that the equipment is needed (v3; treated as 10 when omitted). */
+  deadline?: number;
 }
+
+export const DEFAULT_PREFERENCE_PENALTY = 15;
+export const DEFAULT_DEADLINE_REWARD = 10;
 
 /** The original prototype's weights. Never change these silently. */
 export const LEGACY_WEIGHTS: Readonly<Weights> = Object.freeze({ match: 100000, urgency: 120, waiting: 2, mile: 1, seatInch: 4 });
@@ -94,10 +146,24 @@ export interface EngineOptions {
   weights?: Weights;
   /** Pairs a coordinator has rejected, as `${itemId}>${requestId}`. Treated as incompatible. */
   vetoedPairs?: ReadonlySet<string>;
+  /**
+   * Optional routed distance provider (v2/v3 only). Return undefined to fall back
+   * to the straight-line estimate. Used when a routing service is configured.
+   */
+  distance?: (item: EngineItem, req: EngineRequest) => { miles: number; estimated: boolean } | undefined;
 }
 
 export interface CostBreakdown {
   fillReward: number;
+  /** v3: reward for a near deadline (0 when none). */
+  deadlineReward?: number;
+  /** v3: penalty for unmet soft preferences (0 when none). */
+  preferencePenalty?: number;
+  /** v3: names of unmet / met soft preferences. */
+  prefsMet?: string[];
+  prefsUnmet?: string[];
+  /** True when distance is a straight-line estimate rather than a routed road distance. */
+  distanceEstimated?: boolean;
   urgencyReward: number;
   waitingReward: number;
   distancePenalty: number;
