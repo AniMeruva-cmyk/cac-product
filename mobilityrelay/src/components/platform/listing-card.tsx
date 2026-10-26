@@ -65,7 +65,7 @@ export function ListingCard({ l, sb, saved, onSavedChange }: { l: Listing; sb: S
             </Button>
           )}
         </div>
-        <p className="mt-2 text-[11px] text-ink-3">Requests are reviewed by the organization; equipment is never promised to a specific person from this page.</p>
+        <p className="mt-2 text-xs text-ink-3">Requests are reviewed by the organization; equipment is never promised to a specific person from this page.</p>
       </div>
     </Card>
   );

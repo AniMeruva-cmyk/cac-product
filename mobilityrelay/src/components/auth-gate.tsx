@@ -55,7 +55,7 @@ export function AuthGate({ children, title }: { children: (ctx: { session: Sessi
 
 export function Breadcrumbs({ items }: { items: { href?: string; label: string }[] }) {
   return (
-    <nav aria-label="Breadcrumb" className="mb-3 text-[13px] text-ink-2">
+    <nav aria-label="Breadcrumb" className="mb-3 text-sm text-ink-2">
       <ol className="flex flex-wrap items-center gap-1">
         {items.map((it, i) => (
           <li key={i} className="flex items-center gap-1">

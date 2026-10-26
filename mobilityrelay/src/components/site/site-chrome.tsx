@@ -6,74 +6,105 @@ import { useEffect, useState } from 'react';
 import { Bell, Menu, X } from 'lucide-react';
 import { Brand, ThemeToggle } from '@/components/brand';
 import { cn } from '@/components/ui/primitives';
+import { DisplaySettings, LanguageSwitch } from '@/components/display-settings';
 import { useSession } from '@/lib/supabase/client';
+import { useT } from '@/lib/i18n';
+import type { MessageKey } from '@/lib/i18n/dict';
 
-const LINKS = [
-  { href: '/find', label: 'Find equipment' },
-  { href: '/map', label: 'Map' },
-  { href: '/donate', label: 'Donate' },
-  { href: '/organizations', label: 'Organizations' },
-  { href: '/how-it-works', label: 'How it works' },
+/** Four task-based destinations, the same everywhere on the public site. */
+const LINKS: { href: string; key: MessageKey }[] = [
+  { href: '/find', key: 'nav.find' },
+  { href: '/donate', key: 'nav.donate' },
+  { href: '/how-it-works', key: 'nav.how' },
+  { href: '/help', key: 'nav.help' },
 ];
 
-function AccountLink() {
+function AccountLink({ block }: { block?: boolean }) {
+  const t = useT();
   const { configured, loading, session } = useSession();
   if (!configured || loading) return null;
+  const cls = cn('inline-flex min-h-11 items-center rounded px-3 text-base font-medium text-ink hover:bg-sunken', block && 'w-full');
   return session ? (
-    <span className="flex items-center gap-1">
-      <Link href="/account/notifications" className="rounded p-2 text-ink-2 hover:bg-sunken hover:text-ink" aria-label="Notifications">
-        <Bell className="h-4 w-4" aria-hidden />
+    <span className={cn('flex items-center gap-1', block && 'flex-col items-stretch')}>
+      <Link href="/account/notifications" className={cls}>
+        <Bell className="mr-2 h-5 w-5" aria-hidden />
+        {t('nav.notifications')}
       </Link>
-      <Link href="/account" className="rounded px-3 py-2 text-sm font-medium text-ink hover:bg-sunken">
-        My account
+      <Link href="/account" className={cls}>
+        {t('nav.account')}
       </Link>
     </span>
   ) : (
-    <Link href="/login" className="rounded px-3 py-2 text-sm font-medium text-ink hover:bg-sunken">
-      Sign in
+    <Link href="/login" className={cls}>
+      {t('nav.signin')}
     </Link>
   );
 }
 
 export function SiteHeader() {
+  const t = useT();
   const path = usePathname();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
+  const active = (href: string) => path === href || path.startsWith(href + '/');
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex min-h-[4.5rem] max-w-6xl items-center gap-3 px-4 sm:px-6">
         <Brand />
-        <nav aria-label="Site" className="ml-4 hidden items-center gap-0.5 text-sm lg:flex">
+        <nav aria-label={t('nav.menu.open')} className="ml-4 hidden items-center gap-1 xl:flex">
           {LINKS.map((l) => (
-            <Link key={l.href} href={l.href} aria-current={path === l.href ? 'page' : undefined} className={cn('rounded px-3 py-2 hover:bg-sunken hover:text-ink', path === l.href ? 'font-medium text-ink' : 'text-ink-2')}>
-              {l.label}
+            <Link
+              key={l.href}
+              href={l.href}
+              aria-current={active(l.href) ? 'page' : undefined}
+              className={cn('inline-flex min-h-11 items-center rounded px-3 text-base hover:bg-sunken', active(l.href) ? 'font-bold text-ink underline decoration-2 underline-offset-8' : 'font-medium text-ink')}
+            >
+              {t(l.key)}
             </Link>
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-1">
-          <div className="hidden sm:block">
+          <div className="hidden lg:flex lg:items-center lg:gap-1">
+            <DisplaySettings compact />
+            <LanguageSwitch />
             <AccountLink />
           </div>
-          <Link href="/demo" className="inline-flex h-9 items-center rounded bg-accent px-3.5 text-sm font-medium text-accent-ink hover:bg-accent/90">
-            Explore interactive demo
+          <Link href="/demo" className="hidden min-h-11 items-center rounded border-2 border-accent px-3 text-base font-bold text-accent hover:bg-accent-soft sm:inline-flex">
+            {t('nav.demo')}
           </Link>
-          <button type="button" className="rounded p-2 text-ink-2 hover:bg-sunken lg:hidden" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="site-menu" aria-label={open ? 'Close menu' : 'Open menu'}>
+          <button
+            type="button"
+            className="inline-flex min-h-11 items-center gap-2 rounded border-2 border-line px-3 text-base font-bold text-ink hover:bg-sunken xl:hidden"
+            onClick={() => setOpen((o) => !o)}
+            aria-expanded={open}
+            aria-controls="site-menu"
+          >
             {open ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
+            {open ? t('nav.menu.close') : t('nav.menu.open')}
           </button>
         </div>
       </div>
       {open && (
-        <nav id="site-menu" aria-label="Site" className="border-t border-line bg-surface px-4 py-3 lg:hidden">
+        <nav id="site-menu" aria-label={t('nav.menu.open')} className="border-t border-line bg-surface px-4 py-3 xl:hidden">
           <ul className="space-y-1">
             {LINKS.map((l) => (
               <li key={l.href}>
-                <Link href={l.href} className="block rounded px-3 py-2 text-[15px] text-ink hover:bg-sunken">
-                  {l.label}
+                <Link href={l.href} aria-current={active(l.href) ? 'page' : undefined} className="flex min-h-12 items-center rounded px-3 text-lg font-medium text-ink hover:bg-sunken">
+                  {t(l.key)}
                 </Link>
               </li>
             ))}
-            <li className="sm:hidden">
-              <AccountLink />
+            <li>
+              <Link href="/demo" className="flex min-h-12 items-center rounded px-3 text-lg font-medium text-accent hover:bg-sunken">
+                {t('nav.demo')}
+              </Link>
+            </li>
+            <li className="border-t border-line pt-2 lg:hidden">
+              <AccountLink block />
+            </li>
+            <li className="flex flex-wrap gap-1 lg:hidden">
+              <DisplaySettings />
+              <LanguageSwitch />
             </li>
           </ul>
         </nav>
@@ -83,39 +114,49 @@ export function SiteHeader() {
 }
 
 export function SiteFooter() {
+  const t = useT();
+  const L = ({ href, children }: { href: string; children: React.ReactNode }) => (
+    <Link href={href} className="block py-1.5 text-ink-2 underline-offset-2 hover:text-ink hover:underline">
+      {children}
+    </Link>
+  );
   return (
-    <footer className="border-t border-line">
-      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 text-[13px] text-ink-2 sm:grid-cols-4 sm:px-6">
-        <div className="sm:col-span-1">
+    <footer className="border-t border-line bg-surface">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-base sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+        <div>
           <p className="font-bold text-ink">MobilityRelay</p>
-          <p className="mt-1">Matching donated mobility equipment to the people it fits. A 2026 Congressional App Challenge entry.</p>
+          <p className="mt-2 text-sm text-ink-2">{t('footer.disclaimer')}</p>
+          <div className="mt-3">
+            <ThemeToggle />
+          </div>
         </div>
-        <nav aria-label="Product" className="space-y-1">
-          <p className="font-bold text-ink">Use it</p>
-          <Link href="/find" className="block py-1 hover:text-ink">Find equipment</Link>
-          <Link href="/donate" className="block py-1 hover:text-ink">Donate equipment</Link>
-          <Link href="/organizations" className="block py-1 hover:text-ink">Participating organizations</Link>
-          <Link href="/org/register" className="block py-1 hover:text-ink">Register an organization</Link>
-        </nav>
-        <nav aria-label="Learn" className="space-y-1">
-          <p className="font-bold text-ink">Learn</p>
-          <Link href="/how-it-works" className="block py-1 hover:text-ink">How it works</Link>
-          <Link href="/methodology" className="block py-1 hover:text-ink">Methodology</Link>
-          <Link href="/evidence" className="block py-1 hover:text-ink">Evidence lab</Link>
-          <Link href="/architecture" className="block py-1 hover:text-ink">Architecture</Link>
-          <Link href="/demo" className="block py-1 hover:text-ink">Interactive demo</Link>
-        </nav>
-        <nav aria-label="About" className="space-y-1">
-          <p className="font-bold text-ink">About</p>
-          <Link href="/about" className="block py-1 hover:text-ink">About</Link>
-          <Link href="/accessibility" className="block py-1 hover:text-ink">Accessibility</Link>
-          <Link href="/privacy" className="block py-1 hover:text-ink">Privacy</Link>
-          <Link href="/terms" className="block py-1 hover:text-ink">Terms</Link>
-          <Link href="/contact" className="block py-1 hover:text-ink">Contact</Link>
-          <ThemeToggle />
-        </nav>
+        <div>
+          <p className="font-bold text-ink">Get equipment</p>
+          <L href="/find">{t('nav.find')}</L>
+          <L href="/map">Map of equipment</L>
+          <L href="/organizations">Participating organizations</L>
+          <L href="/account/requests/new">Ask for equipment</L>
+        </div>
+        <div>
+          <p className="font-bold text-ink">Give or organize</p>
+          <L href="/donate">{t('nav.donate')}</L>
+          <L href="/org/register">Register an organization</L>
+          <L href="/demo">{t('nav.demo')}</L>
+          <L href="/demo/showcase">Judge showcase</L>
+        </div>
+        <div>
+          <p className="font-bold text-ink">Learn and get help</p>
+          <L href="/help">{t('nav.help')}</L>
+          <L href="/how-it-works">{t('nav.how')}</L>
+          <L href="/methodology">Methodology</L>
+          <L href="/evidence">Evidence lab</L>
+          <L href="/about">About</L>
+          <L href="/accessibility">Accessibility</L>
+          <L href="/privacy">Privacy</L>
+          <L href="/terms">Terms</L>
+          <L href="/contact">Contact</L>
+        </div>
       </div>
-      <p className="border-t border-line px-4 py-3 text-center text-xs text-ink-3">MobilityRelay does not provide medical advice or fitting. Compatibility checks are logistical; qualified professionals decide what a person needs.</p>
     </footer>
   );
 }

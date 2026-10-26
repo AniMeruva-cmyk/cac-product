@@ -88,7 +88,7 @@ export default function InventoryPage() {
           <Filter id="f-sort" label="Sort" value={sort} onChange={(v) => setSort(v as SortKey)} options={[['id', 'ID'], ['received', 'Newest received'], ['type', 'Type']]} noAll />
         </div>
         {pendingCount > 0 && inspection !== 'pending' && (
-          <p className="border-b border-line bg-warn-soft px-4 py-2 text-[13px] text-warn">
+          <p className="border-b border-line bg-warn-soft px-4 py-2 text-sm text-warn">
             {pendingCount} item{pendingCount === 1 ? '' : 's'} awaiting inspection.{' '}
             <button type="button" className="font-bold underline" onClick={() => setInspection('pending')}>
               Show them
@@ -106,7 +106,7 @@ export default function InventoryPage() {
               <table className="w-full text-sm">
                 <caption className="sr-only">Equipment inventory</caption>
                 <thead>
-                  <tr className="border-b border-line text-left text-[13px] text-ink-2">
+                  <tr className="border-b border-line text-left text-sm text-ink-2">
                     <th scope="col" className="px-4 py-2 font-medium">ID</th>
                     <th scope="col" className="px-4 py-2 font-medium">Equipment</th>
                     <th scope="col" className="px-4 py-2 font-medium">Specs</th>
@@ -120,7 +120,7 @@ export default function InventoryPage() {
                 <tbody>
                   {pg.slice.map((e) => (
                     <tr key={e.id} className="border-b border-line last:border-0 hover:bg-sunken/60">
-                      <td className="px-4 py-2.5 font-mono text-[13px]">{e.id}</td>
+                      <td className="px-4 py-2.5 font-mono text-sm">{e.id}</td>
                       <td className="max-w-[280px] px-4 py-2.5">
                         <div className="font-medium text-ink">{e.type}</div>
                         <div className="truncate text-xs text-ink-3">{e.description}</div>
@@ -148,7 +148,7 @@ export default function InventoryPage() {
                 <li key={e.id}>
                   <button type="button" onClick={() => setSelected(e.id)} className="w-full px-4 py-3 text-left hover:bg-sunken/60">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[13px] text-ink-2">{e.id}</span>
+                      <span className="font-mono text-sm text-ink-2">{e.id}</span>
                       <span className="font-medium">{e.type}</span>
                     </div>
                     <div className="mt-0.5 text-xs text-ink-3">

@@ -172,7 +172,7 @@ export function EquipmentForm({ open, onOpenChange, editing, onSaved }: { open: 
           <Textarea id="eq-notes" value={d.notes} onChange={(e) => set('notes', e.target.value)} maxLength={500} />
         </Field>
         <details className="sm:col-span-2 rounded border border-line p-3" open={!!(d.brand || d.seatDepth || d.overallWidth || d.foldable || d.handleMin || d.handleMax || d.brakes || d.canDeliver)}>
-          <summary className="cursor-pointer text-[13px] font-medium text-ink">Detailed specifications (optional)</summary>
+          <summary className="cursor-pointer text-sm font-medium text-ink">Detailed specifications (optional)</summary>
           <p className="mt-2 text-xs text-ink-2">Unknown measurements are fine, but a request that requires one (for example a doorway width) will not be matched with an item whose measurement is unknown.</p>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
             <Field label="Brand" htmlFor="eq-brand" error={err('specs.brand')}><Input id="eq-brand" value={d.brand} maxLength={60} onChange={(e) => set('brand', e.target.value)} /></Field>

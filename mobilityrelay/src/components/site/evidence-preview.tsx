@@ -25,11 +25,11 @@ export function EvidencePreview() {
   return (
     <div className="rounded-lg border border-line bg-surface shadow-card">
       <table className="w-full text-sm tabular">
-        <caption className="border-b border-line px-4 py-3 text-left text-[13px] text-ink-2">
+        <caption className="border-b border-line px-4 py-3 text-left text-sm text-ink-2">
           200 simulated scenarios, 24 items and 32 requests each, seeds 2026–2225. Computed in your browser just now{x ? '' : '…'}
         </caption>
         <thead>
-          <tr className="border-b border-line text-left text-[13px] text-ink-2">
+          <tr className="border-b border-line text-left text-sm text-ink-2">
             <th scope="col" className="px-4 py-2 font-medium">Average</th>
             <th scope="col" className="px-4 py-2 text-right font-medium">First-come</th>
             <th scope="col" className="px-4 py-2 text-right font-medium">MobilityRelay</th>
@@ -54,7 +54,7 @@ export function EvidencePreview() {
         </tbody>
       </table>
       {x && (
-        <p className="border-t border-line px-4 py-3 text-[13px] text-ink">
+        <p className="border-t border-line px-4 py-3 text-sm text-ink">
           MobilityRelay filled more requests in {x.optMore} scenarios, tied in {x.ties} and never filled fewer ({x.fcfsMore}). <span className="text-ink-2">Simulated data, not verified real-world impact.</span>
         </p>
       )}
@@ -71,7 +71,7 @@ export function ExampleComparison() {
         ['MobilityRelay fills', `${c.optMetrics.filled} of ${c.optMetrics.open}`, `urgent ${c.optMetrics.urgentFilled}/${c.optMetrics.urgentTotal}`],
       ].map(([k, v, sub]) => (
         <div key={k} className="bg-surface p-4">
-          <dt className="text-[13px] text-ink-2">{k}</dt>
+          <dt className="text-sm text-ink-2">{k}</dt>
           <dd className="mt-1 text-2xl font-bold tabular text-ink">{v}</dd>
           <dd className="text-xs text-ink-3">{sub}, same six people</dd>
         </div>

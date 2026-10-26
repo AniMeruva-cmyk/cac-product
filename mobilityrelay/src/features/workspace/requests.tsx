@@ -89,7 +89,7 @@ export default function RequestsPage() {
           <Filter id="r-sort" label="Sort" value={sort} onChange={setSort} options={[['priority', 'Urgency, then waiting'], ['waiting', 'Longest waiting'], ['id', 'ID']]} noAll />
         </div>
         {unverified > 0 && verification !== 'unverified' && (
-          <p className="border-b border-line bg-warn-soft px-4 py-2 text-[13px] text-warn">
+          <p className="border-b border-line bg-warn-soft px-4 py-2 text-sm text-warn">
             {unverified} active request{unverified === 1 ? ' is' : 's are'} not verified and will not be matched.{' '}
             <button type="button" className="font-bold underline" onClick={() => setVerification('unverified')}>
               Show them
@@ -107,7 +107,7 @@ export default function RequestsPage() {
               <table className="w-full text-sm">
                 <caption className="sr-only">Recipient requests</caption>
                 <thead>
-                  <tr className="border-b border-line text-left text-[13px] text-ink-2">
+                  <tr className="border-b border-line text-left text-sm text-ink-2">
                     <th scope="col" className="px-4 py-2 font-medium">ID</th>
                     <th scope="col" className="px-4 py-2 font-medium">Recipient</th>
                     <th scope="col" className="px-4 py-2 font-medium">Accepts</th>
@@ -122,7 +122,7 @@ export default function RequestsPage() {
                 <tbody>
                   {pg.slice.map((r) => (
                     <tr key={r.id} className="border-b border-line last:border-0 hover:bg-sunken/60">
-                      <td className="px-4 py-2.5 font-mono text-[13px]">{r.id}</td>
+                      <td className="px-4 py-2.5 font-mono text-sm">{r.id}</td>
                       <td className="px-4 py-2.5 font-medium">{r.pseudonym}</td>
                       <td className="max-w-[220px] px-4 py-2.5 text-ink-2">{r.acceptedTypes.join(', ')}</td>
                       <td className="px-4 py-2.5 tabular text-ink-2">
@@ -147,7 +147,7 @@ export default function RequestsPage() {
                 <li key={r.id}>
                   <button type="button" onClick={() => setSelected(r.id)} className="w-full px-4 py-3 text-left hover:bg-sunken/60">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[13px] text-ink-2">{r.id}</span>
+                      <span className="font-mono text-sm text-ink-2">{r.id}</span>
                       <span className="font-medium">{r.pseudonym}</span>
                       <UrgencyBadge u={r.urgency} />
                     </div>
@@ -264,7 +264,7 @@ function RequestDetail({ id, onClose }: { id: string | null; onClose: () => void
             </dl>
             {active && (
               <div className="mt-5">
-                <p className="mb-1.5 text-[13px] font-medium text-ink">Prioritize</p>
+                <p className="mb-1.5 text-sm font-medium text-ink">Prioritize</p>
                 <div className="flex flex-wrap gap-2" role="group" aria-label="Set urgency">
                   {([1, 2, 3] as Urgency[]).map((u) => (
                     <Button key={u} size="sm" variant={r.urgency === u ? 'subtle' : 'secondary'} aria-pressed={r.urgency === u} disabled={r.urgency === u} onClick={() => run({ type: 'request.setUrgency', id: r.id, urgency: u }, { undo: { type: 'request.setUrgency', id: r.id, urgency: r.urgency } })}>

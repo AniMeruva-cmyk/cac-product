@@ -123,7 +123,7 @@ export default function EvidencePage() {
           <table className="w-full min-w-[560px] text-sm tabular">
             <caption className="sr-only">Published versus reproduced results</caption>
             <thead>
-              <tr className="border-b border-line text-left text-[13px] text-ink-2">
+              <tr className="border-b border-line text-left text-sm text-ink-2">
                 <th scope="col" className="px-4 py-2 font-medium">Average per scenario</th>
                 <th scope="col" className="px-4 py-2 text-right font-medium">Published: first-come</th>
                 <th scope="col" className="px-4 py-2 text-right font-medium">Published: MobilityRelay</th>
@@ -236,7 +236,7 @@ export default function EvidencePage() {
                   <table className="w-full min-w-[560px] text-sm tabular">
                     <caption className="sr-only">Aggregate experiment statistics</caption>
                     <thead>
-                      <tr className="border-b border-line text-left text-[13px] text-ink-2">
+                      <tr className="border-b border-line text-left text-sm text-ink-2">
                         <th scope="col" className="px-4 py-2 font-medium">Measure</th>
                         <th scope="col" className="px-4 py-2 text-right font-medium">First-come</th>
                         <th scope="col" className="px-4 py-2 text-right font-medium">MobilityRelay</th>
@@ -264,7 +264,7 @@ export default function EvidencePage() {
                     </tbody>
                   </table>
                 </div>
-                <p className="border-t border-line px-4 py-3 text-[13px] text-ink">
+                <p className="border-t border-line px-4 py-3 text-sm text-ink">
                   MobilityRelay filled more requests in <b>{result.optMore}</b> scenarios, tied in <b>{result.ties}</b> and filled fewer in <b>{result.fcfsMore}</b>. Per-scenario difference: mean {result.diff.mean.toFixed(2)}, median {result.diff.median}, range {result.diff.min} to {result.diff.max}.
                 </p>
               </Card>
@@ -288,7 +288,7 @@ export default function EvidencePage() {
                   <table className="w-full min-w-[600px] text-sm tabular">
                     <caption className="sr-only">Results for each scenario</caption>
                     <thead>
-                      <tr className="border-b border-line text-left text-[13px] text-ink-2">
+                      <tr className="border-b border-line text-left text-sm text-ink-2">
                         <th scope="col" className="px-4 py-2 font-medium">Seed</th>
                         <th scope="col" className="px-4 py-2 text-right font-medium">Open</th>
                         <th scope="col" className="px-4 py-2 text-right font-medium">Filled: FCFS / MR</th>
@@ -299,7 +299,7 @@ export default function EvidencePage() {
                     <tbody>
                       {pg.slice.map((r) => (
                         <tr key={r.seed} className="border-b border-line last:border-0">
-                          <td className="px-4 py-2 font-mono text-[13px]">{r.seed}</td>
+                          <td className="px-4 py-2 font-mono text-sm">{r.seed}</td>
                           <td className="px-4 py-2 text-right">{r.open}</td>
                           <td className="px-4 py-2 text-right">{r.fcfs.filled} / <b>{r.opt.filled}</b></td>
                           <td className="px-4 py-2 text-right">{r.fcfs.urgentFilled} / <b>{r.opt.urgentFilled}</b> / {r.opt.urgentTotal}</td>
@@ -343,7 +343,7 @@ export default function EvidencePage() {
             <table className="w-full min-w-[480px] text-sm tabular">
               <caption className="sr-only">Measured solve times</caption>
               <thead>
-                <tr className="border-b border-line text-left text-[13px] text-ink-2">
+                <tr className="border-b border-line text-left text-sm text-ink-2">
                   <th scope="col" className="px-4 py-2 font-medium">Items × requests</th>
                   <th scope="col" className="px-4 py-2 text-right font-medium">Matrix</th>
                   <th scope="col" className="px-4 py-2 text-right font-medium">Median</th>

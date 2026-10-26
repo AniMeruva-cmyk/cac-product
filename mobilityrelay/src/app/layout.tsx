@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import './globals.css';
 import { ToastProvider } from '@/components/ui/toast';
+import { LanguageProvider } from '@/lib/i18n';
+import { SkipLink } from '@/components/skip-link';
 
 export const metadata: Metadata = {
   title: { default: 'MobilityRelay — matching donated mobility equipment to the people it fits', template: '%s · MobilityRelay' },
@@ -19,7 +21,8 @@ export const viewport: Viewport = {
   ],
 };
 
-const themeScript = `try{var t=localStorage.getItem('mr-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}`;
+// Applies saved display preferences before first paint (no flash of the wrong size).
+const themeScript = `try{var d=document.documentElement,g=function(k){return localStorage.getItem(k)};var t=g('mr-theme');if(t)d.dataset.theme=t;var s=g('mr-text-size');if(s)d.dataset.textSize=s;var c=g('mr-contrast');if(c)d.dataset.contrast=c;var m=g('mr-motion');if(m)d.dataset.motion=m;var l=g('mr-lang');if(l==='es')d.lang='es'}catch(e){}`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -34,10 +37,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
-        <a href="#main" className="sr-only-focusable fixed left-3 top-3 z-[70] rounded bg-surface px-3 py-2 text-sm font-medium text-ink shadow-pop">
-          Skip to main content
-        </a>
-        <ToastProvider>{children}</ToastProvider>
+        <LanguageProvider>
+          <SkipLink />
+          <ToastProvider>{children}</ToastProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

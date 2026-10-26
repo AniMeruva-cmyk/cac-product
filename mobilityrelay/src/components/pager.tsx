@@ -12,7 +12,7 @@ export function usePage<T>(rows: T[], page: number, size = 15) {
 export function Pager({ page, pages, from, to, total, onPage }: { page: number; pages: number; from: number; to: number; total: number; onPage: (p: number) => void }) {
   if (total === 0) return null;
   return (
-    <nav aria-label="Pagination" className="flex items-center justify-between gap-3 border-t border-line px-4 py-2.5 text-[13px] text-ink-2">
+    <nav aria-label="Pagination" className="flex items-center justify-between gap-3 border-t border-line px-4 py-2.5 text-sm text-ink-2">
       <span className="tabular">
         {from}–{to} of {total}
       </span>

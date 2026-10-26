@@ -70,7 +70,7 @@ export default function HandoffsPage() {
             aria-selected={view === v}
             aria-controls="handoff-panel"
             onClick={() => setView(v)}
-            className={cn('rounded border px-3 py-1.5 text-[13px] font-medium', view === v ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-surface text-ink-2 hover:text-ink')}
+            className={cn('rounded border px-3 py-1.5 text-sm font-medium', view === v ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-surface text-ink-2 hover:text-ink')}
           >
             {label} <span className="tabular text-ink-3">({counts[v]})</span>
           </button>
@@ -93,7 +93,7 @@ export default function HandoffsPage() {
                     <li key={p.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
                       <HandoffBadge s="proposed" />
                       <span>
-                        <span className="font-mono text-[13px] text-ink-2">{p.equipmentId}</span> {e?.type} → <span className="font-mono text-[13px] text-ink-2">{p.requestId}</span> {r?.pseudonym}
+                        <span className="font-mono text-sm text-ink-2">{p.equipmentId}</span> {e?.type} → <span className="font-mono text-sm text-ink-2">{p.requestId}</span> {r?.pseudonym}
                       </span>
                       {r && <UrgencyBadge u={r.urgency} />}
                       <span className="text-xs text-ink-3">{fmtMiles(p.miles)} · {runRec?.id}</span>
@@ -101,7 +101,7 @@ export default function HandoffsPage() {
                         <Button size="sm" variant="primary" icon={<Check className="h-3.5 w-3.5" aria-hidden />} onClick={() => run({ type: 'proposal.approve', proposalId: p.id })}>
                           Approve
                         </Button>
-                        <Link href={base + "/matching"} className="inline-flex h-8 items-center rounded border border-line px-2.5 text-[13px] font-medium hover:bg-sunken">
+                        <Link href={base + "/matching"} className="inline-flex h-8 items-center rounded border border-line px-2.5 text-sm font-medium hover:bg-sunken">
                           Explain
                         </Link>
                       </span>
@@ -127,13 +127,13 @@ export default function HandoffsPage() {
                 <Card key={h.id} as="article" aria-labelledby={`h-${h.id}`} className="p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <h2 id={`h-${h.id}`} className="text-[15px] font-bold">
+                      <h2 id={`h-${h.id}`} className="text-base font-bold">
                         {h.id}
                         {h.manualOverride && <Badge tone="warn" className="ml-2 align-middle">Manual override</Badge>}
                       </h2>
                       <p className="text-sm text-ink">
-                        <span className="font-mono text-[13px] text-ink-2">{h.equipmentId}</span> {e?.type}
-                        {e?.seatWidth ? ` ${e.seatWidth}"` : ''} → <span className="font-mono text-[13px] text-ink-2">{h.requestId}</span> {r?.pseudonym}
+                        <span className="font-mono text-sm text-ink-2">{h.equipmentId}</span> {e?.type}
+                        {e?.seatWidth ? ` ${e.seatWidth}"` : ''} → <span className="font-mono text-sm text-ink-2">{h.requestId}</span> {r?.pseudonym}
                       </p>
                       <p className="text-xs text-ink-3">
                         {e?.region} to {r?.region} · {fmtMiles(h.miles)}
@@ -149,10 +149,10 @@ export default function HandoffsPage() {
                     </p>
                   )}
                   <details className="mt-3">
-                    <summary className="cursor-pointer text-[13px] font-medium text-ink-2 hover:text-ink">Audit trail ({h.history.length} steps)</summary>
+                    <summary className="cursor-pointer text-sm font-medium text-ink-2 hover:text-ink">Audit trail ({h.history.length} steps)</summary>
                     <ol className="mt-2 space-y-1.5 border-l border-line pl-3">
                       {h.history.map((x, i) => (
-                        <li key={i} className="text-[13px]">
+                        <li key={i} className="text-sm">
                           <span className="font-medium">{HANDOFF_STATUS_LABEL[x.status]}</span> <span className="text-ink-3">· {fmtDateTime(x.at)} · {x.actor}</span>
                           {x.note && <span className="block text-xs text-ink-2">{x.note}</span>}
                         </li>

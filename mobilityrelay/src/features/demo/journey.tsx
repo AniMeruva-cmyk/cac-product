@@ -60,7 +60,7 @@ export function Journey({ stages }: { stages: Stage[] }) {
     <ol className="mt-3 space-y-2" aria-label="Progress">
       {stages.map((s) => (
         <li key={s.label} className="flex items-start gap-2 text-sm" aria-current={s.current ? 'step' : undefined}>
-          <span className={cn('mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px]', s.done ? 'border-accent bg-accent text-accent-ink' : s.current ? 'border-accent text-accent' : 'border-line text-ink-3')}>
+          <span className={cn('mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-xs', s.done ? 'border-accent bg-accent text-accent-ink' : s.current ? 'border-accent text-accent' : 'border-line text-ink-3')}>
             {s.done ? <Check className="h-3 w-3" aria-hidden /> : null}
           </span>
           <span>

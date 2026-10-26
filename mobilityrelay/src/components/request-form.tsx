@@ -133,7 +133,7 @@ export function RequestForm({ open, onOpenChange, editing, onSaved }: { open: bo
           </Select>
         </Field>
         <fieldset className="sm:col-span-2">
-          <legend className="mb-1.5 text-[13px] font-medium text-ink">Acceptable equipment types</legend>
+          <legend className="mb-1.5 text-sm font-medium text-ink">Acceptable equipment types</legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {EQUIPMENT_TYPES.map((t) => (
               <Checkbox
@@ -170,7 +170,7 @@ export function RequestForm({ open, onOpenChange, editing, onSaved }: { open: bo
           <Textarea id="rq-notes" value={d.notes} maxLength={300} onChange={(e) => set('notes', e.target.value)} aria-invalid={!!err('notes')} />
         </Field>
         <details className="sm:col-span-2 rounded border border-line p-3" open={!!(d.doorway || d.seatDepth || d.handle || d.foldable || d.delivery || d.maxTravel || d.neededBy || d.prefCondition)}>
-          <summary className="cursor-pointer text-[13px] font-medium text-ink">More requirements (optional)</summary>
+          <summary className="cursor-pointer text-sm font-medium text-ink">More requirements (optional)</summary>
           <p className="mt-2 text-xs text-ink-2">Filled-in requirements are mandatory: equipment that does not meet them, or whose measurement is unknown, is never proposed. Preferred condition is only a preference.</p>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
             <Field label="Narrowest doorway (in)" htmlFor="rq-door" error={err('needs.maxOverallWidth')}><Input id="rq-door" type="number" inputMode="numeric" value={d.doorway} onChange={(e) => set('doorway', e.target.value)} /></Field>

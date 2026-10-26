@@ -74,7 +74,7 @@ export default function SignupPage() {
             <Button variant="primary" type="submit" loading={busy} className="w-full">
               Create account
             </Button>
-            <p className="text-[13px] text-ink-2">
+            <p className="text-sm text-ink-2">
               Already have an account? <Link href={`/login?next=${encodeURIComponent(next)}`} className="text-accent hover:underline">Sign in</Link>
             </p>
           </form>

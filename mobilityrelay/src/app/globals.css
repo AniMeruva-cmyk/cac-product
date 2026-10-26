@@ -71,18 +71,67 @@
   color-scheme: dark;
 }
 
+/*
+ * Text size. Percentages (not px) so the browser's own font-size setting is
+ * respected and multiplied, never overridden. Standard = 18px body text at the
+ * browser default of 16px.
+ */
 html {
   -webkit-text-size-adjust: 100%;
+  font-size: 112.5%;
+}
+html[data-text-size='large'] {
+  font-size: 125%;
+}
+html[data-text-size='xl'] {
+  font-size: 137.5%;
 }
 body {
   @apply bg-bg text-ink font-sans antialiased;
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: 1rem;
+  line-height: 1.6;
 }
 :focus-visible {
   outline: 3px solid rgb(var(--focus));
-  outline-offset: 2px;
+  outline-offset: 3px;
   border-radius: 4px;
+}
+
+/* Higher contrast: secondary text becomes primary-strength, borders darken.
+   Applied when the visitor chooses it, or when the OS asks for more contrast. */
+html[data-contrast='more'] {
+  --ink-2: var(--ink);
+  --ink-3: 40 60 70;
+  --line: 120 135 140;
+  --accent: 14 80 64;
+}
+@media (prefers-contrast: more) {
+  html:not([data-contrast='standard']) {
+    --ink-2: var(--ink);
+    --ink-3: 40 60 70;
+    --line: 120 135 140;
+  }
+}
+html[data-theme='dark'][data-contrast='more'] {
+  --ink-3: 200 212 216;
+  --line: 110 130 138;
+  --accent: 110 220 188;
+}
+
+/* Visitor-selected reduced motion (in addition to the OS setting below). */
+html[data-motion='reduce'] *,
+html[data-motion='reduce'] *::before,
+html[data-motion='reduce'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Underlined links inside running text, so links never rely on color alone. */
+.prose-mr a,
+.link {
+  @apply font-medium text-accent underline underline-offset-2 hover:decoration-2;
 }
 .tabular {
   font-variant-numeric: tabular-nums;
@@ -113,5 +162,5 @@ body {
 .prose-mr h3 { @apply mt-6 mb-2 text-base font-bold text-ink; }
 .prose-mr ul { @apply my-3 list-disc pl-5 text-ink-2 space-y-1; }
 .prose-mr ol { @apply my-3 list-decimal pl-5 text-ink-2 space-y-1; }
-.prose-mr code { @apply rounded bg-sunken px-1 py-0.5 font-mono text-[13px] text-ink; }
+.prose-mr code { @apply rounded bg-sunken px-1 py-0.5 font-mono text-sm text-ink; }
 .prose-mr strong { @apply text-ink; }

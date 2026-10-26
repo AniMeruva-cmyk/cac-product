@@ -58,7 +58,7 @@ export default function LoginPage() {
             <Button variant="primary" type="submit" loading={busy} className="w-full">
               Sign in
             </Button>
-            <div className="flex justify-between text-[13px]">
+            <div className="flex justify-between text-sm">
               <Link href="/reset-password" className="text-accent hover:underline">
                 Forgot password?
               </Link>
@@ -69,7 +69,7 @@ export default function LoginPage() {
           </form>
         )}
       </Card>
-      <p className="mt-4 text-[13px] text-ink-3">
+      <p className="mt-4 text-sm text-ink-3">
         Just evaluating?{' '}
         <Link href="/demo" className="font-medium text-accent hover:underline">
           Explore the interactive demo
