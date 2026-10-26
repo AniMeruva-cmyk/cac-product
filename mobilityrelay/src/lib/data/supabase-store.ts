@@ -136,7 +136,7 @@ export class SupabaseStore implements DataStore {
 
   private async rpc(fn: string, args: Record<string, unknown>): Promise<string | number | null> {
     const { data, error } = await this.sb.rpc(fn, args);
-    if (error) throw new DomainError(error.message.replace(/^.*?: /, ''));
+    if (error) throw new DomainError(error.message);
     return data as string | number | null;
   }
 
