@@ -35,7 +35,7 @@ npm run experiment     # reproduces the README experiment and prints a benchmark
 5. **Verify** the live URL:
    - `https://<your-app>.vercel.app/api/health` returns `{"ok":true,...}`
    - `/` shows the landing page, and the preview toggles 4 of 6 → 5 of 6
-   - `/dashboard` shows the "Demo mode" badge and "26 of 40 / 29 of 40"
+   - `/demo/dashboard` shows the "Interactive demo · fictional data" badge and "26 of 40 / 29 of 40"
    - `/evidence` → **Reproduce** shows four green checks
 
 You can also run the Playwright suite against the live site:
@@ -44,38 +44,55 @@ You can also run the Playwright suite against the live site:
 E2E_BASE_URL=https://<your-app>.vercel.app npm run test:e2e
 ```
 
-## 3. Optional: enable the hosted Organization Workspace (Supabase)
+## 3. Enable the live platform (Supabase)
 
-1. Create a Supabase project. Note its **Project URL** and **anon public** API key (Project Settings → API). **Never use the `service_role` key in this app.**
-2. Open **SQL Editor**, then paste and run, in order:
+Without these steps the public pages and the `/demo` work, and every live feature (search, accounts, donations, requests, organization workspaces) shows an honest "not configured on this deployment" notice. Nothing is simulated outside `/demo`.
+
+1. Create a Supabase project (free plan is fine). Note the **Project URL** and the **anon public** key (Project Settings → API). **Never use the `service_role` key in this app.**
+2. **SQL Editor**: paste and run, in order, each as its own query:
    1. `supabase/migrations/0001_schema.sql`
    2. `supabase/migrations/0002_functions.sql`
-3. Go to **Authentication → Users → Add user**, create the administrator (email and password), and tick *Auto Confirm User*.
-4. In the SQL editor, edit and run `supabase/bootstrap.sql` to create the organization and attach the admin.
-5. Under **Authentication → Providers → Email**, you may disable public sign-ups. The app has no sign-up page.
-6. In Vercel → Project → **Settings → Environment Variables**, add the following, then **redeploy**:
-   - `NEXT_PUBLIC_SUPABASE_URL` = the Project URL
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = the anon public key
-7. Visit `/login`, sign in as the admin, and the app switches to "Organization workspace" mode. The workspace starts empty: add equipment and requests, or use it for a pilot. Visitors who are not signed in still see the demo.
+   3. `supabase/migrations/0003_platform.sql` (accounts, verification, donations, requests, messages, notifications, public search, photo storage)
+   All three are additive: none drops or rewrites existing data. Run each once.
+3. **Authentication → URL Configuration**: set *Site URL* to `https://<your-app>.vercel.app` and add `https://<your-app>.vercel.app/auth/callback` to *Redirect URLs* (email confirmation and password reset return there).
+4. **Authentication → Providers → Email**: keep *Confirm email* on. Optionally lower the password minimum; the app enforces 10 characters with a number.
+5. **Vercel → Project → Settings → Environment Variables** (Production), then **redeploy**:
+   - `NEXT_PUBLIC_SUPABASE_URL` = Project URL
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = anon public key
+   - optional `ANTHROPIC_API_KEY` (server-side; enables Claude in the listing assistant and search)
+6. Sign up at `/signup`, confirm the email, then run `supabase/bootstrap.sql` (edited with your email) to make yourself a **platform administrator**.
+7. Register the organization at `/org/register`, apply at `/org/settings`, approve it at `/admin`. It now appears on `/organizations`, accepts donations and requests, and its approved equipment appears in `/find` and `/map` with approximate locations.
 
-**Seed data for the hosted workspace:** none is loaded automatically, so a real organization never receives fake records. Use the demo for synthetic data.
+**No seed data is ever written to the live database.** Use `/demo` for synthetic data.
+
+### Verify a live deployment
+
+- `/api/health` returns `{"ok":true,...}`; response headers include `content-security-policy`.
+- `/find` shows "0 items available" (not the "not configured" notice) once the variables are set.
+- Sign up → confirmation email → `/account` loads.
+- End to end: donor submits at `/account/donations/new` → coordinator inspects in `/org/inventory` → requester submits at `/account/requests/new` → coordinator verifies, runs matching, approves → requester sees "Equipment set aside" and a notification.
 
 ## 4. Environment variables
 
-See `.env.example`. Only two variables exist, both public by design (protected by RLS):
+See `.env.example`.
 
-| Name | Required | Purpose |
-| --- | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | No | Enables the hosted workspace |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No | Anon key for Supabase Auth and RLS-protected reads |
+| Name | Exposed to browser | Required | Purpose |
+| --- | --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Yes (public by design) | For the live platform | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes (public by design, RLS-protected) | For the live platform | Supabase anon key |
+| `ANTHROPIC_API_KEY` | **No** (read only in a `server-only` module) | No | Claude for the listing assistant and NL search |
+| `ANTHROPIC_MODEL` | No | No | Model override (default `claude-haiku-4-5`) |
 
-Never commit `.env.local`; it is git-ignored.
+A security test fails the build's test step if any non-public variable is read outside a `server-only` module. Never commit `.env.local`; it is git-ignored.
 
 ## 5. Troubleshooting
 
 | Symptom | Fix |
 | --- | --- |
 | Vercel build "No Next.js version detected" | Root Directory must be `mobilityrelay`. |
+| Live pages still say "not configured" | Environment variables were added but the app was not redeployed. Redeploy. |
+| Confirmation link goes to localhost | Set Site URL and Redirect URLs in Supabase (step 3). |
+| Map shows pins without streets | The tile server (tiles.openfreemap.org) is unreachable from that network; the list view has the same information. |
 | Fonts look different | Google Fonts is blocked on that network; the app falls back to system fonts. This is harmless. |
 | Demo numbers differ from the script | Press **Reset demo data**. Waiting days grow with real time, so a queue that hasn't been reset for many days can shift slightly. |
 | `/login` says no workspace is configured | Env vars are missing or the deployment wasn't redeployed after adding them. |

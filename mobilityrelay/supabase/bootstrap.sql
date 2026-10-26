@@ -1,15 +1,19 @@
--- Run in the Supabase SQL editor AFTER both migrations, and after creating
--- the administrator's account in Authentication > Users (email + password,
--- "Auto Confirm User" checked). Replace the two values below.
+-- Run in the Supabase SQL editor AFTER migrations 0001, 0002 and 0003.
 --
--- Creates one organization and makes that user its administrator.
-select public.mr_bootstrap_organization(
-  'Your Organization Name',          -- organization name
-  'admin@example.org'                -- email of an EXISTING Supabase Auth user
-);
+-- MobilityRelay has two kinds of administrator:
+--   * a PLATFORM administrator verifies organizations (nobody else can), and
+--   * an ORGANIZATION administrator manages one organization's staff and settings.
+--
+-- 1. Create your account in the app at /signup and confirm the email.
+-- 2. Make that account a platform administrator (replace the email):
+insert into public.platform_admins (user_id)
+select id from auth.users where lower(email) = lower('you@example.org')
+on conflict do nothing;
 
--- To add more coordinators later, create their Auth users, then (signed in
--- as the admin in the app) or here in the SQL editor:
--- insert into public.memberships (org_id, user_id, role)
--- select o.id, u.id, 'coordinator' from public.organizations o, auth.users u
--- where o.name = 'Your Organization Name' and lower(u.email) = lower('coordinator@example.org');
+-- 3. In the app, register the organization at /org/register (you become its
+--    administrator), apply for verification in /org/settings, then approve it
+--    at /admin. Only then does it appear publicly and accept donations/requests.
+--
+-- Legacy option (still supported): create an organization directly and attach
+-- an existing user as its administrator. It starts UNVERIFIED like any other.
+-- select public.mr_bootstrap_organization('Your Organization Name', 'admin@example.org');

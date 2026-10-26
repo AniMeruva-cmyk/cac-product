@@ -17,6 +17,12 @@ The upgrade from the single-file prototype to this application was produced with
 - All automated tests (unit, PGlite database, security, Playwright end-to-end, axe accessibility) and the Node runner for the original browser tests.
 - All documents in `docs/`, including this one, and the README.
 
+In the second upgrade (night of October 25–26, 2026), Claude also generated the production platform: account, donor, requester, organization-registration, verification and administrator pages; migration `0003_platform.sql`; the engine v3 extensions (extended measurements, transport limits, preferences, deadlines, nearest-greedy baseline); maps; the `/demo` area and judge showcase; the optional runtime AI features; and the matching tests and documents.
+
+### AI inside the running app
+
+When an `ANTHROPIC_API_KEY` is configured, the app itself calls Claude (Anthropic) server-side for two optional features: the **listing assistant** (turns a donor's sentence into draft form fields the donor reviews) and **natural-language search** (turns a sentence into search filters). Without a key, a local keyword parser does both. Claude never sees account details, never creates listings, never approves equipment, never judges medical suitability and never makes or approves a match; those are done by people and by the deterministic optimizer.
+
 The AI also ran the tests and reported their results. Those results are recorded in `TEST_REPORT.md` as produced by the actual test runs.
 
 What was **not** changed: the original files in `cac-product/`, the original algorithm's weights and thresholds (preserved as legacy mode), and the published experiment (reproduced exactly).

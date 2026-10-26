@@ -12,7 +12,7 @@ This folder is the full application. The original single-file prototype remains 
 
 ```bash
 npm ci
-npm run dev          # http://localhost:3000 — opens in Demo Mode, no account needed
+npm run dev          # http://localhost:3000 — public pages + /demo work with no account or database
 ```
 
 Requires Node.js 20+.
@@ -21,27 +21,28 @@ Requires Node.js 20+.
 | --- | --- |
 | `npm run dev` | Development server |
 | `npm run build && npm start` | Production build and server |
-| `npm test` | 94 unit, integration (incl. real-Postgres migration tests) and security tests |
+| `npm test` | 129 unit, integration (incl. real-Postgres migration tests) and security tests |
 | `npm run test:legacy` | The original prototype's 10 tests, run unchanged in Node |
-| `npm run test:e2e` | 22 Playwright end-to-end and accessibility tests (run `npx playwright install chromium` once) |
+| `npm run test:e2e` | 46 Playwright end-to-end and accessibility tests (run `npx playwright install chromium` once) |
 | `npm run experiment` | Reproduces the README experiment and benchmarks the solver |
 | `npm run check` | typecheck + lint + tests + legacy tests + build |
 
 ## What's in the app
 
-| Route | Purpose |
-| --- | --- |
-| `/` | What MobilityRelay does, with a live interactive comparison |
-| `/dashboard` | Live metrics, method comparison on current data, next actions, activity |
-| `/inventory` | Add, edit, inspect, approve or reject, mark unavailable, withdraw; search, filter, history |
-| `/requests` | Add, edit, verify, prioritize, cancel, close, reopen; search, filter, history |
-| `/matching` | Run the optimizer; explanations; approve or reject; **Assignment Impact Explorer**; what-if simulation |
-| `/compare` | First-come vs. MobilityRelay on identical input, assignment by assignment |
-| `/evidence` | Seeded experiments, README reproduction, CSV export, live benchmark |
-| `/handoffs` | Proposed → approved → reserved → handed off → completed; cancel and expiry |
-| `/audit` | Append-only audit trail |
-| `/methodology` | Algorithm, constraints, limitations, ethics, built vs. proposed |
-| `/login` | Coordinator sign-in for a hosted Supabase workspace (optional) |
+**Live platform** (needs Supabase; see `docs/DEPLOYMENT.md`):
+
+| Who | Where | What |
+| --- | --- | --- |
+| Anyone | `/find`, `/map`, `/organizations`, `/donate` | Search inspected, available equipment from verified organizations (approximate locations), filters in the URL, list or map, optional plain-language search |
+| Donors | `/account/donations` | Six-step donation wizard with measurements, pickup details and photos; status from inspection to handoff; edit or withdraw while pending |
+| Requesters | `/account/requests` | Request wizard with practical requirements (doorway, folding, travel limit or delivery, deadline); status, pickup details, private messages, cancel |
+| Everyone signed in | `/account/notifications`, `/account/saved`, `/account/settings` | Notifications and preferences, saved listings, profile, optional two-factor sign-in, account deletion |
+| Organizations | `/org/register`, `/org/settings`, `/org/*` | Register (unverified), apply for verification, staff, matching priorities; coordinator workspace: inventory, inspections, request verification, optimizer, approvals, overrides, reservations, handoffs, audit |
+| Platform admins | `/admin` | Verify or decline organizations |
+
+**Interactive demo** (`/demo`, fictional data in your browser only, never touches the database): role switcher, donor and requester journeys, the full coordinator workspace, a map of matches, and a **judge showcase** with six live demonstrations.
+
+**Learn**: `/how-it-works`, `/methodology`, `/evidence`, `/architecture`, `/about`, `/accessibility`, `/privacy`, `/terms`, `/contact`.
 
 ## How the engine works (summary)
 
@@ -66,6 +67,8 @@ cost = −(F + 120 × urgency + 2 × daysWaiting) + miles + 4 × |seat-width dif
 MobilityRelay filled more requests in 77 scenarios, tied in 123 and never filled fewer.
 
 ## Documentation
+
+- `docs/SECURITY.md`: security and privacy controls, and known gaps
 
 - [Existing system audit](docs/EXISTING_SYSTEM_AUDIT.md)
 - [Technical architecture](docs/TECHNICAL_ARCHITECTURE.md)

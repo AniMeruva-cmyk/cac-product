@@ -117,3 +117,40 @@ Frontend checks exist for usability only. Enforcement is RLS plus server functio
 ## Security headers
 
 `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera, microphone and geolocation off). Set in `next.config.mjs`.
+
+## Production platform (phase 2)
+
+### Route map
+
+| Area | Routes | Data |
+| --- | --- | --- |
+| Public | `/`, `/find`, `/map`, `/organizations`, `/donate`, `/how-it-works`, `/methodology`, `/evidence`, `/about`, `/architecture`, `/accessibility`, `/privacy`, `/terms`, `/contact` | Public security-definer functions (`mr_public_listings`, `mr_public_organizations`, `mr_public_stats`) |
+| Auth | `/login`, `/signup`, `/reset-password`, `/update-password`, `/auth/callback` | Supabase Auth |
+| Account (any signed-in user) | `/account`, `/account/donations[/new]`, `/account/requests[/new]`, `/account/saved`, `/account/notifications`, `/account/settings` | Owner RLS + `mr_*` RPCs |
+| Organization | `/org/register`, `/org/settings`, `/org/{dashboard,inventory,requests,matching,compare,handoffs,audit}` | Membership RLS + RPCs, `SupabaseStore` |
+| Platform admin | `/admin` | `platform_admins` |
+| Demo (isolated) | `/demo`, `/demo/{showcase,donor,recipient,map}`, `/demo/{dashboard,…,audit,evidence}` | `DemoStore` in localStorage only |
+| API | `/api/health`, `/api/ai/listing`, `/api/ai/search` | Server-only |
+
+The coordinator pages are one implementation (`src/features/workspace/*`) mounted twice. `WorkspaceProvider mode="demo"` always constructs a `DemoStore`; `mode="org"` requires configuration and a session and constructs a `SupabaseStore`. There is no code path from `/demo` to the database, and a Playwright test asserts no Supabase request is made during a demo session.
+
+### Lifecycle with accounts
+
+```
+Donor account ──mr_submit_donation──▶ equipment (pending, donor_user_id) ──coordinator inspects──▶ approved
+Requester account ──mr_submit_request──▶ request (unverified, recipient_user_id) ──coordinator verifies──▶ verified
+Coordinator ──runs optimizer in browser──▶ mr_record_match_run ──approve──▶ handoff (approved) ──reserve──▶ handed_off ──complete
+Triggers on inspections / handoffs / requests ──▶ notifications (respecting each user's preferences)
+```
+
+Organizations start **unverified**: they can work privately, but cannot receive donations or requests or appear publicly until a platform administrator approves them.
+
+### Engine v3
+
+Optional measurements and logistics (seat depth ±2 in, overall width vs doorway, folding, handle height range, rollator brakes, delivery, maximum travel) are **hard requirements when stated**, and an unknown measurement fails a stated requirement. Preferences (type, condition, folding, wheels) and deadlines adjust the score but never block a match. A distance-provider hook allows routed distances; straight-line estimates are labeled as such in explanations. When none of the new fields are present, results are bit-identical to the original prototype (legacy parity tests).
+
+### Maps
+
+MapLibre GL with OpenFreeMap vector tiles (OpenStreetMap data, no key). If tiles cannot load, pins and routes render on a plain background. Every map has an equivalent list.
+
+See `SECURITY.md` for controls and known gaps.

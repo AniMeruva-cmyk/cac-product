@@ -1,6 +1,6 @@
 # Test Report
 
-Executed on 25 October 2026 (America/New_York) in the build environment: Linux, Node 22.23, Intel Xeon 2.8 GHz with 2 vCPU, Chromium from Playwright 1.63. Every result below comes from an actual run. Re-run them with the commands shown.
+Phase 1 executed on 25 October 2026; phase 2 (production platform) re-run on 26 October 2026, ~1:45 am (America/New_York), in the build environment: Linux, Node 22.23, Intel Xeon 2.8 GHz with 2 vCPU, Chromium from Playwright 1.63. Every result below comes from an actual run. Re-run them with the commands shown.
 
 ## Summary
 
@@ -8,11 +8,23 @@ Executed on 25 October 2026 (America/New_York) in the build environment: Linux, 
 | --- | --- | --- |
 | TypeScript (strict) | `npm run typecheck` | **Pass**, 0 errors |
 | ESLint (next/core-web-vitals + typescript) | `npm run lint` | **Pass**, 0 errors, 0 warnings |
-| Unit + integration + security (Vitest) | `npm test` | **94 / 94 passed** (6 files) |
+| Unit + integration + security (Vitest) | `npm test` | **129 / 129 passed** (8 files) |
 | Original prototype tests (unchanged checks, Node runner) | `npm run test:legacy` | **10 / 10 passed** |
-| Production build | `npm run build` | **Pass**: 13 routes, all static except `/api/health` |
-| End-to-end + accessibility (Playwright, desktop + mobile) | `npm run test:e2e` | **22 / 22 passed** |
+| Production build | `npm run build` | **Pass**: 56 routes; static except `/api/health`, `/api/ai/listing`, `/api/ai/search` |
+| End-to-end + accessibility (Playwright, desktop + mobile) | `npm run test:e2e` | **46 / 46 passed** |
 | README experiment reproduction | `npm run experiment` | **Exact match** (see below) |
+
+## Phase 2 additions
+
+**`tests/unit/engine-v3.test.ts` (13):** stated measurements are hard requirements and unknown measurements fail them; seat depth ±2 in; doorway vs overall width; folding; handle-height range; rollators with unchecked brakes are never matched; travel limits are hard unless the item can be delivered; routed-distance provider is used and estimates are flagged; preferences change the choice but never block a match; deadlines raise priority; over 500 random scenarios the optimizer serves at least as many people as nearest-greedy and first-come; with no new fields, results equal the original.
+
+**`tests/integration/platform.test.ts` (22, embedded PostgreSQL with an auth stub):** organization registration (max 3) and verification by platform administrators only; full donor journey (submit to a verified org only, edit/withdraw only while pending); public listings show approximate coordinates (35.22, −80.86 for an exact 35.2271, −80.8431) and never donor id or pickup address; search filters; requester isolation (users cannot read each other's requests); verify → record run → approve → notifications to donor and requester; double booking blocked; reserve, hand off, complete; message privacy and rate limit; notification privacy; public stats; photo paths must be inside the user's folder; input validation; organization settings require admin and range-check weights; account deletion unlinks and cleans up.
+
+**`tests/e2e/platform.spec.ts` (10):** the demo makes **no network request to Supabase** while running matching, the donor view and the showcase; demo landing offers every role and reset; demo donor journey shows the next step; showcase animation completes; showcase brute-force check reports 100 of 100; old URLs redirect to `/demo/*`; live pages show the "not configured" notice instead of fake data when Supabase is absent; content pages render; AI routes validate input and fall back to the local parser without a key; CSP and security headers are present.
+
+**Accessibility:** the axe scan now covers 25 pages, including `/demo`, `/demo/showcase`, `/demo/donor`, `/demo/recipient`, `/demo/map`, `/find`, `/organizations`, `/donate`, `/signup`, `/account` and `/org/register`: zero serious or critical violations. Mobile overflow check covers 15 pages.
+
+**Not yet verified for phase 2:** accounts, email confirmation, photo upload, notifications and the org workspace against the hosted Supabase project (not created at the time of this run); Claude responses with a real API key (the parser fallback is tested); map tiles (the test environment cannot reach the tile server; the offline fallback was verified by screenshot).
 
 ## Unit tests (`tests/unit`)
 
