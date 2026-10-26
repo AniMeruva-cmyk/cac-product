@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { computeMetrics, firstComeFirstServed, optimize } from '@/lib/engine';
+import { checklistHasBrakes, evaluateChecklist } from './inspection';
 import { checkCompatibility } from '@/lib/engine/compatibility';
 import { pairMiles } from '@/lib/engine/allocate';
 import { isSeated, type Urgency } from '@/lib/engine/types';
@@ -14,6 +15,7 @@ import {
   type Proposal,
   type RunMetrics,
   type Snapshot,
+  type InspectionChecklist,
 } from './types';
 
 /**
@@ -43,7 +45,7 @@ export class DomainError extends Error {
 export type Command =
   | { type: 'equipment.create'; input: EquipmentInput }
   | { type: 'equipment.update'; id: string; input: EquipmentInput }
-  | { type: 'equipment.inspect'; id: string; outcome: 'approved' | 'rejected'; notes: string }
+  | { type: 'equipment.inspect'; id: string; outcome: 'approved' | 'rejected' | 'needs_info'; notes: string; checklist?: InspectionChecklist }
   | { type: 'equipment.reopenInspection'; id: string; notes: string }
   | { type: 'equipment.setAvailability'; id: string; availability: 'available' | 'unavailable' | 'withdrawn'; reason: string }
   | { type: 'request.create'; input: RequestInput }
@@ -291,10 +293,24 @@ export function applyCommand(prev: Snapshot, cmd: Command, ctx: CommandContext):
       const e = getEquipment(s, cmd.id);
       if (e.inspection !== 'pending') throw new DomainError(`${e.id} is already ${e.inspection}. Reopen the inspection to change it.`);
       if (e.availability === 'withdrawn') throw new DomainError(`${e.id} was withdrawn.`);
-      if (cmd.outcome === 'rejected') parse(reasonInput, cmd.notes);
+      if (cmd.outcome === 'rejected' || cmd.outcome === 'needs_info') parse(reasonInput, cmd.notes);
+      const verdict = evaluateChecklist(e.type, cmd.checklist);
+      if (cmd.outcome === 'approved') {
+        // A checklist, when given, must be complete and all-pass. Rollators can never be
+        // approved without an explicit passing brake check (safety-critical, no default).
+        if (cmd.checklist && !verdict.allPass)
+          throw new DomainError(verdict.missing.length ? 'Answer every checklist item before approving.' : 'An item that fails a checklist check cannot be approved. Reject it or mark it as needing more information.');
+        if (e.type === 'Rollator' && cmd.checklist?.brakes !== 'pass') throw new DomainError('Record a passing brake check before approving a rollator.');
+      }
+      if (cmd.outcome === 'needs_info') {
+        s.inspections.push({ id: nextId(s, 'IN', 0), equipmentId: e.id, at, actor: ctx.actor, outcome: 'needs_info', notes: cmd.notes.trim(), ...(cmd.checklist ? { checklist: cmd.checklist } : {}) });
+        audit(s, ctx, 'equipment', e.id, 'equipment.needs_info', `${e.id} needs more information: ${cmd.notes.trim()}`);
+        return { snapshot: s, id: e.id, message: `${e.id} stays awaiting inspection until the missing information is provided.` };
+      }
       e.inspection = cmd.outcome;
+      if (cmd.outcome === 'approved' && cmd.checklist && checklistHasBrakes(e.type)) e.specs = { ...(e.specs ?? {}), brakesChecked: cmd.checklist.brakes === 'pass' };
       e.updatedAt = at;
-      s.inspections.push({ id: nextId(s, 'IN', 0), equipmentId: e.id, at, actor: ctx.actor, outcome: cmd.outcome, notes: cmd.notes.trim() });
+      s.inspections.push({ id: nextId(s, 'IN', 0), equipmentId: e.id, at, actor: ctx.actor, outcome: cmd.outcome, notes: cmd.notes.trim(), ...(cmd.checklist ? { checklist: cmd.checklist } : {}) });
       audit(s, ctx, 'equipment', e.id, `equipment.${cmd.outcome}`, cmd.outcome === 'approved' ? `Approved ${e.id} after inspection` : `Rejected ${e.id}: ${cmd.notes.trim()}`);
       return {
         snapshot: s,
@@ -339,12 +355,12 @@ export function applyCommand(prev: Snapshot, cmd: Command, ctx: CommandContext):
         region: v.region,
         status: 'active',
         verification: v.verified ? 'verified' : 'unverified',
-        notes: v.notes,
+        notes: v.assisted ? `[Entered with staff assistance; consent confirmed] ${v.notes}`.trim().slice(0, 300) : v.notes,
         createdAt: at,
         updatedAt: at,
         ...(v.needs ? { needs: v.needs } : {}),
       });
-      audit(s, ctx, 'request', id, 'request.created', `Created ${id} (${v.verified ? 'verified' : 'awaiting verification'})`);
+      audit(s, ctx, 'request', id, 'request.created', `Created ${id} (${v.verified ? 'verified' : 'awaiting verification'})${v.assisted ? '; entered by staff with the person’s consent' : ''}`);
       return { snapshot: s, id, message: v.verified ? `Added ${id}. It will be included in the next matching run.` : `Added ${id}. Verify it to include it in matching.` };
     }
     case 'request.update': {

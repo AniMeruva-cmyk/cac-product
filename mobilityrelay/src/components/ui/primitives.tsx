@@ -2,7 +2,7 @@
 
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import { forwardRef, useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { cloneElement, forwardRef, isValidElement, useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { Loader2 } from 'lucide-react';
 
 export function cn(...inputs: ClassValue[]) {
@@ -10,7 +10,7 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'subtle';
-type Size = 'sm' | 'md';
+type Size = 'sm' | 'md' | 'lg';
 
 const variants: Record<Variant, string> = {
   primary: 'bg-accent text-accent-ink hover:bg-accent/90 border border-transparent',
@@ -20,8 +20,10 @@ const variants: Record<Variant, string> = {
   subtle: 'bg-accent-soft text-accent border border-transparent hover:bg-accent-soft/70',
 };
 const sizes: Record<Size, string> = {
-  sm: 'h-8 px-2.5 text-[13px] gap-1.5',
-  md: 'h-10 px-4 text-sm gap-2',
+  // At the default 18px root: sm ≈ 45px, md ≈ 50px tall (WCAG 2.2 target size, and comfortable for tremor).
+  sm: 'min-h-10 px-3 text-sm gap-1.5',
+  md: 'min-h-11 px-4 text-base gap-2',
+  lg: 'min-h-12 px-6 text-lg gap-2',
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -88,14 +90,24 @@ export function CardHeader({ title, description, actions, id, level = 2 }: { tit
   return (
     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-3">
       <div className="min-w-0">
-        <H id={id} className="text-[15px] font-bold leading-6 text-ink">
+        <H id={id} className="text-base font-bold leading-6 text-ink">
           {title}
         </H>
-        {description && <p className="mt-0.5 text-[13px] text-ink-2">{description}</p>}
+        {description && <p className="mt-0.5 text-sm text-ink-2">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
+}
+
+/** Connects hint and error text to the control for screen readers (aria-describedby / aria-invalid). */
+function linkDescriptions(children: ReactNode, ids: string, invalid: boolean): ReactNode {
+  if (!isValidElement(children)) return children;
+  const props = children.props as Record<string, unknown>;
+  const extra: Record<string, unknown> = {};
+  if (ids && !props['aria-describedby']) extra['aria-describedby'] = ids;
+  if (invalid && props['aria-invalid'] === undefined) extra['aria-invalid'] = true;
+  return Object.keys(extra).length ? cloneElement(children, extra) : children;
 }
 
 export function Field({
@@ -116,20 +128,24 @@ export function Field({
   optional?: boolean;
 }) {
   return (
-    <div className={cn('flex flex-col gap-1', className)}>
-      <label htmlFor={htmlFor} className="text-[13px] font-medium text-ink">
+    <div className={cn('flex flex-col gap-1.5', className)}>
+      <label htmlFor={htmlFor} className="text-base font-bold text-ink">
         {label}
-        {optional && <span className="ml-1 font-normal text-ink-3">(optional)</span>}
+        {optional && <span className="ml-1.5 text-sm font-normal text-ink-2">(optional)</span>}
       </label>
-      {children}
-      {hint && !error && (
-        <p id={`${htmlFor}-hint`} className="text-xs text-ink-3">
+      {hint && (
+        <p id={`${htmlFor}-hint`} className="text-sm text-ink-2">
           {hint}
         </p>
       )}
+      {linkDescriptions(children, [hint ? `${htmlFor}-hint` : '', error ? `${htmlFor}-error` : ''].filter(Boolean).join(' '), !!error)}
       {error && (
-        <p id={`${htmlFor}-error`} className="text-xs font-medium text-danger" role="alert">
-          {error}
+        <p id={`${htmlFor}-error`} className="flex items-start gap-1.5 text-sm font-bold text-danger">
+          <span aria-hidden>⚠</span>
+          <span>
+            <span className="sr-only">Error: </span>
+            {error}
+          </span>
         </p>
       )}
     </div>
@@ -137,7 +153,7 @@ export function Field({
 }
 
 const control =
-  'h-10 w-full rounded border border-line bg-surface px-3 text-sm text-ink placeholder:text-ink-3 focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/30 aria-[invalid=true]:border-danger disabled:opacity-60';
+  'min-h-11 w-full rounded border-2 border-line bg-surface px-3 text-base text-ink placeholder:text-ink-3 focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/30 aria-[invalid=true]:border-danger disabled:opacity-60';
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...rest }, ref) {
   return <input ref={ref} className={cn(control, className)} {...rest} />;
@@ -159,13 +175,13 @@ export function Checkbox({ label, checked, onChange, id, description }: { label:
   const auto = useId();
   const cid = id ?? auto;
   return (
-    <div className="flex items-start gap-2">
-      <input id={cid} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-line accent-[rgb(var(--accent))]" />
-      <label htmlFor={cid} className="text-sm text-ink">
+    <label htmlFor={cid} className="flex min-h-11 cursor-pointer items-start gap-3 rounded py-2 text-base text-ink">
+      <input id={cid} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 rounded border-line accent-[rgb(var(--accent))]" />
+      <span>
         {label}
-        {description && <span className="block text-xs text-ink-3">{description}</span>}
-      </label>
-    </div>
+        {description && <span className="block text-sm text-ink-2">{description}</span>}
+      </span>
+    </label>
   );
 }
 
@@ -174,7 +190,7 @@ export function EmptyState({ title, children, action, icon }: { title: string; c
     <div className="flex flex-col items-center justify-center gap-2 px-6 py-10 text-center">
       {icon && <div className="text-ink-3">{icon}</div>}
       <p className="font-medium text-ink">{title}</p>
-      {children && <div className="max-w-md text-[13px] text-ink-2">{children}</div>}
+      {children && <div className="max-w-md text-sm text-ink-2">{children}</div>}
       {action && <div className="mt-2">{action}</div>}
     </div>
   );
@@ -187,7 +203,7 @@ export function Skeleton({ className }: { className?: string }) {
 export function Stat({ label, value, sub, tone, href }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'accent' | 'warn' | 'danger'; href?: string }) {
   const inner = (
     <>
-      <div className="text-[13px] text-ink-2">{label}</div>
+      <div className="text-sm text-ink-2">{label}</div>
       <div className={cn('mt-1 text-2xl font-bold tabular leading-8', tone === 'accent' && 'text-accent', tone === 'warn' && 'text-warn', tone === 'danger' && 'text-danger')}>{value}</div>
       {sub && <div className="mt-0.5 text-xs text-ink-3">{sub}</div>}
     </>
@@ -206,8 +222,8 @@ export function PageHeader({ title, description, actions }: { title: string; des
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-[22px] font-bold leading-8 tracking-tight text-ink">{title}</h1>
-        {description && <p className="mt-1 max-w-3xl text-sm text-ink-2">{description}</p>}
+        <h1 className="text-2xl font-bold leading-8 tracking-tight text-ink">{title}</h1>
+        {description && <p className="mt-1.5 max-w-3xl text-base text-ink-2">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -227,7 +243,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, s
           onClick={() => onChange(o.value)}
           className={cn(
             'rounded-[5px] px-3 font-medium transition-colors',
-            size === 'sm' ? 'h-7 text-xs' : 'h-8 text-[13px]',
+            size === 'sm' ? 'min-h-9 text-sm' : 'min-h-10 text-base',
             value === o.value ? 'bg-surface text-ink shadow-card' : 'text-ink-2 hover:text-ink',
           )}
         >
@@ -239,5 +255,5 @@ export function Segmented<T extends string>({ value, onChange, options, label, s
 }
 
 export function Kbd({ children }: { children: ReactNode }) {
-  return <kbd className="rounded border border-line bg-sunken px-1 font-mono text-[11px] text-ink-2">{children}</kbd>;
+  return <kbd className="rounded border border-line bg-sunken px-1 font-mono text-xs text-ink-2">{children}</kbd>;
 }

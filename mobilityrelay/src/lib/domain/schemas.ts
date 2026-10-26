@@ -95,6 +95,8 @@ export const requestInput = z
     region,
     notes: text(300).default(''),
     verified: z.boolean().default(false),
+    /** Entered by staff on the person's behalf (phone, in person, or with a helper) with their consent. */
+    assisted: z.boolean().optional(),
     submittedAt: z.string().datetime().optional(),
     needs: needsInput.optional(),
   })

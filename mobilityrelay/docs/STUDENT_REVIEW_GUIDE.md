@@ -32,3 +32,12 @@ Write your decision and reasoning in a short note, or edit the code and docs. Ea
 - On the Compare page (six-person example), explain why first-come fills only 4.
 - In the Evidence lab, change the urgency mix to "urgent-heavy". Predict the effect first, then run it.
 - Answer: "What would you need before using this with real people?" (A pilot, privacy review, drive-time distances, staff training, and validated weights.)
+
+## New items to understand before judging (26 Oct)
+
+1. Why the database, not the browser, is the final authority on safety (`0004_safety.sql`, `_mr_incompatibility`), and how the safety tests prove it.
+2. Why an unknown measurement fails a requirement, and why a rollator needs an explicit passing brake check.
+3. Lexicographic objective: "help the most people" first, weights second. Be ready to explain why an urgent request can stay unmatched (see `/demo/policy`).
+4. How the Assignment Explorer computes the impact of an override (it re-runs the optimizer with that pair fixed).
+5. Accessibility choices: rem-based 18px text, text-size preference that multiplies the browser setting, 48px targets, error summaries, plain-language statuses.
+6. What is simulated (all results) versus real (the code, the database rules, the tests).

@@ -64,13 +64,21 @@ export interface RequestNeeds {
   prefs?: { preferredType?: EquipmentType | null; minCondition?: Condition | null; wantsFoldable?: boolean | null; wheels?: number | null } | null;
 }
 
+/** Result of one inspection checklist item. 'na' = does not apply to this item. */
+export type CheckOutcome = 'pass' | 'fail' | 'na';
+export const CHECKLIST_KEYS = ['frame', 'wheels', 'brakes', 'folding', 'parts', 'cleaned', 'capacityLabel'] as const;
+export type ChecklistKey = (typeof CHECKLIST_KEYS)[number];
+/** Staff inspection checklist. Facilitates an organization's own procedure; it is not a certification. */
+export type InspectionChecklist = Partial<Record<ChecklistKey, CheckOutcome>>;
+
 export interface Inspection {
   id: string;
   equipmentId: string;
   at: string;
   actor: string;
-  outcome: 'approved' | 'rejected' | 'reopened';
+  outcome: 'approved' | 'rejected' | 'reopened' | 'needs_info';
   notes: string;
+  checklist?: InspectionChecklist;
 }
 
 export const REQUEST_STATUSES = ['active', 'reserved', 'fulfilled', 'cancelled', 'closed'] as const;

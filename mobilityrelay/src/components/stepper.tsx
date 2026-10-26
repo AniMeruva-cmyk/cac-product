@@ -8,7 +8,7 @@ export function Stepper({ steps, current }: { steps: string[]; current: number }
   return (
     <ol className="mb-6 flex flex-wrap gap-x-4 gap-y-2" aria-label="Progress">
       {steps.map((s, i) => (
-        <li key={s} className="flex items-center gap-2 text-[13px]" aria-current={i === current ? 'step' : undefined}>
+        <li key={s} className="flex items-center gap-2 text-sm" aria-current={i === current ? 'step' : undefined}>
           <span
             className={cn(
               'flex h-6 w-6 items-center justify-center rounded-full border text-xs font-bold',

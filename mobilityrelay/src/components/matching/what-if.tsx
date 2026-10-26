@@ -136,14 +136,14 @@ export function WhatIf() {
         <div aria-live="polite">
           {result && (
             <div className="rounded-md border border-line">
-              <p className="border-b border-line bg-sunken px-3 py-2 text-[13px] font-medium text-ink">Simulated change: {result.description}</p>
+              <p className="border-b border-line bg-sunken px-3 py-2 text-sm font-medium text-ink">Simulated change: {result.description}</p>
               <dl className="grid grid-cols-2 gap-3 px-3 py-3 text-sm sm:grid-cols-4">
                 <Metric label="Requests filled" a={result.before.filled} b={result.after.filled} />
                 <Metric label="Urgent filled" a={result.before.urgentFilled} b={result.after.urgentFilled} />
                 <Metric label="Unmatched" a={result.before.unmatched} b={result.after.unmatched} />
                 <Metric label="Avg distance" a={result.before.avgMiles} b={result.after.avgMiles} fmt={fmtMiles} />
               </dl>
-              <div className="space-y-1 border-t border-line px-3 py-2.5 text-[13px] text-ink-2">
+              <div className="space-y-1 border-t border-line px-3 py-2.5 text-sm text-ink-2">
                 {result.diff.lost.length + result.diff.gained.length + result.diff.changed.length === 0 ? (
                   <p>No assignment changes. The optimized plan is unaffected by this change.</p>
                 ) : (

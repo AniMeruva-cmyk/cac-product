@@ -68,7 +68,7 @@ export default function ComparePage() {
             <table className="w-full text-sm">
               <caption className="sr-only">Outcome measures for both methods</caption>
               <thead>
-                <tr className="border-b border-line text-left text-[13px] text-ink-2">
+                <tr className="border-b border-line text-left text-sm text-ink-2">
                   <th scope="col" className="px-4 py-2 font-medium">Measure</th>
                   <th scope="col" className="px-4 py-2 text-right font-medium">First-come</th>
                   <th scope="col" className="px-4 py-2 text-right font-medium">MobilityRelay</th>
@@ -113,7 +113,7 @@ export default function ComparePage() {
               ]}
             />
           </div>
-          <p className="border-t border-line px-4 py-2.5 text-[13px] text-ink-2">
+          <p className="border-t border-line px-4 py-2.5 text-sm text-ink-2">
             {b.filled > a.filled
               ? `On this data MobilityRelay fills ${b.filled - a.filled} more request${b.filled - a.filled === 1 ? '' : 's'} with the same equipment.`
               : b.urgentFilled > a.urgentFilled
@@ -146,7 +146,7 @@ export default function ComparePage() {
           <table className="w-full min-w-[640px] text-sm">
             <caption className="sr-only">Assignment per request under each method</caption>
             <thead>
-              <tr className="border-b border-line text-left text-[13px] text-ink-2">
+              <tr className="border-b border-line text-left text-sm text-ink-2">
                 <th scope="col" className="px-4 py-2 font-medium">Request</th>
                 <th scope="col" className="px-4 py-2 font-medium">Urgency</th>
                 <th scope="col" className="px-4 py-2 text-right font-medium">Waiting</th>
@@ -163,7 +163,7 @@ export default function ComparePage() {
               {rows.map(({ r, f, o }) => (
                 <tr key={r.id} className="border-b border-line last:border-0">
                   <td className="px-4 py-2.5">
-                    <span className="font-mono text-[13px] text-ink-2">{r.id}</span> <span className="font-medium">{labelReq(r.id)}</span>
+                    <span className="font-mono text-sm text-ink-2">{r.id}</span> <span className="font-medium">{labelReq(r.id)}</span>
                   </td>
                   <td className="px-4 py-2.5"><UrgencyBadge u={r.urgency} /></td>
                   <td className="px-4 py-2.5 text-right tabular text-ink-2">{r.waitingDays} d</td>
@@ -179,14 +179,14 @@ export default function ComparePage() {
       <div className="mt-5 grid gap-5 md:grid-cols-2">
         <Card aria-labelledby="s1">
           <CardHeader id="s1" title="First-come, first-served" level={3} />
-          <div className="space-y-2 px-4 py-3 text-[13px] text-ink-2">
+          <div className="space-y-2 px-4 py-3 text-sm text-ink-2">
             <p><span className="font-medium text-ink">Strengths:</span> simple to explain; rewards waiting; requires no software; each person’s outcome depends only on who asked earlier.</p>
             <p><span className="font-medium text-ink">Limitations:</span> never looks ahead, so an early request can take the only item that fits someone later, even when the early request had other options. Urgency is ignored unless staff intervene manually.</p>
           </div>
         </Card>
         <Card aria-labelledby="s2">
           <CardHeader id="s2" title="MobilityRelay global optimization" level={3} />
-          <div className="space-y-2 px-4 py-3 text-[13px] text-ink-2">
+          <div className="space-y-2 px-4 py-3 text-sm text-ink-2">
             <p><span className="font-medium text-ink">Strengths:</span> provably fills the maximum possible number of requests, then prioritizes urgency and waiting time, then shorter trips and closer seat fit. Every decision is explainable.</p>
             <p><span className="font-medium text-ink">Limitations:</span> the priority weights are policy choices, not objective fairness; an individual may wait longer than under first-come so that more people are served overall; distance is straight-line, not drive time; results depend on accurate data entry.</p>
           </div>

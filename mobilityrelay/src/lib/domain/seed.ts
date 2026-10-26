@@ -96,6 +96,8 @@ export function buildDemoSnapshot(now: Date = new Date()): Snapshot {
       e.availability = 'unavailable';
       e.notes = 'Out for repair: new tires';
     }
+    // Approved rollators record the brake check from their (synthetic) inspection.
+    if (e.type === 'Rollator' && e.inspection === 'approved') e.specs = { brakesChecked: true };
     equipment.push(e);
     log(e.receivedAt, 'Intake', 'equipment', id, 'equipment.created', `Received ${id} (${e.type})`);
     if (e.inspection !== 'pending') {

@@ -128,3 +128,21 @@ The Evidence lab's **Run benchmark** button measures the same thing on the viewe
 6. How the brute-force tests prove the solver correct on small problems.
 7. What the Impact Explorer computes, and why it matters for fairness.
 8. Why the README numbers reproduce exactly (seeded PRNG plus identical generator).
+
+## Optimization priorities (explicit)
+
+The objective is **lexicographic**, in this order:
+
+1. **Never violate a hard rule.** Incompatible pairs are not in the problem at all. Weights cannot change this.
+2. **Maximize the number of people matched.** Enforced exactly by a fill reward larger than twice the largest possible sum of the remaining terms, so no combination of urgency, waiting or distance can outweigh one extra match.
+3. **Among plans that match equally many people, minimize the weighted cost:** urgency (×120 per level) and waiting (×2 per day) lower the cost; distance (×1 per mile) and seat-width difference (×4 per inch) raise it; unmet soft preferences (+15 each) raise it; a near deadline lowers it (−10 per day under 14).
+
+Steps 2 and 3 mean urgency is a **weighted preference**, not a strict priority: an urgent request can stay unmatched if serving it would leave two other people without equipment. The policy page (`/demo/policy`) shows this on real numbers, and the explanation for each unmatched request says whether nothing fits or compatible items went to others.
+
+## Unknown measurements
+
+A stated requirement is checked only against a recorded measurement. If the item's measurement is unknown, the requirement **fails** (the engine never recommends what it cannot show is compatible). Rollator brakes are tri-state: pass, fail, not recorded; only an explicit pass from an inspection checklist allows matching. The database applies the same rules at approval (`supabase/migrations/0004_safety.sql`).
+
+## Distance
+
+Distances are straight-line (haversine) miles between pickup coordinates (or town centres) and the request's town. A routed-distance provider can be passed as `opts.distance`; explanations label which basis was used. The recipient travel limit is checked with the same straight-line basis on the client and in SQL; it is an estimate, not a guarantee of accessible transportation.

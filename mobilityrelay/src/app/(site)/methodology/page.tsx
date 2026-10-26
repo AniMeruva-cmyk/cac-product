@@ -6,8 +6,8 @@ export const metadata: Metadata = { title: 'Methodology' };
 export default function MethodologyPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <p className="text-[13px] font-bold uppercase tracking-wide text-accent">Methodology</p>
-      <h1 className="mt-2 text-[30px] font-extrabold leading-tight tracking-tight">How MobilityRelay allocates equipment, and what it cannot do</h1>
+      <p className="text-sm font-bold uppercase tracking-wide text-accent">Methodology</p>
+      <h1 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight">How MobilityRelay allocates equipment, and what it cannot do</h1>
       <nav aria-label="On this page" className="mt-6 rounded-md border border-line bg-surface p-4 text-sm">
         <p className="mb-2 font-bold">On this page</p>
         <ol className="grid list-decimal gap-1 pl-5 text-ink-2 sm:grid-cols-2">

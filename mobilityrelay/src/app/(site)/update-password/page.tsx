@@ -1,7 +1,8 @@
 'use client';
 
+import { PasswordInput } from '@/components/password-input';
 import { useState } from 'react';
-import { Button, Card, Field, Input } from '@/components/ui/primitives';
+import { Button, Card, Field } from '@/components/ui/primitives';
 import { AuthGate } from '@/components/auth-gate';
 
 export default function UpdatePasswordPage() {
@@ -27,7 +28,7 @@ export default function UpdatePasswordPage() {
               }}
             >
               <Field label="New password" htmlFor="up-pass" error={msg && !msg.ok ? msg.text : undefined}>
-                <Input id="up-pass" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                <PasswordInput id="up-pass" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
               </Field>
               {msg?.ok && <p role="status" className="text-sm font-medium text-accent">{msg.text}</p>}
               <Button variant="primary" type="submit" loading={busy} className="w-full">Update password</Button>

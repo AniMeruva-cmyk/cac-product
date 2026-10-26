@@ -8,11 +8,23 @@ Phase 1 executed on 25 October 2026; phase 2 (production platform) re-run on 26 
 | --- | --- | --- |
 | TypeScript (strict) | `npm run typecheck` | **Pass**, 0 errors |
 | ESLint (next/core-web-vitals + typescript) | `npm run lint` | **Pass**, 0 errors, 0 warnings |
-| Unit + integration + security (Vitest) | `npm test` | **129 / 129 passed** (8 files) |
+| Unit + integration + security (Vitest) | `npm test` | **143 / 143 passed** (9 files) |
 | Original prototype tests (unchanged checks, Node runner) | `npm run test:legacy` | **10 / 10 passed** |
 | Production build | `npm run build` | **Pass**: 56 routes; static except `/api/health`, `/api/ai/listing`, `/api/ai/search` |
-| End-to-end + accessibility (Playwright, desktop + mobile) | `npm run test:e2e` | **46 / 46 passed** |
+| End-to-end + accessibility (Playwright, desktop + mobile) | `npm run test:e2e` | **54 / 54 passed** |
 | README experiment reproduction | `npm run experiment` | **Exact match** (see below) |
+
+## 26 Oct 2026, ~7:20 am ET (release A)
+
+Actual runs in the build environment (Chromium only):
+
+- `npm run typecheck`, `npm run lint`: pass, 0 warnings.
+- Vitest: 143 / 143 (9 files). New: `tests/integration/safety.test.ts` (11, direct-RPC attempts to approve unsafe pairs against migrations 0001–0004 in embedded PostgreSQL), tri-state rollator brakes, inspection checklist rules in the demo store, assisted request with consent.
+- Legacy prototype tests: 10 / 10. README experiment still reproduces exactly (77 / 123 / 0).
+- Playwright: 54 / 54, including axe scans (zero serious/critical) on 27 pages, mobile overflow on 15 pages, text-size/contrast/language preferences persisting across reload, 18 px body text and ≥48 px primary buttons, guided showcase scenes, Assignment Explorer failing-rule reasons, policy dashboard, help page.
+- Live database: migration 0004 applied in the Supabase SQL editor (content verified by SHA-256 against the repository file before running).
+
+Not done: Firefox/WebKit runs, Lighthouse measurements, manual screen-reader testing, usability sessions with older adults, live end-to-end account flows (no confirmed test account yet).
 
 ## Phase 2 additions
 

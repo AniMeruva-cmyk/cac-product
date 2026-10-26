@@ -63,7 +63,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             {t.action && (
               <button
                 type="button"
-                className="shrink-0 rounded px-1.5 text-[13px] font-bold text-accent hover:underline"
+                className="shrink-0 rounded px-1.5 text-sm font-bold text-accent hover:underline"
                 onClick={() => {
                   t.action!.onClick();
                   dismiss(t.id);

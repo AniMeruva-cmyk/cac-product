@@ -34,7 +34,20 @@ export default {
         card: '0 1px 2px rgb(16 32 40 / 0.05)',
         pop: '0 8px 28px rgb(16 32 40 / 0.16)',
       },
-      fontSize: { '2xs': ['11px', '16px'] },
+      // Accessible type scale (rem, so it follows the browser setting and the
+      // in-app text-size preference). With the default 112.5% root, base = 18px.
+      fontSize: {
+        '2xs': ['0.75rem', '1.4'],
+        xs: ['0.8125rem', '1.45'],
+        sm: ['0.9rem', '1.5'],
+        base: ['1rem', '1.6'],
+        lg: ['1.125rem', '1.55'],
+        xl: ['1.3rem', '1.4'],
+        '2xl': ['1.55rem', '1.3'],
+        '3xl': ['1.9rem', '1.2'],
+        '4xl': ['2.3rem', '1.15'],
+        '5xl': ['2.75rem', '1.1'],
+      },
     },
   },
   plugins: [],

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pause, Play, RotateCcw } from 'lucide-react';
 import { Badge, Button, Card, CardHeader, Checkbox, Field, Input, PageHeader, Select } from '@/components/ui/primitives';
-import { ImpactExplorer } from '@/components/matching/impact-explorer';
+import { AssignmentExplorer } from '@/components/matching/assignment-explorer';
 import { useWorkspace } from '@/lib/data/workspace';
 import { engineInput } from '@/lib/domain/engine-adapter';
 import { EXAMPLE_ITEMS, EXAMPLE_REQUESTS } from '@/lib/domain/example';
@@ -14,34 +14,75 @@ import {
 } from '@/lib/engine';
 import { benchmark, type BenchRow } from '@/lib/engine/benchmark';
 
-const DEMOS = [
-  { id: 'd1', title: '1. First-come vs optimized' },
-  { id: 'd2', title: '2. Geography' },
-  { id: 'd3', title: '3. Change one requirement' },
-  { id: 'd4', title: '4. Impact of one decision' },
-  { id: 'd5', title: '5. Evidence and speed' },
-  { id: 'd6', title: '6. The full workflow' },
-];
+const SCENES = [
+  { id: 'd1', title: 'The problem, and the fix', caption: 'Five donated items, six people. First come, first served helps four. Looking at the whole waiting list helps five, including the urgent request.' },
+  { id: 'd3', title: 'Safety rules in action', caption: 'Change one person’s requirement and watch the optimizer respect it. Hard rules are never traded away.' },
+  { id: 'd4', title: 'Every decision is explainable', caption: 'See why each person can or cannot use an item, and what a manual override would cost everyone else.' },
+  { id: 'd6', title: 'The real workflow', caption: 'Inspect, verify, match, approve, reserve, hand off: each step is a real action in the demo workspace.' },
+  { id: 'd5', title: 'Evidence', caption: '200 seeded scenarios, a brute-force optimality check and timing, all computed now in this browser.' },
+  { id: 'd2', title: 'Geography', caption: 'How far equipment travels under each method, on the demo organization’s data.' },
+] as const;
 
 export default function Showcase() {
+  const [i, setI] = useState(0);
+  const [all, setAll] = useState(false);
+  const scene = SCENES[i]!;
+  const body: Record<string, React.ReactNode> = {
+    d1: <Demo1 />,
+    d2: <Demo2 />,
+    d3: <Demo3 />,
+    d4: (
+      <section id="d4" aria-labelledby="d4-h" className="scroll-mt-24">
+        <h2 id="d4-h" className="mb-2 text-xl font-bold">Every decision is explainable</h2>
+        <p className="mb-3 max-w-3xl text-base text-ink-2">Pick a donated item. See who could use it, exactly which rule rules out everyone else, and what happens to the rest of the waiting list if a coordinator overrides the optimizer.</p>
+        <AssignmentExplorer />
+      </section>
+    ),
+    d5: <Demo5 />,
+    d6: <Demo6 />,
+  };
   return (
     <>
-      <PageHeader title="Judge showcase" description="Six short demonstrations of what MobilityRelay does and how we know it works. Everything runs in your browser on fictional data; numbers are computed live, not pre-recorded." />
-      <nav aria-label="Demonstrations" className="mb-6 flex flex-wrap gap-2">
-        {DEMOS.map((d) => <a key={d.id} href={`#${d.id}`} className="rounded-full border border-line bg-surface px-3 py-1.5 text-sm hover:border-accent">{d.title}</a>)}
+      <PageHeader title="Judge showcase" description="Six short scenes showing what MobilityRelay does and how we know it works. Everything runs in your browser on fictional data; every number is computed live by the real code." />
+      <nav aria-label="Scenes" className="mb-4">
+        <ol className="flex flex-wrap gap-2">
+          {SCENES.map((s2, k) => (
+            <li key={s2.id}>
+              <button
+                type="button"
+                onClick={() => { setAll(false); setI(k); }}
+                aria-current={!all && k === i ? 'step' : undefined}
+                className={`min-h-11 rounded-md border-2 px-3 text-base font-medium ${!all && k === i ? 'border-accent bg-accent-soft text-ink' : 'border-line bg-surface text-ink hover:border-ink-3'}`}
+              >
+                {k + 1}. {s2.title}
+              </button>
+            </li>
+          ))}
+          <li>
+            <button type="button" onClick={() => setAll(!all)} aria-pressed={all} className="min-h-11 rounded-md border-2 border-line bg-surface px-3 text-base font-medium text-ink hover:border-ink-3">
+              {all ? 'Show one scene at a time' : 'Show all scenes'}
+            </button>
+          </li>
+        </ol>
       </nav>
-      <div className="space-y-8">
-        <Demo1 />
-        <Demo2 />
-        <Demo3 />
-        <section id="d4" aria-labelledby="d4-h" className="scroll-mt-24">
-          <h2 id="d4-h" className="mb-2 text-xl font-bold">4. Impact of one decision</h2>
-          <p className="mb-3 max-w-3xl text-sm text-ink-2">Pick any item and any person. The engine shows who else would be affected if a coordinator overrode the optimizer and made that match by hand: the honest cost of a manual decision.</p>
-          <ImpactExplorer />
-        </section>
-        <Demo5 />
-        <Demo6 />
-      </div>
+      {!all && (
+        <div className="mb-5 rounded-md border-l-4 border-accent bg-surface p-4" aria-live="polite">
+          <p className="text-sm font-bold text-accent">Scene {i + 1} of {SCENES.length}</p>
+          <p className="text-xl font-bold text-ink">{scene.title}</p>
+          <p className="mt-1 text-lg text-ink-2">{scene.caption}</p>
+        </div>
+      )}
+      <div className="space-y-8">{all ? SCENES.map((s2) => <div key={s2.id}>{body[s2.id]}</div>) : body[scene.id]}</div>
+      {!all && (
+        <div className="mt-6 flex flex-wrap justify-between gap-3 border-t border-line pt-4">
+          <Button size="lg" disabled={i === 0} onClick={() => { setI(i - 1); window.scrollTo({ top: 0 }); }}>
+            {i > 0 ? `Previous: ${SCENES[i - 1]!.title}` : 'Previous'}
+          </Button>
+          <Button variant="primary" size="lg" disabled={i === SCENES.length - 1} onClick={() => { setI(i + 1); window.scrollTo({ top: 0 }); }}>
+            {i < SCENES.length - 1 ? `Next: ${SCENES[i + 1]!.title}` : 'Next'}
+          </Button>
+        </div>
+      )}
     </>
   );
 }

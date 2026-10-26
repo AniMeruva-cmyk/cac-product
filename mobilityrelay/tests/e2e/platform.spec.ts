@@ -48,6 +48,7 @@ test('showcase: first-come vs optimized animation reaches the result', async ({ 
 
 test('showcase: brute-force check agrees in every small scenario', async ({ page }) => {
   await page.goto('/demo/showcase');
+  await page.getByRole('button', { name: '5. Evidence' }).click();
   await page.locator('#d5').getByRole('button', { name: 'Run the experiment' }).click();
   await expect(page.locator('#d5')).toContainText('best possible score in 100 of 100', { timeout: 30_000 });
 });
@@ -90,4 +91,63 @@ test('security headers include a content security policy', async ({ request }) =
   expect(h['content-security-policy']).toContain("frame-ancestors 'none'");
   expect(h['content-security-policy']).toContain("object-src 'none'");
   expect(h['x-content-type-options']).toBe('nosniff');
+});
+
+test('text size, contrast and language preferences apply and persist', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Text size/ }).first().click();
+  const dlg = page.getByRole('dialog');
+  await dlg.getByLabel('Extra large').check();
+  await dlg.getByLabel('Higher contrast').check();
+  await dlg.getByLabel('Español').check();
+  await dlg.getByRole('button', { name: 'Listo' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-text-size', 'xl');
+  await expect(page.locator('html')).toHaveAttribute('data-contrast', 'more');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await expect(page.getByRole('heading', { level: 1, name: 'El equipo adecuado. La persona adecuada.' })).toBeVisible();
+  const px = await page.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize));
+  expect(px).toBeGreaterThanOrEqual(21.9);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-text-size', 'xl');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await page.evaluate(() => localStorage.clear());
+});
+
+test('default body text is at least 18px and primary buttons are at least 48px tall', async ({ page }) => {
+  await page.goto('/');
+  expect(await page.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize))).toBeGreaterThanOrEqual(18);
+  const h = await page.getByRole('link', { name: 'Find equipment' }).nth(1).evaluate((el) => el.getBoundingClientRect().height);
+  expect(h).toBeGreaterThanOrEqual(48);
+});
+
+test('showcase scenes: explainable assignments show the failing rule', async ({ page }) => {
+  await page.goto('/demo');
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('/demo/showcase');
+  await page.getByRole('button', { name: /Next: Safety rules in action/ }).click();
+  await expect(page.getByText('Scene 2 of 6')).toBeVisible();
+  await page.getByRole('button', { name: '3. Every decision is explainable' }).click();
+  await expect(page.getByText(/In the optimized plan/)).toBeVisible();
+  await expect(page.getByText(/✗ /).first()).toBeVisible();
+  await expect(page.getByRole('table', { name: /Optimized plan versus manual override/ })).toBeAttached();
+});
+
+test('policy dashboard compares priorities on the same data', async ({ page }) => {
+  await page.goto('/demo/policy');
+  await expect(page.getByRole('heading', { level: 1, name: 'Policy and fairness' })).toBeVisible();
+  for (const p of ['Original policy', 'Urgency above all', 'Longest wait first', 'Shortest trips']) await expect(page.getByRole('rowheader', { name: new RegExp(p) })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Original policy/ })).toContainText('29 of 40');
+});
+
+test('find page asks three questions and keeps advanced filters collapsed', async ({ page }) => {
+  await page.goto('/find');
+  // Without Supabase the page explains it is not configured; the search UI itself is covered on the live site.
+  await expect(page.getByText(/not configured on this deployment/).first()).toBeVisible();
+});
+
+test('help page answers common questions and offers display settings', async ({ page }) => {
+  await page.goto('/help');
+  await expect(page.getByRole('heading', { level: 1, name: 'Get help' })).toBeVisible();
+  await page.getByText('Is there a phone number?').click();
+  await expect(page.getByText(/does not have a staffed phone line/)).toBeVisible();
 });

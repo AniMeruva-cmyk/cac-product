@@ -41,7 +41,7 @@ function Overview({ sb, email }: { sb: SupabaseClient; email: string }) {
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <Card aria-labelledby="donor-h">
-          <CardHeader id="donor-h" title="Donating equipment" description="Every donation is inspected by a participating organization before anyone can be matched with it." actions={<Link href="/account/donations/new" className="text-[13px] font-medium text-accent hover:underline">Donate an item</Link>} />
+          <CardHeader id="donor-h" title="Donating equipment" description="Every donation is inspected by a participating organization before anyone can be matched with it." actions={<Link href="/account/donations/new" className="text-sm font-medium text-accent hover:underline">Donate an item</Link>} />
           {d.donations.length ? (
             <ul className="divide-y divide-line">
               {d.donations.slice(0, 4).map((x) => (
@@ -59,7 +59,7 @@ function Overview({ sb, email }: { sb: SupabaseClient; email: string }) {
           )}
         </Card>
         <Card aria-labelledby="recip-h">
-          <CardHeader id="recip-h" title="Requesting equipment" description="Requests are verified by an organization, then matched with compatible, inspected equipment." actions={<Link href="/account/requests/new" className="text-[13px] font-medium text-accent hover:underline">New request</Link>} />
+          <CardHeader id="recip-h" title="Requesting equipment" description="Requests are verified by an organization, then matched with compatible, inspected equipment." actions={<Link href="/account/requests/new" className="text-sm font-medium text-accent hover:underline">New request</Link>} />
           {d.requests.length ? (
             <ul className="divide-y divide-line">
               {d.requests.slice(0, 4).map((r) => (
@@ -118,7 +118,7 @@ function Overview({ sb, email }: { sb: SupabaseClient; email: string }) {
 
       {d.notifications.length > 0 && (
         <Card className="mt-5" aria-labelledby="n-h">
-          <CardHeader id="n-h" title="Recent notifications" actions={<Link href="/account/notifications" className="text-[13px] font-medium text-accent hover:underline">All notifications</Link>} />
+          <CardHeader id="n-h" title="Recent notifications" actions={<Link href="/account/notifications" className="text-sm font-medium text-accent hover:underline">All notifications</Link>} />
           <ul className="divide-y divide-line">
             {d.notifications.slice(0, 5).map((n) => (
               <li key={n.id} className="flex gap-3 px-4 py-2.5 text-sm">

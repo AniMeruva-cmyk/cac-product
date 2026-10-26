@@ -36,12 +36,13 @@ export function Dialog({
         >
           <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
             <div>
-              <D.Title className="text-base font-bold text-ink">{title}</D.Title>
-              {description ? <D.Description className="mt-1 text-[13px] text-ink-2">{description}</D.Description> : <D.Description className="sr-only">{title}</D.Description>}
+              <D.Title className="text-lg font-bold text-ink">{title}</D.Title>
+              {description ? <D.Description className="mt-1 text-base text-ink-2">{description}</D.Description> : <D.Description className="sr-only">{title}</D.Description>}
             </div>
             <D.Close asChild>
-              <button type="button" className="rounded p-1 text-ink-2 hover:bg-sunken hover:text-ink" aria-label="Close dialog">
+              <button type="button" className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded border border-line px-3 text-sm font-medium text-ink hover:bg-sunken">
                 <X className="h-4 w-4" aria-hidden />
+                Close
               </button>
             </D.Close>
           </div>

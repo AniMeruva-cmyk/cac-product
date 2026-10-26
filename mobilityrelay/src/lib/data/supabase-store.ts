@@ -137,7 +137,7 @@ export class SupabaseStore implements DataStore {
       schemaVersion: 1,
       org: { id: o.data!.id, name: o.data!.name, isDemo: o.data!.is_demo, weights: o.data!.weights, verificationStatus: o.data!.verification_status },
       equipment: (eq.data ?? []).map((r: any) => ({ ...mapEquipment(r), photos: photos.get(r.id) ?? [] })),
-      inspections: (ins.data ?? []).map((i: any): Inspection => ({ id: i.id, equipmentId: i.equipment_id, at: i.at, actor: i.actor, outcome: i.outcome, notes: i.notes })),
+      inspections: (ins.data ?? []).map((i: any): Inspection => ({ id: i.id, equipmentId: i.equipment_id, at: i.at, actor: i.actor, outcome: i.outcome, notes: i.notes, ...(i.checklist ? { checklist: i.checklist } : {}) })),
       requests: (rq.data ?? []).map(mapRequest),
       matchRuns,
       handoffs: (ho.data ?? []).map(
@@ -186,11 +186,11 @@ export class SupabaseStore implements DataStore {
         id = await this.rpc('mr_update_equipment', { p_org: o, p_id: cmd.id, p: cmd.input });
         if (cmd.input.specs) await this.rpc('mr_set_equipment_specs', { p_org: o, p_id: cmd.id, p: cmd.input.specs });
         break;
-      case 'equipment.inspect': id = await this.rpc('mr_inspect_equipment', { p_org: o, p_id: cmd.id, p_outcome: cmd.outcome, p_notes: cmd.notes }); break;
+      case 'equipment.inspect': id = await this.rpc('mr_record_inspection', { p_org: o, p_id: cmd.id, p_outcome: cmd.outcome, p_notes: cmd.notes, p_checklist: cmd.checklist ?? null }); break;
       case 'equipment.reopenInspection': id = await this.rpc('mr_reopen_inspection', { p_org: o, p_id: cmd.id, p_notes: cmd.notes }); break;
       case 'equipment.setAvailability': id = await this.rpc('mr_set_availability', { p_org: o, p_id: cmd.id, p_to: cmd.availability, p_reason: cmd.reason }); break;
       case 'request.create':
-        id = await this.rpc('mr_create_request', { p_org: o, p: cmd.input });
+        id = await this.rpc('mr_create_request', { p_org: o, p: cmd.input.assisted ? { ...cmd.input, notes: `[Entered with staff assistance; consent confirmed] ${cmd.input.notes ?? ''}`.trim().slice(0, 300) } : cmd.input });
         if (cmd.input.needs && typeof id === 'string') await this.rpc('mr_set_request_needs', { p_org: o, p_id: id, p: cmd.input.needs });
         break;
       case 'request.update':

@@ -55,7 +55,7 @@ export default function AuditPage() {
               <table className="w-full min-w-[640px] text-sm">
                 <caption className="sr-only">Audit events, newest first</caption>
                 <thead>
-                  <tr className="border-b border-line text-left text-[13px] text-ink-2">
+                  <tr className="border-b border-line text-left text-sm text-ink-2">
                     <th scope="col" className="px-4 py-2 font-medium">When</th>
                     <th scope="col" className="px-4 py-2 font-medium">Who</th>
                     <th scope="col" className="px-4 py-2 font-medium">Record</th>
@@ -68,8 +68,8 @@ export default function AuditPage() {
                     <tr key={a.id} className="border-b border-line last:border-0">
                       <td className="whitespace-nowrap px-4 py-2 text-ink-2"><time dateTime={a.at}>{fmtDateTime(a.at)}</time></td>
                       <td className="px-4 py-2 text-ink-2">{a.actor}</td>
-                      <td className="px-4 py-2 font-mono text-[13px]">{a.entityId}</td>
-                      <td className="px-4 py-2 font-mono text-[12px] text-ink-2">{a.action}</td>
+                      <td className="px-4 py-2 font-mono text-sm">{a.entityId}</td>
+                      <td className="px-4 py-2 font-mono text-xs text-ink-2">{a.action}</td>
                       <td className="px-4 py-2">{a.summary}</td>
                     </tr>
                   ))}

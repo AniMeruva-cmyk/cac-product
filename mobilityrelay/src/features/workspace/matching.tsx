@@ -92,7 +92,7 @@ export default function MatchingPage() {
       />
 
       {runRec && (
-        <div className={cn('mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border px-4 py-2.5 text-[13px]', outdated ? 'border-warn/40 bg-warn-soft text-warn' : 'border-line bg-surface text-ink-2')} role="status">
+        <div className={cn('mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border px-4 py-2.5 text-sm', outdated ? 'border-warn/40 bg-warn-soft text-warn' : 'border-line bg-surface text-ink-2')} role="status">
           {outdated && <AlertTriangle className="h-4 w-4" aria-hidden />}
           <span>
             <span className="font-bold text-ink">{runRec.id}</span> · {fmtDateTime(runRec.at)} · {runRec.proposals.length} proposed for {runRec.metrics.open} open requests (first-come would fill {runRec.fcfsMetrics.filled}) · solved in {runRec.ms.toFixed(1)} ms
@@ -105,7 +105,7 @@ export default function MatchingPage() {
         {/* Left: pool */}
         <Card className="self-start" aria-labelledby="pool-h">
           <div className="border-b border-line px-4 py-3">
-            <h2 id="pool-h" className="mb-2 text-[15px] font-bold">
+            <h2 id="pool-h" className="mb-2 text-base font-bold">
               Matching pool
             </h2>
             <Segmented
@@ -126,7 +126,7 @@ export default function MatchingPage() {
                   const active = (sel?.kind === 'request' && sel.id === r.id) || (sel?.kind === 'proposal' && p?.id === sel.id);
                   return (
                     <li key={r.id}>
-                      <button type="button" onClick={() => setSel(p ? { kind: 'proposal', id: p.id } : { kind: 'request', id: r.id })} className={cn('w-full px-4 py-2 text-left text-[13px] hover:bg-sunken', active && 'bg-accent-soft')} aria-pressed={active}>
+                      <button type="button" onClick={() => setSel(p ? { kind: 'proposal', id: p.id } : { kind: 'request', id: r.id })} className={cn('w-full px-4 py-2 text-left text-sm hover:bg-sunken', active && 'bg-accent-soft')} aria-pressed={active}>
                         <div className="flex items-center gap-1.5">
                           <span className="font-mono text-ink-2">{r.id}</span>
                           <span className="font-medium">{reqById.get(r.id)?.pseudonym}</span>
@@ -144,7 +144,7 @@ export default function MatchingPage() {
                   const active = (sel?.kind === 'item' && sel.id === i.id) || (sel?.kind === 'proposal' && p?.id === sel.id);
                   return (
                     <li key={i.id}>
-                      <button type="button" onClick={() => setSel(p ? { kind: 'proposal', id: p.id } : { kind: 'item', id: i.id })} className={cn('w-full px-4 py-2 text-left text-[13px] hover:bg-sunken', active && 'bg-accent-soft')} aria-pressed={active}>
+                      <button type="button" onClick={() => setSel(p ? { kind: 'proposal', id: p.id } : { kind: 'item', id: i.id })} className={cn('w-full px-4 py-2 text-left text-sm hover:bg-sunken', active && 'bg-accent-soft')} aria-pressed={active}>
                         <div className="flex items-center gap-1.5">
                           <span className="font-mono text-ink-2">{i.id}</span>
                           <span className="font-medium">{i.type}</span>
@@ -217,7 +217,7 @@ export default function MatchingPage() {
                       const er = engReq.get(id);
                       return (
                         <li key={id}>
-                          <button type="button" onClick={() => setSel({ kind: 'request', id })} className={cn('flex w-full flex-wrap items-center gap-2 px-4 py-2 text-left text-[13px] hover:bg-sunken', sel?.kind === 'request' && sel.id === id && 'bg-accent-soft')}>
+                          <button type="button" onClick={() => setSel({ kind: 'request', id })} className={cn('flex w-full flex-wrap items-center gap-2 px-4 py-2 text-left text-sm hover:bg-sunken', sel?.kind === 'request' && sel.id === id && 'bg-accent-soft')}>
                             <span className="font-mono text-ink-2">{id}</span>
                             <span className="font-medium">{r?.pseudonym}</span>
                             {er && <UrgencyBadge u={er.urgency} />}
@@ -239,7 +239,7 @@ export default function MatchingPage() {
                       const e = eqById.get(id);
                       return (
                         <li key={id}>
-                          <button type="button" onClick={() => setSel({ kind: 'item', id })} className={cn('flex w-full flex-wrap items-center gap-2 px-4 py-2 text-left text-[13px] hover:bg-sunken', sel?.kind === 'item' && sel.id === id && 'bg-accent-soft')}>
+                          <button type="button" onClick={() => setSel({ kind: 'item', id })} className={cn('flex w-full flex-wrap items-center gap-2 px-4 py-2 text-left text-sm hover:bg-sunken', sel?.kind === 'item' && sel.id === id && 'bg-accent-soft')}>
                             <span className="font-mono text-ink-2">{id}</span>
                             <span className="font-medium">{e?.type}</span>
                             <span className="text-ink-3">
@@ -263,11 +263,11 @@ export default function MatchingPage() {
         <div ref={panelRef} className="scroll-mt-24 xl:sticky xl:top-20 xl:self-start">
           <Card aria-labelledby="exp-h" className="xl:max-h-[calc(100vh-6rem)] xl:overflow-y-auto">
             <div className="flex items-center justify-between border-b border-line px-4 py-3">
-              <h2 id="exp-h" className="text-[15px] font-bold">
+              <h2 id="exp-h" className="text-base font-bold">
                 Explanation
               </h2>
               {sel && (
-                <button type="button" onClick={() => setSel(null)} className="inline-flex items-center gap-1 rounded text-[13px] text-ink-2 hover:text-ink">
+                <button type="button" onClick={() => setSel(null)} className="inline-flex items-center gap-1 rounded text-sm text-ink-2 hover:text-ink">
                   <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
                   Clear
                 </button>
@@ -302,7 +302,7 @@ function ProposalRow({ p, selected, onSelect }: { p: Proposal; selected: boolean
       <button type="button" onClick={onSelect} aria-pressed={selected} className={cn('grid w-full gap-x-4 gap-y-1 px-4 py-3 text-left hover:bg-sunken/70 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]', selected && 'bg-accent-soft hover:bg-accent-soft')}>
         <span className="min-w-0">
           <span className="flex flex-wrap items-center gap-1.5 text-sm">
-            <span className="font-mono text-[13px] text-ink-2">{r.id}</span>
+            <span className="font-mono text-sm text-ink-2">{r.id}</span>
             <span className="font-medium">{r.pseudonym}</span>
             <UrgencyBadge u={r.urgency} />
           </span>
@@ -315,7 +315,7 @@ function ProposalRow({ p, selected, onSelect }: { p: Proposal; selected: boolean
             <span className="text-ink-3" aria-hidden>
               ←
             </span>
-            <span className="font-mono text-[13px] text-ink-2">{e.id}</span>
+            <span className="font-mono text-sm text-ink-2">{e.id}</span>
             <span className="font-medium">{e.type}</span>
           </span>
           <span className="block text-xs text-ink-3">
@@ -360,7 +360,7 @@ function ProposalExplanation({ proposalId, result }: { proposalId: string; resul
         <p className="mt-1 text-base font-bold">
           {e.id} {e.type} → {r.id} ({r.pseudonym})
         </p>
-        <p className="text-[13px] text-ink-2">
+        <p className="text-sm text-ink-2">
           {fmtMiles(p.miles)} straight-line, {e.region} to {r.region}
         </p>
       </div>
@@ -371,7 +371,7 @@ function ProposalExplanation({ proposalId, result }: { proposalId: string; resul
         </h3>
         <ul className="space-y-1.5">
           {(liveChecks?.checks ?? exp?.checks ?? []).map((ch) => (
-            <li key={ch.key} className="flex gap-2 text-[13px]">
+            <li key={ch.key} className="flex gap-2 text-sm">
               <CheckMark pass={ch.pass} />
               <span>
                 <span className="font-medium text-ink">{ch.label}</span>
@@ -380,14 +380,14 @@ function ProposalExplanation({ proposalId, result }: { proposalId: string; resul
             </li>
           ))}
         </ul>
-        {liveChecks && !liveChecks.compatible && <p className="mt-2 text-[13px] font-medium text-danger">This pairing no longer qualifies. Rerun matching.</p>}
+        {liveChecks && !liveChecks.compatible && <p className="mt-2 text-sm font-medium text-danger">This pairing no longer qualifies. Rerun matching.</p>}
       </section>
 
       <section aria-labelledby="sc-h">
         <h3 id="sc-h" className="mb-2 text-sm font-bold">
           Optimization score (lower cost is preferred)
         </h3>
-        <table className="w-full text-[13px] tabular">
+        <table className="w-full text-sm tabular">
           <caption className="sr-only">Cost terms for this assignment</caption>
           <tbody>
             {[
@@ -420,7 +420,7 @@ function ProposalExplanation({ proposalId, result }: { proposalId: string; resul
           <h3 id="why-h" className="mb-2 text-sm font-bold">
             Why this assignment
           </h3>
-          <ul className="list-disc space-y-1 pl-4 text-[13px] text-ink-2">
+          <ul className="list-disc space-y-1 pl-4 text-sm text-ink-2">
             {exp.rationale.map((x) => (
               <li key={x}>{x}</li>
             ))}
@@ -444,7 +444,7 @@ function ProposalExplanation({ proposalId, result }: { proposalId: string; resul
         </div>
       )}
       {p.status === 'approved' && (
-        <p className="text-[13px] text-ink-2">
+        <p className="text-sm text-ink-2">
           Approved.{' '}
           <Link href={base + "/handoffs"} className="font-medium text-accent hover:underline">
             Continue in Handoffs
@@ -489,7 +489,7 @@ function UnmatchedExplanation({ requestId, result }: { requestId: string; result
         <p className="mt-1 text-base font-bold">
           {r.id} ({r.pseudonym})
         </p>
-        <p className="text-[13px] text-ink-2">
+        <p className="text-sm text-ink-2">
           {r.acceptedTypes.join(' or ')} · ≥ {r.weightRequirement} lb{r.seatWidth ? ` · ${r.seatWidth}"` : ''} · {r.region}
         </p>
         <div className="mt-1">
@@ -497,7 +497,7 @@ function UnmatchedExplanation({ requestId, result }: { requestId: string; result
         </div>
       </div>
       {why.kind === 'no-compatible-item' ? (
-        <div className="text-[13px]">
+        <div className="text-sm">
           <p className="font-medium text-ink">No approved, available item meets this request’s hard requirements.</p>
           {why.nearMisses.length > 0 ? (
             <ul className="mt-2 space-y-1 text-ink-2">
@@ -513,7 +513,7 @@ function UnmatchedExplanation({ requestId, result }: { requestId: string; result
           <p className="mt-2 text-ink-3">It will be considered again automatically when suitable equipment is approved.</p>
         </div>
       ) : (
-        <div className="text-[13px]">
+        <div className="text-sm">
           <p className="font-medium text-ink">Compatible items exist, but filling this request would mean another request goes unfilled or a higher-priority request waits.</p>
           <ul className="mt-2 space-y-1 text-ink-2">
             {why.holders.map((h) => {
@@ -549,7 +549,7 @@ function ItemExplanation({ itemId }: { itemId: string }) {
         <p className="mt-1 text-base font-bold">
           {e.id} {e.type}
         </p>
-        <p className="text-[13px] text-ink-2">
+        <p className="text-sm text-ink-2">
           {e.weightCapacity} lb{e.seatWidth ? ` · ${e.seatWidth}"` : ''} · {e.region}
         </p>
       </div>

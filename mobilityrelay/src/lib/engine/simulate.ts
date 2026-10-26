@@ -82,7 +82,8 @@ function makeItem(r: R, idx: number, pendingShare: number, towns: readonly strin
   const condition = weighted(r, [['Like new', 2], ['Good', 5], ['Fair', 2]] as const);
   const region = pick(r, towns);
   const eligible = !(r() < pendingShare);
-  return { id: 'T-' + String(101 + idx), type, seatWidth, weightLimit, condition, region, eligible };
+  // Simulated items model a completed inspection, including the rollator brake check.
+  return { id: 'T-' + String(101 + idx), type, seatWidth, weightLimit, condition, region, eligible, brakesChecked: true };
 }
 
 function makeRequest(r: R, idx: number, urg: readonly [number, number, number], towns: readonly string[]): SimRequest {

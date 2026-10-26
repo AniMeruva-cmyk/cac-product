@@ -73,7 +73,7 @@ export function ImpactExplorer({ requestId, itemId }: { requestId?: string; item
               <ImpactRow label="Average distance" a={b.avgMiles} b={o.avgMiles} better="down" fmt={fmtMiles} />
             </tbody>
           </table>
-          <div className="space-y-1.5 border-t border-line px-3 py-2.5 text-[13px]">
+          <div className="space-y-1.5 border-t border-line px-3 py-2.5 text-sm">
             {impact.displacedOnlyOption.length > 0 && (
               <p className="flex gap-1.5 font-medium text-danger">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />

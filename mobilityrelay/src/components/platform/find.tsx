@@ -12,6 +12,7 @@ import { MapView } from '@/components/platform/map-view';
 import { mySaved, searchListings, type Listing, type ListingFilters } from '@/lib/platform/api';
 import { getClient, useSession } from '@/lib/supabase/client';
 import { getSupabaseConfig } from '@/lib/supabase/config';
+import { useT } from '@/lib/i18n';
 import { REGIONS, REGION_NAMES } from '@/lib/engine/geo';
 import { EQUIPMENT_TYPES } from '@/lib/engine/types';
 
@@ -40,6 +41,7 @@ type P = ReturnType<typeof readParams>;
 
 export function FindEquipment({ initialView = 'list' }: { initialView?: 'list' | 'map' }) {
   const configured = !!getSupabaseConfig();
+  const t = useT();
   const sp = useSearchParams();
   const router = useRouter();
   const path = usePathname();
@@ -115,9 +117,54 @@ export function FindEquipment({ initialView = 'list' }: { initialView?: 'list' |
   const pages = Math.max(1, Math.ceil(total / PAGE));
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-      <aside aria-label="Filters" className="space-y-4">
-        <form
+    <div className="space-y-6">
+      <section aria-labelledby="find-q" className="rounded-md border border-line bg-surface p-4 sm:p-5">
+        <h2 id="find-q" className="sr-only">Search</h2>
+        <div className="grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
+          <Field label={t('find.q.type')} htmlFor="f-t">
+            <Select id="f-t" value={p.type} onChange={(e) => update({ type: e.target.value })}>
+              <option value="">{t('find.any')}</option>
+              {EQUIPMENT_TYPES.map((x) => <option key={x}>{x}</option>)}
+            </Select>
+          </Field>
+          <Field label={t('find.q.area')} htmlFor="f-n" hint="Town only. Your location is never sent.">
+            <Select id="f-n" value={p.near} onChange={(e) => update({ near: e.target.value })}>
+              <option value="">{t('find.anywhere')}</option>
+              {REGION_NAMES.map((r) => <option key={r}>{r}</option>)}
+            </Select>
+          </Field>
+          <div className="pb-1">
+            <Checkbox label={t('find.q.delivery')} checked={p.delivery} onChange={(v) => update({ delivery: v })} />
+          </div>
+        </div>
+        <details className="mt-4 rounded-md border border-line" open={!!(p.q || p.minCapacity || p.seatWidth || p.minCondition || p.foldable || p.radius)}>
+          <summary className="flex min-h-12 cursor-pointer items-center px-4 text-base font-bold text-ink">{t('find.more')}</summary>
+          <div className="grid gap-4 border-t border-line p-4 md:grid-cols-2">
+            {center && (
+              <Field label="Within (miles)" htmlFor="f-r">
+                <Select id="f-r" value={p.radius ?? ''} onChange={(e) => update({ radius: e.target.value })}>
+                  <option value="">Any distance</option>
+                  {[5, 10, 25, 50].map((m) => <option key={m} value={m}>{m}</option>)}
+                </Select>
+              </Field>
+            )}
+            <Field label="Must hold at least (pounds)" htmlFor="f-c" optional>
+              <Input id="f-c" type="number" inputMode="numeric" defaultValue={p.minCapacity ?? ''} key={'c' + p.minCapacity} onBlur={(e) => update({ minCapacity: e.target.value })} />
+            </Field>
+            <Field label="Seat width (inches)" htmlFor="f-s" optional hint="Wheelchairs only. Measure across the seat, side to side. Matched within 1 inch.">
+              <Input id="f-s" type="number" inputMode="numeric" defaultValue={p.seatWidth ?? ''} key={'s' + p.seatWidth} onBlur={(e) => update({ seatWidth: e.target.value })} />
+            </Field>
+            <Field label="Condition" htmlFor="f-cond" optional>
+              <Select id="f-cond" value={p.minCondition} onChange={(e) => update({ minCondition: e.target.value })}>
+                <option value="">Any</option><option>Like new</option><option value="Good">Good or better</option><option value="Fair">Fair or better</option>
+              </Select>
+            </Field>
+            <Field label="Word to search for" htmlFor="f-q" optional>
+              <Input id="f-q" defaultValue={p.q} key={p.q} onBlur={(e) => e.target.value !== p.q && update({ q: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && update({ q: (e.target as HTMLInputElement).value })} />
+            </Field>
+            <div className="flex items-end"><Checkbox label="Must fold" checked={p.foldable} onChange={(v) => update({ foldable: v })} /></div>
+            <div className="md:col-span-2 border-t border-line pt-4">
+              <form
           className="space-y-2"
           onSubmit={async (e) => {
             e.preventDefault();
@@ -141,53 +188,18 @@ export function FindEquipment({ initialView = 'list' }: { initialView?: 'list' |
           <Field label="Describe what you need" htmlFor="nl" hint="For example: “folding walker near Gastonia that can be delivered”.">
             <Input id="nl" value={nl} maxLength={300} onChange={(e) => setNl(e.target.value)} />
           </Field>
-          <Button type="submit" size="sm" loading={nlBusy}><Sparkles className="h-4 w-4" aria-hidden /> Set filters</Button>
-          {nlNote && <p role="status" className="text-xs text-ink-2">{nlNote}</p>}
+          <Button type="submit" loading={nlBusy}><Sparkles className="h-5 w-5" aria-hidden /> Set filters from my description</Button>
+          {nlNote && <p role="status" className="text-sm text-ink-2">{nlNote}</p>}
         </form>
-        <div className="space-y-3 border-t border-line pt-4">
-          <Field label="Keyword" htmlFor="f-q">
-            <Input id="f-q" defaultValue={p.q} key={p.q} onBlur={(e) => e.target.value !== p.q && update({ q: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && update({ q: (e.target as HTMLInputElement).value })} />
-          </Field>
-          <Field label="Equipment type" htmlFor="f-t">
-            <Select id="f-t" value={p.type} onChange={(e) => update({ type: e.target.value })}>
-              <option value="">Any type</option>
-              {EQUIPMENT_TYPES.map((t) => <option key={t}>{t}</option>)}
-            </Select>
-          </Field>
-          <Field label="Near" htmlFor="f-n" hint="Town centre; your location is never sent.">
-            <Select id="f-n" value={p.near} onChange={(e) => update({ near: e.target.value })}>
-              <option value="">Anywhere</option>
-              {REGION_NAMES.map((r) => <option key={r}>{r}</option>)}
-            </Select>
-          </Field>
-          {center && (
-            <Field label="Within (miles)" htmlFor="f-r">
-              <Select id="f-r" value={p.radius ?? ''} onChange={(e) => update({ radius: e.target.value })}>
-                <option value="">Any distance</option>
-                {[5, 10, 25, 50].map((m) => <option key={m} value={m}>{m}</option>)}
-              </Select>
-            </Field>
-          )}
-          <Field label="Must support at least (lb)" htmlFor="f-c">
-            <Input id="f-c" type="number" inputMode="numeric" defaultValue={p.minCapacity ?? ''} key={'c' + p.minCapacity} onBlur={(e) => update({ minCapacity: e.target.value })} />
-          </Field>
-          <Field label="Seat width (in)" htmlFor="f-s" hint="Wheelchairs; matched within 1 inch.">
-            <Input id="f-s" type="number" inputMode="numeric" defaultValue={p.seatWidth ?? ''} key={'s' + p.seatWidth} onBlur={(e) => update({ seatWidth: e.target.value })} />
-          </Field>
-          <Field label="Condition" htmlFor="f-cond">
-            <Select id="f-cond" value={p.minCondition} onChange={(e) => update({ minCondition: e.target.value })}>
-              <option value="">Any</option><option>Like new</option><option value="Good">Good or better</option><option value="Fair">Fair or better</option>
-            </Select>
-          </Field>
-          <Checkbox label="Folds" checked={p.foldable} onChange={(v) => update({ foldable: v })} />
-          <Checkbox label="Delivery possible" checked={p.delivery} onChange={(v) => update({ delivery: v })} />
-          <Link href={path} className="block text-sm font-medium text-accent hover:underline">Clear all filters</Link>
-        </div>
-      </aside>
+            </div>
+            <Link href={path} className="link inline-flex min-h-11 items-center">Clear all filters</Link>
+          </div>
+        </details>
+      </section>
 
       <section aria-label="Results" className="min-w-0">
         <div className="mb-4 flex flex-wrap items-center gap-3">
-          <p role="status" aria-live="polite" className="text-sm text-ink-2">{rows ? `${total} ${total === 1 ? 'item' : 'items'} available` : 'Searching…'}</p>
+          <p role="status" aria-live="polite" className="text-lg font-bold text-ink">{rows ? `${total} ${total === 1 ? 'item' : 'items'} available` : 'Searching…'}</p>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <label htmlFor="f-sort" className="text-sm text-ink-2">Sort</label>
             <Select id="f-sort" className="w-auto" value={p.sort} onChange={(e) => update({ sort: e.target.value })}>

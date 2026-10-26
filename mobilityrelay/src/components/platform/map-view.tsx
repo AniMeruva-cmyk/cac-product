@@ -74,12 +74,19 @@ export function MapView({ points, center, zoom = 8, radiusMiles, className, labe
       const ml = (await import('maplibre-gl')).default;
       markers.current.forEach((m) => m.remove());
       markers.current = points.map((p) => {
-        const el = document.createElement('button');
-        el.type = 'button';
-        el.setAttribute('aria-label', p.label);
-        el.style.cssText = `width:18px;height:18px;border-radius:9999px;border:2px solid white;box-shadow:0 1px 3px rgba(0,0,0,.4);background:${COLORS[p.kind ?? 'item']};cursor:pointer`;
+        // Pins are a visual supplement; every page lists the same information as text,
+        // so markers are hidden from assistive technology rather than adding a long
+        // sequence of tiny, overlapping focus targets.
+        const el = document.createElement('div');
+        el.setAttribute('aria-hidden', 'true');
+        el.title = p.label;
+        el.style.cssText = `width:20px;height:20px;border-radius:9999px;border:2px solid white;box-shadow:0 1px 3px rgba(0,0,0,.4);background:${COLORS[p.kind ?? 'item']};cursor:pointer`;
         const popup = new ml.Popup({ offset: 12, closeButton: true }).setDOMContent(popupNode(p));
-        return new ml.Marker({ element: el }).setLngLat([p.lng, p.lat]).setPopup(popup).addTo(map);
+        const mk = new ml.Marker({ element: el }).setLngLat([p.lng, p.lat]).setPopup(popup).addTo(map);
+        el.setAttribute('tabindex', '-1');
+        el.removeAttribute('role');
+        el.removeAttribute('aria-label');
+        return mk;
       });
       if (!center && points.length > 1) {
         const b = new ml.LngLatBounds();

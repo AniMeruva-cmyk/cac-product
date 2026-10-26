@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Button, Card, Checkbox, Field, Input } from '@/components/ui/primitives';
+import { PasswordInput } from '@/components/password-input';
 import { NotConfigured } from '@/components/auth-gate';
 import { getClient, useSession } from '@/lib/supabase/client';
 import { safeNext } from '@/lib/safe-next';
@@ -54,7 +55,7 @@ export default function SignupPage() {
               <Input id="su-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={!!errors.email} />
             </Field>
             <Field label="Password" htmlFor="su-pass" error={errors.password} hint="At least 10 characters, with letters and a number.">
-              <Input id="su-pass" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={!!errors.password} />
+              <PasswordInput id="su-pass" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={!!errors.password} />
             </Field>
             <div>
               <Checkbox
@@ -74,7 +75,7 @@ export default function SignupPage() {
             <Button variant="primary" type="submit" loading={busy} className="w-full">
               Create account
             </Button>
-            <p className="text-[13px] text-ink-2">
+            <p className="text-sm text-ink-2">
               Already have an account? <Link href={`/login?next=${encodeURIComponent(next)}`} className="text-accent hover:underline">Sign in</Link>
             </p>
           </form>

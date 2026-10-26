@@ -23,6 +23,7 @@ import {
   UserRound,
   Map as MapIcon,
   Settings,
+  Scale,
 } from 'lucide-react';
 import { Brand, ThemeToggle } from '@/components/brand';
 import { Badge, Button, cn, Skeleton } from '@/components/ui/primitives';
@@ -50,7 +51,7 @@ function useNav() {
     { href: base + '/handoffs', label: 'Handoffs', icon: Route },
     { href: base + '/audit', label: 'Audit trail', icon: History },
   ];
-  if (base === '/demo') return [...DEMO_EXTRA, ...core, { href: '/demo/evidence', label: 'Evidence lab', icon: FlaskConical }];
+  if (base === '/demo') return [...DEMO_EXTRA, ...core, { href: '/demo/policy', label: 'Policy and fairness', icon: Scale }, { href: '/demo/evidence', label: 'Evidence lab', icon: FlaskConical }];
   return [...core, { href: '/org/settings', label: 'Organization settings', icon: Settings }, { href: '/account', label: 'My account', icon: UserRound }];
 }
 
@@ -94,7 +95,7 @@ function ModeBanner() {
   const { resetDemo } = useWorkspace();
   if (mode === 'supabase')
     return (
-      <div className="flex flex-wrap items-center gap-2 text-[13px]">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
         <Badge tone="accent">Live organization workspace</Badge>
         <span className="text-ink-2">
           {snapshot?.org.name} · {user?.email} ({user?.role})
@@ -105,7 +106,7 @@ function ModeBanner() {
       </div>
     );
   return (
-    <div className="flex flex-wrap items-center gap-2 text-[13px]">
+    <div className="flex flex-wrap items-center gap-2 text-sm">
       <Badge tone="warn">Interactive demo · fictional data</Badge>
       <span className="text-ink-2">
         <span className="font-medium text-ink">Charlotte Mobility Exchange</span> is fictional. Everything here is synthetic, stays in this browser, and never touches real records.

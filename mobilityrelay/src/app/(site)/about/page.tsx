@@ -18,6 +18,15 @@ export default function About() {
       </ul>
       <h2>Who built it</h2>
       <p>MobilityRelay is a student project for the 2026 Congressional App Challenge. AI tools were used during development; see the <Link href="/methodology">methodology</Link> and the AI-use disclosure in the project documentation. The matching results shown in the <Link href="/evidence">evidence lab</Link> are reproducible in your browser.</p>
+      <h2>What is new here</h2>
+      <p>The matching method, the Hungarian algorithm, is a classic from 1955; MobilityRelay did not invent it. What is new is applying whole-list assignment to donated mobility equipment with safety and size rules that can never be traded away, careful handling of measurements nobody recorded, an explanation for every match, a way to see what a manual decision would cost everyone else, priority policies an organization can inspect before changing, and the complete workflow from donation to handoff.</p>
+      <h2>Current limitations</h2>
+      <ul>
+        <li>No real organization has piloted it yet, so there are no real-world results. All numbers on this site come from simulations with fictional data.</li>
+        <li>Distances are straight-line estimates between towns.</li>
+        <li>The Spanish translation has not yet been reviewed by a fluent speaker.</li>
+        <li>No usability study with older adults has been run yet; a test plan is ready.</li>
+      </ul>
       <h2>What it is not</h2>
       <p>MobilityRelay is not a medical service and does not decide whether equipment is medically appropriate. Talk to a clinician or therapist about what you need.</p>
     </Prose>

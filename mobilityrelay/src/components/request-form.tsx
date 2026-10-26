@@ -26,9 +26,11 @@ interface Draft {
   maxTravel: string;
   neededBy: string;
   prefCondition: string;
+  assisted: boolean;
+  consent: boolean;
 }
 const blankNeeds = { doorway: '', seatDepth: '', handle: '', foldable: false, delivery: false, maxTravel: '', neededBy: '', prefCondition: '' };
-const blank: Draft = { pseudonym: '', acceptedTypes: ['Manual wheelchair'], weightRequirement: '180', seatWidth: '18', urgency: 1, region: 'Charlotte', notes: '', verified: false, ...blankNeeds };
+const blank: Draft = { pseudonym: '', acceptedTypes: ['Manual wheelchair'], weightRequirement: '180', seatWidth: '18', urgency: 1, region: 'Charlotte', notes: '', verified: false, assisted: false, consent: false, ...blankNeeds };
 const num = (v: string) => (v.trim() === '' ? null : Number(v));
 
 export function RequestForm({ open, onOpenChange, editing, onSaved }: { open: boolean; onOpenChange: (v: boolean) => void; editing?: RecipientRequest | null; onSaved?: (id: string) => void }) {
@@ -58,6 +60,8 @@ export function RequestForm({ open, onOpenChange, editing, onSaved }: { open: bo
             maxTravel: editing.needs?.maxTravelMiles != null ? String(editing.needs.maxTravelMiles) : '',
             neededBy: editing.needs?.neededBy ?? '',
             prefCondition: editing.needs?.prefs?.minCondition ?? '',
+            assisted: false,
+            consent: true,
           }
         : blank,
     );
@@ -76,6 +80,7 @@ export function RequestForm({ open, onOpenChange, editing, onSaved }: { open: bo
       region: d.region,
       notes: d.notes,
       verified: d.verified,
+      ...(d.assisted ? { assisted: true } : {}),
       needs: {
         maxOverallWidth: num(d.doorway),
         seatDepth: seated ? num(d.seatDepth) : null,
@@ -88,8 +93,10 @@ export function RequestForm({ open, onOpenChange, editing, onSaved }: { open: bo
       },
     };
     const parsed = requestInput.safeParse(input);
-    if (!parsed.success) {
-      setErrors(formatZodError(parsed.error));
+    const extra: Record<string, string> = {};
+    if (!editing && d.assisted && !d.consent) extra.consent = 'Confirm that the person agreed to share this information before you enter it for them.';
+    if (!parsed.success || Object.keys(extra).length) {
+      setErrors({ ...(parsed.success ? {} : formatZodError(parsed.error)), ...extra });
       return;
     }
     setErrors({});
@@ -133,7 +140,7 @@ export function RequestForm({ open, onOpenChange, editing, onSaved }: { open: bo
           </Select>
         </Field>
         <fieldset className="sm:col-span-2">
-          <legend className="mb-1.5 text-[13px] font-medium text-ink">Acceptable equipment types</legend>
+          <legend className="mb-1.5 text-sm font-medium text-ink">Acceptable equipment types</legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {EQUIPMENT_TYPES.map((t) => (
               <Checkbox
@@ -166,11 +173,28 @@ export function RequestForm({ open, onOpenChange, editing, onSaved }: { open: bo
         <div className="flex items-end">
           {!editing && <Checkbox label="I have verified this request" description="Unverified requests are not matched." checked={d.verified} onChange={(v) => set('verified', v)} />}
         </div>
+        {!editing && (
+          <fieldset className="sm:col-span-2 rounded border border-line p-3">
+            <legend className="px-1 text-base font-bold text-ink">Entering this for someone? (assisted request)</legend>
+            <Checkbox label="I am entering this request on the person’s behalf (by phone, in person, or with their helper)" checked={d.assisted} onChange={(v) => set('assisted', v)} />
+            {d.assisted && (
+              <>
+                <Checkbox
+                  label="The person (or the helper they chose) agreed that we may record these details to find equipment for them"
+                  description="This is recorded in the audit trail. It does not give anyone access to the person’s own account."
+                  checked={d.consent}
+                  onChange={(v) => set('consent', v)}
+                />
+                {err('consent') && <p className="text-sm font-bold text-danger" role="alert">{err('consent')}</p>}
+              </>
+            )}
+          </fieldset>
+        )}
         <Field label="Notes" htmlFor="rq-notes" optional error={err('notes')} className="sm:col-span-2" hint="Logistics only (pickup constraints, preferences). Do not enter diagnoses or medical history.">
           <Textarea id="rq-notes" value={d.notes} maxLength={300} onChange={(e) => set('notes', e.target.value)} aria-invalid={!!err('notes')} />
         </Field>
         <details className="sm:col-span-2 rounded border border-line p-3" open={!!(d.doorway || d.seatDepth || d.handle || d.foldable || d.delivery || d.maxTravel || d.neededBy || d.prefCondition)}>
-          <summary className="cursor-pointer text-[13px] font-medium text-ink">More requirements (optional)</summary>
+          <summary className="cursor-pointer text-sm font-medium text-ink">More requirements (optional)</summary>
           <p className="mt-2 text-xs text-ink-2">Filled-in requirements are mandatory: equipment that does not meet them, or whose measurement is unknown, is never proposed. Preferred condition is only a preference.</p>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
             <Field label="Narrowest doorway (in)" htmlFor="rq-door" error={err('needs.maxOverallWidth')}><Input id="rq-door" type="number" inputMode="numeric" value={d.doorway} onChange={(e) => set('doorway', e.target.value)} /></Field>

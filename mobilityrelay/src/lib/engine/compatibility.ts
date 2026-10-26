@@ -113,7 +113,7 @@ function hasExtended(item: EngineItem, req: EngineRequest): boolean {
     !!req.needsFoldable ||
     req.handleHeight != null ||
     !!req.needsDelivery ||
-    (item.type === 'Rollator' && item.brakesChecked === false)
+    (item.type === 'Rollator' && item.brakesChecked !== true)
   );
 }
 
@@ -126,8 +126,16 @@ function hasExtended(item: EngineItem, req: EngineRequest): boolean {
  */
 export function extendedChecks(item: EngineItem, req: EngineRequest, miles: number | undefined): CheckResult[] {
   const out: CheckResult[] = [];
-  if (item.type === 'Rollator' && item.brakesChecked === false) {
-    out.push({ key: 'brakes', pass: false, label: 'Brakes passed inspection', detail: 'Brakes failed or were not checked at inspection' });
+  // Safety-critical and conservative: a rollator is matchable only when its
+  // brakes were explicitly recorded as passing inspection. "Not recorded" is
+  // treated exactly like "failed" (tri-state: pass / fail / unknown).
+  if (item.type === 'Rollator' && item.brakesChecked !== true) {
+    out.push({
+      key: 'brakes',
+      pass: false,
+      label: 'Brakes passed inspection',
+      detail: item.brakesChecked === false ? 'Brakes failed inspection' : 'Brake check not recorded at inspection (treated as not passed)',
+    });
   }
   if (req.seatDepth != null && isSeated(item.type)) {
     const ok = item.seatDepth != null && Math.abs(item.seatDepth - req.seatDepth) <= SEAT_DEPTH_TOLERANCE_IN;

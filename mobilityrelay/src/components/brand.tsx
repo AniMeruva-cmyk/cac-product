@@ -16,9 +16,9 @@ export function Logo({ className = '' }: { className?: string }) {
 
 export function Brand({ href = '/' }: { href?: string }) {
   return (
-    <Link href={href} className="flex items-center gap-2 rounded text-[17px] font-extrabold tracking-tight text-ink" aria-label="MobilityRelay home">
+    <Link href={href} className="flex items-center gap-2 rounded text-lg font-extrabold tracking-tight text-ink" aria-label="MobilityRelay home">
       <Logo />
-      <span>MobilityRelay</span>
+      <span className="text-xl">MobilityRelay</span>
     </Link>
   );
 }
@@ -27,7 +27,7 @@ export function ThemeToggle() {
   return (
     <button
       type="button"
-      className="rounded px-2 py-1 text-[13px] text-ink-2 hover:bg-sunken hover:text-ink"
+      className="inline-flex min-h-11 items-center rounded px-2 text-sm text-ink-2 hover:bg-sunken hover:text-ink"
       onClick={() => {
         const root = document.documentElement;
         const cur = root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');

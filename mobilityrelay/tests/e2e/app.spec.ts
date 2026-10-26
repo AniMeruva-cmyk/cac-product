@@ -12,7 +12,7 @@ async function freshDemo(page: Page) {
 
 test('landing page loads and the live preview switches methods', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: /Every donated wheelchair/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /The right equipment/ })).toBeVisible();
   const board = page.getByLabel('Allocation method');
   await expect(page.getByText(/4 of 6/).first()).toBeVisible();
   await board.getByRole('radio', { name: 'MobilityRelay' }).click();
@@ -20,7 +20,7 @@ test('landing page loads and the live preview switches methods', async ({ page }
   // README experiment computed live in the browser
   await expect(page.getByText('21.05')).toBeVisible({ timeout: 15000 });
   await page.getByRole('link', { name: /Explore the interactive demo/ }).first().click();
-  await expect(page).toHaveURL(/\/demo$/);
+  await expect(page).toHaveURL(/\/demo\/showcase$/);
 });
 
 test('demo opens with the fictional organization and computed metrics', async ({ page }) => {
@@ -44,6 +44,8 @@ test('equipment can be added, starts pending, and can be approved; data persists
   const detail = page.getByRole('dialog', { name: /EQ-1049 · Walker/ });
   await expect(detail).toBeVisible();
   await expect(detail.getByText('Pending inspection').first()).toBeVisible();
+  await expect(detail.getByRole('button', { name: 'Approve for matching' })).toBeDisabled();
+  for (const r of await detail.getByRole('radio', { name: 'Passes' }).all()) await r.check();
   await detail.getByRole('button', { name: 'Approve for matching' }).click();
   await expect(page.getByText('Approved EQ-1049. It is now eligible for matching.').first()).toBeVisible();
   await page.reload();
@@ -160,13 +162,14 @@ test('guided demo tracks real actions', async ({ page }) => {
   await page.getByRole('button', { name: 'Start guided demo' }).click();
   await page.getByRole('link', { name: /1\. Review pending equipment/ }).click();
   await page.getByRole('button', { name: 'Inspect EQ-1006' }).click();
+  for (const r of await page.getByRole('dialog').getByRole('radio', { name: 'Passes' }).all()) await r.check();
   await page.getByRole('dialog').getByRole('button', { name: 'Approve for matching' }).click();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /Guided demo 2\/8/ }).click();
   await expect(page.getByText('2. Approve an eligible item (done)')).toBeAttached();
 });
 
-for (const path of ['/', '/demo', '/demo/showcase', '/demo/donor', '/demo/recipient', '/demo/map', '/demo/dashboard', '/demo/inventory', '/demo/requests', '/demo/matching', '/demo/compare', '/evidence', '/demo/handoffs', '/demo/audit', '/methodology', '/login', '/signup', '/find', '/organizations', '/donate', '/how-it-works', '/about', '/privacy', '/account', '/org/register']) {
+for (const path of ['/', '/help', '/demo/policy', '/demo', '/demo/showcase', '/demo/donor', '/demo/recipient', '/demo/map', '/demo/dashboard', '/demo/inventory', '/demo/requests', '/demo/matching', '/demo/compare', '/evidence', '/demo/handoffs', '/demo/audit', '/methodology', '/login', '/signup', '/find', '/organizations', '/donate', '/how-it-works', '/about', '/privacy', '/account', '/org/register']) {
   test(`no serious accessibility violations on ${path}`, async ({ page }) => {
     await page.goto(path);
     await page.waitForLoadState('networkidle');

@@ -70,7 +70,7 @@ export default function DashboardPage() {
             title="Allocation comparison on current data"
             description="Both methods run on exactly the same approved equipment and verified requests, right now."
             actions={
-              <Link href={base + "/compare"} className="text-[13px] font-medium text-accent hover:underline">
+              <Link href={base + "/compare"} className="text-sm font-medium text-accent hover:underline">
                 Full comparison
               </Link>
             }
@@ -79,7 +79,7 @@ export default function DashboardPage() {
             <table className="w-full text-sm">
               <caption className="sr-only">First-come, first-served versus MobilityRelay on the current queue</caption>
               <thead>
-                <tr className="border-b border-line text-left text-[13px] text-ink-2">
+                <tr className="border-b border-line text-left text-sm text-ink-2">
                   <th scope="col" className="px-4 py-2 font-medium">
                     Measure
                   </th>
@@ -125,7 +125,7 @@ export default function DashboardPage() {
                 <li key={x.text} className="flex items-center gap-3 px-4 py-3">
                   <x.icon className="h-4 w-4 shrink-0 text-ink-3" aria-hidden />
                   <span className="min-w-0 flex-1 text-sm text-ink">{x.text}</span>
-                  <Link href={x.href} className="inline-flex shrink-0 items-center gap-1 text-[13px] font-medium text-accent hover:underline">
+                  <Link href={x.href} className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-accent hover:underline">
                     {x.cta}
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden />
                   </Link>
@@ -167,7 +167,7 @@ export default function DashboardPage() {
               <ul className="divide-y divide-line">
                 {m.highPriority.slice(0, 5).map((r) => (
                   <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
-                    <span className="font-mono text-[13px] text-ink-2">{r.id}</span>
+                    <span className="font-mono text-sm text-ink-2">{r.id}</span>
                     <span className="font-medium">{r.pseudonym}</span>
                     <UrgencyBadge u={r.urgency} />
                     <span className="text-ink-2">{r.acceptedTypes.join(' or ')}</span>
@@ -184,7 +184,7 @@ export default function DashboardPage() {
               id="act-h"
               title="Recent activity"
               actions={
-                <Link href={base + "/audit"} className="text-[13px] font-medium text-accent hover:underline">
+                <Link href={base + "/audit"} className="text-sm font-medium text-accent hover:underline">
                   Audit trail
                 </Link>
               }

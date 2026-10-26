@@ -3,9 +3,12 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
+import { useDraft } from '@/lib/use-draft';
+import { ErrorSummary } from '@/components/error-summary';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { AuthGate, Breadcrumbs } from '@/components/auth-gate';
 import { Button, Card, Checkbox, Field, Input, PageHeader, Select, Skeleton, Textarea } from '@/components/ui/primitives';
+import { MeasureGuide } from '@/components/measure-guide';
 import { Stepper, numOrNull } from '@/components/stepper';
 import { useToast } from '@/components/ui/toast';
 import { publicOrganizations } from '@/lib/platform/api';
@@ -15,7 +18,7 @@ import { pseudonym as pseudonymSchema } from '@/lib/domain/schemas';
 import { REGION_NAMES } from '@/lib/engine/geo';
 import { EQUIPMENT_TYPES, isSeated, type EquipmentType } from '@/lib/engine/types';
 
-const STEPS = ['Organization', 'What you need', 'Fit', 'Getting it', 'Review'];
+const STEPS = ['Organization', 'What you need', 'Size and fit', 'Pickup or delivery', 'Check and send'];
 
 export default function NewRequestPage() {
   return (
@@ -32,16 +35,25 @@ function Wizard({ sb }: { sb: SupabaseClient }) {
   const router = useRouter();
   const orgs = useAsync(() => publicOrganizations(sb), [sb]);
   const open = useMemo(() => (orgs.data ?? []).filter((o) => o.accepts_requests), [orgs.data]);
-  const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [d, setD] = useState({
-    org: '', pseudonym: '', types: ['Walker'] as EquipmentType[], urgency: '1', weight: '', seatWidth: '', seatDepth: '', doorway: '', foldable: false, handle: '',
+  const draft = useDraft('mr-draft-request', {
+    step: 0, org: '', pseudonym: '', types: ['Walker'] as EquipmentType[], urgency: '1', weight: '', seatWidth: '', seatDepth: '', doorway: '', foldable: false, handle: '',
     region: 'Charlotte', delivery: false, maxTravel: '', neededBy: '', notes: '', prefCondition: '',
   });
+  const d = draft.value;
+  const setD = draft.setValue;
+  const step = d.step;
+  const setStep = (n: number) => {
+    setErrors({});
+    setD((x) => ({ ...x, step: n }));
+    window.scrollTo({ top: 0 });
+  };
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get('type');
     if (t && (EQUIPMENT_TYPES as readonly string[]).includes(t)) setD((x) => ({ ...x, types: [t as EquipmentType] }));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const set = <K extends keyof typeof d>(k: K, v: (typeof d)[K]) => setD((x) => ({ ...x, [k]: v }));
   const seated = d.types.some(isSeated);
@@ -91,8 +103,8 @@ function Wizard({ sb }: { sb: SupabaseClient }) {
           prefs: d.prefCondition ? { minCondition: d.prefCondition } : null,
         },
       });
-      toast.success(`Request ${id} sent. The organization will verify it before matching.`);
-      router.push('/account/requests');
+      draft.clear();
+      setDone(id);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not submit');
     } finally {
@@ -110,8 +122,35 @@ function Wizard({ sb }: { sb: SupabaseClient }) {
       </Card>
     );
 
+  if (done)
+    return (
+      <Card className="p-6">
+        <div role="status">
+          <h2 className="text-2xl font-bold text-ink">Your request has been sent</h2>
+          <p className="mt-2 text-lg text-ink-2">Reference: <b className="text-ink">{done}</b></p>
+        </div>
+        <h3 className="mt-5 text-lg font-bold text-ink">What happens next</h3>
+        <ol className="mt-2 list-decimal space-y-2 pl-6 text-lg text-ink">
+          <li>The organization reviews your request. This usually takes a few days.</li>
+          <li>When suitable equipment is available, a coordinator sets it aside for you.</li>
+          <li>You get a message with pickup or delivery details. Nothing is sent to anyone else.</li>
+        </ol>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Button variant="primary" size="lg" onClick={() => router.push('/account/requests')}>See my requests</Button>
+          <Button size="lg" onClick={() => router.push('/')}>Back to the home page</Button>
+        </div>
+      </Card>
+    );
+
   return (
     <Card className="p-5">
+      {draft.restored && step > 0 && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md bg-info-soft p-3 text-base text-info" role="status">
+          <span>We kept the answers you started earlier on this device.</span>
+          <Button size="sm" onClick={() => { draft.clear(); setErrors({}); }}>Start over</Button>
+        </div>
+      )}
+      <ErrorSummary errors={errors} labels={{ org: 'org-first', pseudonym: 'rq-p', types: 'rq-types', weight: 'rq-w', seatWidth: 'rq-sw', notes: 'rq-n', maxTravel: 'rq-mt' }} />
       <Stepper steps={STEPS} current={step} />
       <form noValidate className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (step < STEPS.length - 1) { if (validate(step)) setStep(step + 1); } else submit(); }}>
         {step === 0 && (
@@ -120,7 +159,7 @@ function Wizard({ sb }: { sb: SupabaseClient }) {
             <div className="space-y-2">
               {open.map((o) => (
                 <label key={o.id} className="flex cursor-pointer items-start gap-3 rounded border border-line p-3 hover:bg-sunken has-[:checked]:border-accent">
-                  <input type="radio" name="org" checked={d.org === o.id} onChange={() => set('org', o.id)} className="mt-1" />
+                  <input id={o.id === open[0]?.id ? 'org-first' : undefined} type="radio" name="org" checked={d.org === o.id} onChange={() => set('org', o.id)} className="mt-1" />
                   <span><span className="block font-medium">{o.name}</span><span className="block text-xs text-ink-2">Serves: {o.service_regions.join(', ') || 'see organization page'} · {o.available_items} items available now</span></span>
                 </label>
               ))}
@@ -138,7 +177,7 @@ function Wizard({ sb }: { sb: SupabaseClient }) {
                 <option value="1">Routine</option><option value="2">Soon</option><option value="3">Urgent</option>
               </Select>
             </Field>
-            <fieldset className="sm:col-span-2">
+            <fieldset id="rq-types" tabIndex={-1} className="sm:col-span-2">
               <legend className="mb-1.5 text-sm font-medium">Equipment you could use</legend>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {EQUIPMENT_TYPES.map((t) => <Checkbox key={t} label={t} checked={d.types.includes(t)} onChange={(v) => set('types', v ? [...d.types, t] : d.types.filter((x) => x !== t))} />)}
@@ -149,6 +188,7 @@ function Wizard({ sb }: { sb: SupabaseClient }) {
         )}
         {step === 2 && (
           <div className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">{seated ? <MeasureGuide kind="seat" /> : <MeasureGuide kind="walker" />}</div>
             <Field label="Weight it must support (lb)" htmlFor="rq-w" error={errors.weight}>
               <Input id="rq-w" type="number" inputMode="numeric" value={d.weight} onChange={(e) => set('weight', e.target.value)} />
             </Field>
@@ -198,7 +238,7 @@ function Wizard({ sb }: { sb: SupabaseClient }) {
           </div>
         )}
         {step === 4 && (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-lg">
             <dt className="text-ink-2">Organization</dt><dd>{open.find((o) => o.id === d.org)?.name}</dd>
             <dt className="text-ink-2">Equipment</dt><dd>{d.types.join(', ')}</dd>
             <dt className="text-ink-2">Supports</dt><dd>{d.weight} lb</dd>
@@ -207,9 +247,16 @@ function Wizard({ sb }: { sb: SupabaseClient }) {
             <dt className="text-ink-2">Shared as</dt><dd>{d.pseudonym}</dd>
           </dl>
         )}
+        {step === 4 && (
+          <div className="flex flex-wrap gap-2">
+            {STEPS.slice(0, 4).map((n, i) => (
+              <Button key={n} size="sm" onClick={() => setStep(i)}>Change {n.toLowerCase()}</Button>
+            ))}
+          </div>
+        )}
         <div className="flex justify-between border-t border-line pt-4">
-          <Button variant="ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>Back</Button>
-          <Button variant="primary" type="submit" loading={busy}>{step < STEPS.length - 1 ? 'Continue' : 'Send request'}</Button>
+          <Button disabled={step === 0} onClick={() => setStep(step - 1)}>{step > 0 ? `Back to ${STEPS[step - 1]!.toLowerCase()}` : 'Back'}</Button>
+          <Button variant="primary" size="lg" type="submit" loading={busy}>{step < STEPS.length - 1 ? `Continue to ${STEPS[step + 1]!.toLowerCase()}` : 'Send my request'}</Button>
         </div>
       </form>
     </Card>

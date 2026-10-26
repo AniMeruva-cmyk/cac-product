@@ -42,6 +42,15 @@ describe('v3 mandatory attributes', () => {
     expect(isCompatible(item({ id: 'A', type: 'Rollator', brakesChecked: false }), req({ id: 'R', accepts: ['Rollator'] }))).toBe(false);
     expect(isCompatible(item({ id: 'A', type: 'Rollator', brakesChecked: true }), req({ id: 'R', accepts: ['Rollator'] }))).toBe(true);
   });
+  it('rollator brakes are tri-state: unknown (null or missing) is treated as not passed', () => {
+    for (const b of [null, undefined]) {
+      const it = item({ id: 'A', type: 'Rollator', brakesChecked: b });
+      expect(isCompatible(it, req({ id: 'R', accepts: ['Rollator'] }))).toBe(false);
+      const c = checkCompatibility(it, req({ id: 'R', accepts: ['Rollator'] })).checks.find((x) => x.key === 'brakes')!;
+      expect(c.pass).toBe(false);
+      expect(c.detail).toMatch(/not recorded/);
+    }
+  });
   it('delivery requirement', () => {
     expect(isCompatible(item({ id: 'A', canDeliver: false }), req({ id: 'R', needsDelivery: true }))).toBe(false);
     expect(isCompatible(item({ id: 'A', canDeliver: true }), req({ id: 'R', needsDelivery: true }))).toBe(true);
