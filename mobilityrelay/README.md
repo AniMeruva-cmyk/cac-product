@@ -68,8 +68,7 @@ MobilityRelay filled more requests in 77 scenarios, tied in 123 and never filled
 
 ## Documentation
 
-- `docs/SECURITY.md`: security and privacy controls, and known gaps
-
+- [Security and privacy controls](docs/SECURITY.md)
 - [Existing system audit](docs/EXISTING_SYSTEM_AUDIT.md)
 - [Technical architecture](docs/TECHNICAL_ARCHITECTURE.md)
 - [Algorithm explanation](docs/ALGORITHM_EXPLANATION.md)
