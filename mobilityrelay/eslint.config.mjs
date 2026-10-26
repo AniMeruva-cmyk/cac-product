@@ -3,8 +3,10 @@ import { fileURLToPath } from 'url';
 import { FlatCompat } from '@eslint/eslintrc';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const compat = new FlatCompat({ baseDirectory: __dirname });
-export default [
+const config = [
   { ignores: ['.next/**', 'node_modules/**', 'legacy/**', 'playwright-report/**', 'test-results/**', 'next-env.d.ts'] },
   ...compat.extends('next/core-web-vitals', 'next/typescript'),
   { rules: { '@next/next/no-page-custom-font': 'off' } },
 ];
+
+export default config;

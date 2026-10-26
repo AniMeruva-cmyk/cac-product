@@ -1,0 +1,222 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { applyCommand, buildMatchRun, DomainError, type Command, type CommandResult } from '@/lib/domain/commands';
+import type { AuditEvent, Equipment, Handoff, Inspection, MatchRun, Proposal, RecipientRequest, Snapshot, Veto } from '@/lib/domain/types';
+import type { SupabaseConfig } from '@/lib/supabase/config';
+import type { DataStore } from './store';
+import type { WorkspaceUser } from './workspace';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+let client: SupabaseClient | null = null;
+export function getSupabaseClient(cfg: SupabaseConfig): SupabaseClient {
+  if (!client) client = createClient(cfg.url, cfg.anonKey, { auth: { persistSession: true, autoRefreshToken: true } });
+  return client;
+}
+
+const mapEquipment = (r: any): Equipment => ({
+  id: r.id,
+  type: r.type,
+  description: r.description,
+  condition: r.condition,
+  weightCapacity: r.weight_capacity,
+  seatWidth: r.seat_width,
+  region: r.region,
+  location: r.lat != null && r.lng != null ? { lat: r.lat, lng: r.lng } : null,
+  inspection: r.inspection,
+  availability: r.availability,
+  receivedAt: r.received_at,
+  notes: r.notes,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
+});
+const mapRequest = (r: any): RecipientRequest => ({
+  id: r.id,
+  pseudonym: r.pseudonym,
+  acceptedTypes: r.accepted_types,
+  weightRequirement: r.weight_requirement,
+  seatWidth: r.seat_width,
+  urgency: r.urgency,
+  submittedAt: r.submitted_at,
+  region: r.region,
+  status: r.status,
+  verification: r.verification,
+  notes: r.notes,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
+});
+
+/**
+ * Hosted Organization Workspace store.
+ *
+ * Reads come straight from tables (filtered by Row Level Security). Writes go
+ * through the mr_* Postgres functions, which repeat every validation and
+ * state-machine rule on the server. Before calling the server we "dry-run"
+ * the same pure command locally so the coordinator gets instant, identical
+ * error messages; the server remains the authority.
+ */
+export class SupabaseStore implements DataStore {
+  readonly kind = 'supabase' as const;
+  private cache: Snapshot | null = null;
+  constructor(
+    private readonly sb: SupabaseClient,
+    private readonly orgId: string,
+    private readonly actor: string,
+  ) {}
+
+  async load(): Promise<Snapshot> {
+    const org = this.orgId;
+    const q = (t: string, order?: string, asc = true) => {
+      let b = this.sb.from(t).select('*').eq('org_id', org);
+      if (order) b = b.order(order, { ascending: asc });
+      return b;
+    };
+    const [o, eq, ins, rq, runs, props, vet, ho, au] = await Promise.all([
+      this.sb.from('organizations').select('id,name,is_demo').eq('id', org).single(),
+      q('equipment', 'id'),
+      q('inspections', 'at'),
+      q('requests', 'id'),
+      q('match_runs', 'seq'),
+      q('proposed_matches', 'id'),
+      q('vetoes'),
+      q('handoffs', 'id'),
+      this.sb.from('audit_events').select('*').eq('org_id', org).order('id', { ascending: false }).limit(800),
+    ]);
+    for (const r of [o, eq, ins, rq, runs, props, vet, ho, au]) if (r.error) throw new DomainError(`Could not load data: ${r.error.message}`);
+    const proposalsByRun = new Map<string, Proposal[]>();
+    for (const p of props.data ?? []) {
+      const list = proposalsByRun.get(p.run_id) ?? [];
+      list.push({ id: p.id, runId: p.run_id, equipmentId: p.equipment_id, requestId: p.request_id, miles: p.miles, cost: p.cost, status: p.status, decidedAt: p.decided_at, decidedBy: p.decided_by });
+      proposalsByRun.set(p.run_id, list);
+    }
+    const num = (id: string) => Number(id.split('-P')[1] ?? 0);
+    const matchRuns: MatchRun[] = (runs.data ?? []).map((r: any) => ({
+      id: r.id,
+      at: r.at,
+      actor: r.actor,
+      mode: r.mode,
+      fillReward: r.fill_reward,
+      ms: r.ms,
+      proposals: (proposalsByRun.get(r.id) ?? []).sort((a, b) => num(a.id) - num(b.id)),
+      unmatchedRequestIds: r.unmatched_request_ids,
+      unusedEquipmentIds: r.unused_equipment_ids,
+      metrics: r.metrics,
+      fcfsMetrics: r.fcfs_metrics,
+    }));
+    const snapshot: Snapshot = {
+      schemaVersion: 1,
+      org: { id: o.data!.id, name: o.data!.name, isDemo: o.data!.is_demo },
+      equipment: (eq.data ?? []).map(mapEquipment),
+      inspections: (ins.data ?? []).map((i: any): Inspection => ({ id: i.id, equipmentId: i.equipment_id, at: i.at, actor: i.actor, outcome: i.outcome, notes: i.notes })),
+      requests: (rq.data ?? []).map(mapRequest),
+      matchRuns,
+      handoffs: (ho.data ?? []).map(
+        (h: any): Handoff => ({
+          id: h.id,
+          proposalId: h.proposal_id,
+          runId: h.run_id,
+          equipmentId: h.equipment_id,
+          requestId: h.request_id,
+          status: h.status,
+          miles: h.miles,
+          manualOverride: h.manual_override,
+          createdAt: h.created_at,
+          reservedUntil: h.reserved_until,
+          pickupNote: h.pickup_note,
+          history: h.history,
+        }),
+      ),
+      vetoes: (vet.data ?? []).map((v: any): Veto => ({ equipmentId: v.equipment_id, requestId: v.request_id, at: v.at, actor: v.actor, reason: v.reason })),
+      audit: (au.data ?? []).reverse().map((a: any): AuditEvent => ({ id: `EV-${a.id}`, at: a.at, actor: a.actor, entity: a.entity, entityId: a.entity_id, action: a.action, summary: a.summary })),
+      counters: {},
+      seededAt: o.data!.id,
+    };
+    this.cache = snapshot;
+    return snapshot;
+  }
+
+  private async rpc(fn: string, args: Record<string, unknown>): Promise<string | number | null> {
+    const { data, error } = await this.sb.rpc(fn, args);
+    if (error) throw new DomainError(error.message.replace(/^.*?: /, ''));
+    return data as string | number | null;
+  }
+
+  async dispatch(cmd: Command): Promise<CommandResult> {
+    const current = this.cache ?? (await this.load());
+    const ctx = { now: new Date(), actor: this.actor };
+    const dry = applyCommand(current, cmd, ctx); // throws DomainError with the same message the server would give
+    const o = this.orgId;
+    let id: string | number | null = null;
+    switch (cmd.type) {
+      case 'equipment.create': id = await this.rpc('mr_create_equipment', { p_org: o, p: cmd.input }); break;
+      case 'equipment.update': id = await this.rpc('mr_update_equipment', { p_org: o, p_id: cmd.id, p: cmd.input }); break;
+      case 'equipment.inspect': id = await this.rpc('mr_inspect_equipment', { p_org: o, p_id: cmd.id, p_outcome: cmd.outcome, p_notes: cmd.notes }); break;
+      case 'equipment.reopenInspection': id = await this.rpc('mr_reopen_inspection', { p_org: o, p_id: cmd.id, p_notes: cmd.notes }); break;
+      case 'equipment.setAvailability': id = await this.rpc('mr_set_availability', { p_org: o, p_id: cmd.id, p_to: cmd.availability, p_reason: cmd.reason }); break;
+      case 'request.create': id = await this.rpc('mr_create_request', { p_org: o, p: cmd.input }); break;
+      case 'request.update': id = await this.rpc('mr_update_request', { p_org: o, p_id: cmd.id, p: cmd.input }); break;
+      case 'request.verify': id = await this.rpc('mr_verify_request', { p_org: o, p_id: cmd.id }); break;
+      case 'request.setUrgency': id = await this.rpc('mr_set_urgency', { p_org: o, p_id: cmd.id, p_urgency: cmd.urgency }); break;
+      case 'request.cancel': id = await this.rpc('mr_set_request_status', { p_org: o, p_id: cmd.id, p_to: 'cancelled', p_reason: cmd.reason }); break;
+      case 'request.close': id = await this.rpc('mr_set_request_status', { p_org: o, p_id: cmd.id, p_to: 'closed', p_reason: cmd.reason }); break;
+      case 'request.reopen': id = await this.rpc('mr_set_request_status', { p_org: o, p_id: cmd.id, p_to: 'active', p_reason: '' }); break;
+      case 'match.run': {
+        const run = buildMatchRun(current, ctx, 'pending');
+        id = await this.rpc('mr_record_match_run', {
+          p_org: o,
+          p: {
+            mode: run.mode,
+            fillReward: run.fillReward,
+            ms: run.ms,
+            proposals: run.proposals.map((p) => ({ equipmentId: p.equipmentId, requestId: p.requestId, miles: p.miles, cost: p.cost })),
+            unmatchedRequestIds: run.unmatchedRequestIds,
+            unusedEquipmentIds: run.unusedEquipmentIds,
+            metrics: run.metrics,
+            fcfsMetrics: run.fcfsMetrics,
+          },
+        });
+        break;
+      }
+      case 'proposal.approve': id = await this.rpc('mr_approve_proposal', { p_org: o, p_proposal: cmd.proposalId }); break;
+      case 'proposal.reject': id = await this.rpc('mr_reject_proposal', { p_org: o, p_proposal: cmd.proposalId, p_reason: cmd.reason }); break;
+      case 'proposal.unreject': id = await this.rpc('mr_unreject_proposal', { p_org: o, p_proposal: cmd.proposalId }); break;
+      case 'override.approve': id = await this.rpc('mr_approve_override', { p_org: o, p_equipment: cmd.equipmentId, p_request: cmd.requestId, p_reason: cmd.reason }); break;
+      case 'handoff.reserve': id = await this.rpc('mr_reserve_handoff', { p_org: o, p_id: cmd.id, p_days: cmd.days, p_note: cmd.pickupNote }); break;
+      case 'handoff.handOff': id = await this.rpc('mr_hand_off', { p_org: o, p_id: cmd.id }); break;
+      case 'handoff.complete': id = await this.rpc('mr_complete_handoff', { p_org: o, p_id: cmd.id }); break;
+      case 'handoff.cancel': id = await this.rpc('mr_cancel_handoff', { p_org: o, p_id: cmd.id, p_reason: cmd.reason }); break;
+      case 'handoff.expireDue': await this.rpc('mr_expire_due', { p_org: o }); break;
+    }
+    const snapshot = await this.load();
+    const serverId = typeof id === 'string' ? id : undefined;
+    const message = serverId && dry.id && dry.id !== serverId ? dry.message.split(dry.id).join(serverId) : dry.message;
+    return { snapshot, message, id: serverId ?? dry.id };
+  }
+
+  subscribe(onChange: () => void): () => void {
+    // Light polling keeps multiple coordinators in sync without extra services.
+    const t = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') onChange();
+    }, 30_000);
+    return () => clearInterval(t);
+  }
+}
+
+export async function connectSupabaseStore(cfg: SupabaseConfig): Promise<{ store: SupabaseStore; user: WorkspaceUser; signOut: () => Promise<void> } | null> {
+  const sb = getSupabaseClient(cfg);
+  const { data } = await sb.auth.getSession();
+  const session = data.session;
+  if (!session) return null;
+  const { data: mem, error } = await sb.from('memberships').select('org_id, role').eq('user_id', session.user.id).limit(1);
+  if (error) throw new Error(`Could not load your organization: ${error.message}`);
+  const m = mem?.[0];
+  if (!m) throw new Error('Your account is not a member of any organization yet. Ask an organization administrator to add you.');
+  const email = session.user.email ?? 'Coordinator';
+  return {
+    store: new SupabaseStore(sb, m.org_id, email),
+    user: { email, role: m.role },
+    signOut: async () => {
+      await sb.auth.signOut();
+      window.location.href = '/login';
+    },
+  };
+}
