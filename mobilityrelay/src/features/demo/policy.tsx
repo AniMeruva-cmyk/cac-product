@@ -78,7 +78,7 @@ export default function PolicyDashboard() {
                 <td className="px-3 py-2">{x.longServed} of {x.longTotal}</td>
                 <td className="px-3 py-2">{x.m.avgMiles.toFixed(1)} / {x.maxMiles.toFixed(1)} mi</td>
                 <td className="px-3 py-2">{x.m.filled} of {x.m.eligibleItems}</td>
-                <td className="px-3 py-2">{changedVsBase(x.r)} assignments</td>
+                <td className="px-3 py-2">{changedVsBase(x.r)} {changedVsBase(x.r) === 1 ? "assignment" : "assignments"}</td>
               </tr>
             ))}
           </tbody>
