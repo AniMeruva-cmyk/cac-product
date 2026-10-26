@@ -27,11 +27,20 @@ const SECRET_PATTERNS = [
 ];
 
 describe('secrets', () => {
-  it('application source reads only the public Supabase variables from the environment', () => {
+  it('application source reads only public variables, and server secrets only in server-only modules', () => {
     const files = walk(path.join(root, 'src')).filter((f) => /\.(ts|tsx)$/.test(f));
     const used = new Set<string>();
-    for (const f of files) for (const m of readFileSync(f, 'utf8').matchAll(/process\.env\.([A-Z0-9_]+)/g)) used.add(m[1]!);
-    expect([...used].sort()).toEqual(['NEXT_PUBLIC_SUPABASE_ANON_KEY', 'NEXT_PUBLIC_SUPABASE_URL']);
+    for (const f of files) {
+      const src = readFileSync(f, 'utf8');
+      for (const m of src.matchAll(/process\.env\.([A-Z0-9_]+)/g)) {
+        used.add(m[1]!);
+        if (!m[1]!.startsWith('NEXT_PUBLIC_')) {
+          // A non-public variable may only be read in a module that cannot be bundled for the browser.
+          expect(src, `${f} reads ${m[1]} without importing 'server-only'`).toMatch(/import 'server-only'/);
+        }
+      }
+    }
+    expect([...used].sort()).toEqual(['ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', 'NEXT_PUBLIC_SUPABASE_URL']);
   });
 
   it('no secret-looking strings in source, migrations or docs', () => {

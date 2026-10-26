@@ -19,8 +19,21 @@ interface Draft {
   lat: string;
   lng: string;
   notes: string;
+  brand: string;
+  seatDepth: string;
+  overallWidth: string;
+  foldable: string;
+  handleMin: string;
+  handleMax: string;
+  brakes: string;
+  canDeliver: boolean;
 }
-const blank: Draft = { type: 'Manual wheelchair', description: '', condition: 'Good', weightCapacity: '300', seatWidth: '18', region: 'Charlotte', lat: '', lng: '', notes: '' };
+const blankSpecs = { brand: '', seatDepth: '', overallWidth: '', foldable: '', handleMin: '', handleMax: '', brakes: '', canDeliver: false };
+const blank: Draft = { type: 'Manual wheelchair', description: '', condition: 'Good', weightCapacity: '300', seatWidth: '18', region: 'Charlotte', lat: '', lng: '', notes: '', ...blankSpecs };
+const num = (v: string) => (v.trim() === '' ? null : Number(v));
+const tri = (v: string) => (v === 'yes' ? true : v === 'no' ? false : null);
+const fromTri = (v: boolean | null | undefined) => (v === true ? 'yes' : v === false ? 'no' : '');
+const str = (v: number | null | undefined) => (v != null ? String(v) : '');
 
 export function EquipmentForm({ open, onOpenChange, editing, onSaved }: { open: boolean; onOpenChange: (v: boolean) => void; editing?: Equipment | null; onSaved?: (id: string) => void }) {
   const { run } = useWorkspace();
@@ -43,6 +56,14 @@ export function EquipmentForm({ open, onOpenChange, editing, onSaved }: { open: 
             lat: editing.location ? String(editing.location.lat) : '',
             lng: editing.location ? String(editing.location.lng) : '',
             notes: editing.notes,
+            brand: editing.specs?.brand ?? '',
+            seatDepth: str(editing.specs?.seatDepth),
+            overallWidth: str(editing.specs?.overallWidth),
+            foldable: fromTri(editing.specs?.foldable),
+            handleMin: str(editing.specs?.handleHeightMin),
+            handleMax: str(editing.specs?.handleHeightMax),
+            brakes: fromTri(editing.specs?.brakesChecked),
+            canDeliver: !!editing.specs?.canDeliver,
           }
         : blank,
     );
@@ -63,6 +84,16 @@ export function EquipmentForm({ open, onOpenChange, editing, onSaved }: { open: 
       region: d.region,
       location: hasLoc ? { lat: Number(d.lat), lng: Number(d.lng) } : null,
       notes: d.notes,
+      specs: {
+        brand: d.brand.trim() || undefined,
+        seatDepth: seated ? num(d.seatDepth) : null,
+        overallWidth: num(d.overallWidth),
+        foldable: tri(d.foldable),
+        handleHeightMin: seated ? null : num(d.handleMin),
+        handleHeightMax: seated ? null : num(d.handleMax),
+        brakesChecked: tri(d.brakes),
+        canDeliver: d.canDeliver || null,
+      },
     };
     const parsed = equipmentInput.safeParse(input);
     if (!parsed.success) {
@@ -140,6 +171,25 @@ export function EquipmentForm({ open, onOpenChange, editing, onSaved }: { open: 
         <Field label="Notes" htmlFor="eq-notes" optional error={err('notes')} className="sm:col-span-2" hint="Logistics only. No donor or recipient personal details.">
           <Textarea id="eq-notes" value={d.notes} onChange={(e) => set('notes', e.target.value)} maxLength={500} />
         </Field>
+        <details className="sm:col-span-2 rounded border border-line p-3" open={!!(d.brand || d.seatDepth || d.overallWidth || d.foldable || d.handleMin || d.handleMax || d.brakes || d.canDeliver)}>
+          <summary className="cursor-pointer text-[13px] font-medium text-ink">Detailed specifications (optional)</summary>
+          <p className="mt-2 text-xs text-ink-2">Unknown measurements are fine, but a request that requires one (for example a doorway width) will not be matched with an item whose measurement is unknown.</p>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            <Field label="Brand" htmlFor="eq-brand" error={err('specs.brand')}><Input id="eq-brand" value={d.brand} maxLength={60} onChange={(e) => set('brand', e.target.value)} /></Field>
+            <Field label="Overall width (in)" htmlFor="eq-ow" error={err('specs.overallWidth')}><Input id="eq-ow" type="number" inputMode="numeric" value={d.overallWidth} onChange={(e) => set('overallWidth', e.target.value)} /></Field>
+            {seated ? (
+              <Field label="Seat depth (in)" htmlFor="eq-sd" error={err('specs.seatDepth')}><Input id="eq-sd" type="number" inputMode="numeric" value={d.seatDepth} onChange={(e) => set('seatDepth', e.target.value)} /></Field>
+            ) : (
+              <>
+                <Field label="Handle height min (in)" htmlFor="eq-hmin" error={err('specs.handleHeightMin')}><Input id="eq-hmin" type="number" inputMode="numeric" value={d.handleMin} onChange={(e) => set('handleMin', e.target.value)} /></Field>
+                <Field label="Handle height max (in)" htmlFor="eq-hmax" error={err('specs.handleHeightMax')}><Input id="eq-hmax" type="number" inputMode="numeric" value={d.handleMax} onChange={(e) => set('handleMax', e.target.value)} /></Field>
+              </>
+            )}
+            <Field label="Folds?" htmlFor="eq-fold"><Select id="eq-fold" value={d.foldable} onChange={(e) => set('foldable', e.target.value)}><option value="">Unknown</option><option value="yes">Yes</option><option value="no">No</option></Select></Field>
+            <Field label="Brakes checked?" htmlFor="eq-brakes" hint="Rollators with unchecked brakes are never matched."><Select id="eq-brakes" value={d.brakes} onChange={(e) => set('brakes', e.target.value)}><option value="">Not recorded</option><option value="yes">Yes, working</option><option value="no">No</option></Select></Field>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={d.canDeliver} onChange={(e) => set('canDeliver', e.target.checked)} /> Organization can deliver this item</label>
+          </div>
+        </details>
       </form>
     </Dialog>
   );

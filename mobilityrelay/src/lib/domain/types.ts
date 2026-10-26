@@ -31,6 +31,37 @@ export interface Equipment {
   notes: string;
   createdAt: string;
   updatedAt: string;
+  /** Extended specifications (optional; absent = not recorded). */
+  specs?: EquipmentSpecs;
+  /** True when submitted by a registered donor account (hosted workspace). */
+  donorLinked?: boolean;
+  /** Public photo URLs. */
+  photos?: string[];
+}
+
+export interface EquipmentSpecs {
+  brand?: string;
+  model?: string;
+  seatDepth?: number | null;
+  overallWidth?: number | null;
+  foldable?: boolean | null;
+  handleHeightMin?: number | null;
+  handleHeightMax?: number | null;
+  wheels?: number | null;
+  brakesChecked?: boolean | null;
+  canDeliver?: boolean | null;
+  availableFrom?: string | null;
+}
+
+export interface RequestNeeds {
+  seatDepth?: number | null;
+  maxOverallWidth?: number | null;
+  needsFoldable?: boolean | null;
+  handleHeight?: number | null;
+  needsDelivery?: boolean | null;
+  maxTravelMiles?: number | null;
+  neededBy?: string | null;
+  prefs?: { preferredType?: EquipmentType | null; minCondition?: Condition | null; wantsFoldable?: boolean | null; wheels?: number | null } | null;
 }
 
 export interface Inspection {
@@ -67,6 +98,10 @@ export interface RecipientRequest {
   notes: string;
   createdAt: string;
   updatedAt: string;
+  /** Extended requirements (optional). Mandatory unless listed under prefs. */
+  needs?: RequestNeeds;
+  /** True when submitted by a registered recipient account (hosted workspace). */
+  recipientLinked?: boolean;
 }
 
 export type ProposalStatus = 'proposed' | 'approved' | 'rejected' | 'stale';
@@ -157,6 +192,9 @@ export interface Organization {
   id: string;
   name: string;
   isDemo: boolean;
+  /** Organization-specific allocation weights (validated server-side). */
+  weights?: Partial<import('@/lib/engine/types').Weights> | null;
+  verificationStatus?: 'unverified' | 'pending' | 'verified' | 'rejected';
 }
 
 export interface Snapshot {

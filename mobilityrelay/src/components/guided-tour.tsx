@@ -80,14 +80,14 @@ export function GuidedTour() {
   );
   const steps = useMemo(
     () => [
-      { label: 'Review pending equipment', hint: 'Open Inventory and filter to Pending inspection.', href: '/inventory?inspection=pending', done: st.visited.includes('/inventory') },
-      { label: 'Approve an eligible item', hint: 'Open a pending item and record an approval.', href: '/inventory?inspection=pending', done: did('equipment.approved') },
-      { label: 'Inspect the waiting list', hint: 'See who is waiting, their urgency and requirements.', href: '/requests', done: st.visited.includes('/requests') },
-      { label: 'Run the matching engine', hint: 'Press Run matching to optimize the whole queue.', href: '/matching', done: did('match.run') },
-      { label: 'Compare both allocation methods', hint: 'Same data, first-come vs. optimized.', href: '/compare', done: st.visited.includes('/compare') },
-      { label: 'Approve an assignment', hint: 'Select a proposal, read why, and approve it.', href: '/matching', done: did('handoff.approved', 'handoff.override') },
-      { label: 'Confirm a handoff', hint: 'Reserve the item, then mark it handed off.', href: '/handoffs', done: did('handoff.handed_off') },
-      { label: 'Explore simulation evidence', hint: 'Run a seeded experiment in the Evidence lab.', href: '/evidence', done: st.evidence },
+      { label: 'Review pending equipment', hint: 'Open Inventory and filter to Pending inspection.', href: '/demo/inventory?inspection=pending', done: st.visited.includes('/demo/inventory') },
+      { label: 'Approve an eligible item', hint: 'Open a pending item and record an approval.', href: '/demo/inventory?inspection=pending', done: did('equipment.approved') },
+      { label: 'Inspect the waiting list', hint: 'See who is waiting, their urgency and requirements.', href: '/demo/requests', done: st.visited.includes('/demo/requests') },
+      { label: 'Run the matching engine', hint: 'Press Run matching to optimize the whole queue.', href: '/demo/matching', done: did('match.run') },
+      { label: 'Compare both allocation methods', hint: 'Same data, first-come vs. optimized.', href: '/demo/compare', done: st.visited.includes('/demo/compare') },
+      { label: 'Approve an assignment', hint: 'Select a proposal, read why, and approve it.', href: '/demo/matching', done: did('handoff.approved', 'handoff.override') },
+      { label: 'Confirm a handoff', hint: 'Reserve the item, then mark it handed off.', href: '/demo/handoffs', done: did('handoff.handed_off') },
+      { label: 'Explore simulation evidence', hint: 'Run a seeded experiment in the Evidence lab.', href: '/demo/evidence', done: st.evidence },
     ],
     [st, did],
   );

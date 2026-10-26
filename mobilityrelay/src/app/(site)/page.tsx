@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { HeroBoard } from '@/components/site/hero-board';
 import { EvidencePreview, ExampleComparison } from '@/components/site/evidence-preview';
+import { LiveStats } from '@/components/site/live-stats';
 
 export default function LandingPage() {
   return (
@@ -15,19 +16,23 @@ export default function LandingPage() {
               MobilityRelay helps equipment-reuse organizations allocate inspected, approved wheelchairs, walkers and other mobility aids across their whole waiting list at once, so fewer good matches are lost to first-come, first-served.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/dashboard" className="inline-flex h-11 items-center gap-2 rounded bg-accent px-5 text-[15px] font-medium text-accent-ink hover:bg-accent/90">
-                Explore live demo
+              <Link href="/demo" className="inline-flex h-11 items-center gap-2 rounded bg-accent px-5 text-[15px] font-medium text-accent-ink hover:bg-accent/90">
+                Explore the interactive demo
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
-              <Link href="#how" className="inline-flex h-11 items-center rounded border border-line bg-surface px-5 text-[15px] font-medium text-ink hover:bg-sunken">
-                How matching works
+              <Link href="/find" className="inline-flex h-11 items-center rounded border border-line bg-surface px-5 text-[15px] font-medium text-ink hover:bg-sunken">
+                Find equipment
+              </Link>
+              <Link href="/donate" className="inline-flex h-11 items-center rounded border border-line bg-surface px-5 text-[15px] font-medium text-ink hover:bg-sunken">
+                Donate
               </Link>
             </div>
-            <p className="mt-5 text-[13px] text-ink-3">No sign-up. The demo runs on a fictional organization with synthetic data saved only in your browser.</p>
+            <p className="mt-5 text-[13px] text-ink-3">No sign-up for the demo: it runs on a fictional organization with synthetic data saved only in your browser, separate from the live service.</p>
           </div>
           <HeroBoard />
         </div>
       </section>
+      <LiveStats />
 
       <section id="problem" className="border-b border-line">
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-2">
@@ -129,12 +134,12 @@ export default function LandingPage() {
               Mobility equipment affects safety. MobilityRelay organizes decisions; it does not make the ones that need trained judgment. A caseworker or clinician decides what a person needs; staff decide whether equipment is safe; coordinators approve every assignment. The software only finds assignments that meet those requirements and explains them.
             </p>
             <p className="leading-relaxed text-ink-2">
-              The demo stores initials only and asks for no medical details. The priority weights encode policy choices and are shown openly so an organization can question them. Distances are straight-line estimates. This is a working prototype that has not yet been piloted with a real organization.
+              The demo stores initials only and asks for no medical details. The priority weights encode policy choices and are shown openly so an organization can question them. Distances are straight-line estimates. The live service is ready for organizations but has not yet been piloted with one.
             </p>
           </div>
           <div className="mt-8">
-            <Link href="/dashboard" className="inline-flex h-11 items-center gap-2 rounded bg-accent px-5 text-[15px] font-medium text-accent-ink hover:bg-accent/90">
-              Explore live demo
+            <Link href="/demo" className="inline-flex h-11 items-center gap-2 rounded bg-accent px-5 text-[15px] font-medium text-accent-ink hover:bg-accent/90">
+              Explore the interactive demo
               <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
           </div>

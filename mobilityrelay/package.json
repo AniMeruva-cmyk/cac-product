@@ -12,7 +12,6 @@
     "test": "vitest run",
     "test:legacy": "node legacy/run-legacy-tests.cjs",
     "test:e2e": "playwright test",
-    
     "experiment": "tsx scripts/reproduce-readme-experiment.ts",
     "check": "npm run typecheck && npm run lint && npm run test && npm run test:legacy && npm run build"
   },
@@ -24,10 +23,12 @@
     "@supabase/supabase-js": "2.118.0",
     "clsx": "2.1.1",
     "lucide-react": "0.577.0",
+    "maplibre-gl": "^4.7.1",
     "next": "15.5.28",
     "react": "19.1.10",
     "react-dom": "19.1.10",
     "recharts": "2.15.4",
+    "server-only": "0.0.1",
     "tailwind-merge": "2.6.1",
     "zod": "3.25.76"
   },

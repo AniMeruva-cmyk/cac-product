@@ -263,6 +263,7 @@ export function applyCommand(prev: Snapshot, cmd: Command, ctx: CommandContext):
         notes: v.notes,
         createdAt: at,
         updatedAt: at,
+        ...(v.specs ? { specs: v.specs } : {}),
       });
       audit(s, ctx, 'equipment', id, 'equipment.created', `Received ${id} (${v.type}); pending inspection`);
       return { snapshot: s, id, message: `Added ${id}. It stays out of matching until a coordinator inspects and approves it.` };
@@ -273,9 +274,11 @@ export function applyCommand(prev: Snapshot, cmd: Command, ctx: CommandContext):
       if (e.availability === 'withdrawn') throw new DomainError(`${e.id} was withdrawn and can no longer be edited.`);
       const v = parse(equipmentInput, cmd.input);
       const specChanged = v.type !== e.type || v.seatWidth !== e.seatWidth || v.weightCapacity !== e.weightCapacity || v.condition !== e.condition;
+      const specChanged2 = canonicalSpecs(v.specs) !== canonicalSpecs(e.specs);
       Object.assign(e, { type: v.type, description: v.description, condition: v.condition, weightCapacity: v.weightCapacity, seatWidth: v.seatWidth, region: v.region, location: v.location, notes: v.notes, updatedAt: at });
+      if (v.specs) e.specs = v.specs;
       let extra = '';
-      if (specChanged && e.inspection === 'approved') {
+      if ((specChanged || specChanged2) && e.inspection === 'approved') {
         e.inspection = 'pending';
         s.inspections.push({ id: nextId(s, 'IN', 0), equipmentId: e.id, at, actor: ctx.actor, outcome: 'reopened', notes: 'Specifications changed; re-inspection required' });
         extra = ' Specifications changed, so it needs re-inspection before it can be matched.';
@@ -339,6 +342,7 @@ export function applyCommand(prev: Snapshot, cmd: Command, ctx: CommandContext):
         notes: v.notes,
         createdAt: at,
         updatedAt: at,
+        ...(v.needs ? { needs: v.needs } : {}),
       });
       audit(s, ctx, 'request', id, 'request.created', `Created ${id} (${v.verified ? 'verified' : 'awaiting verification'})`);
       return { snapshot: s, id, message: v.verified ? `Added ${id}. It will be included in the next matching run.` : `Added ${id}. Verify it to include it in matching.` };
@@ -357,6 +361,7 @@ export function applyCommand(prev: Snapshot, cmd: Command, ctx: CommandContext):
         notes: v.notes,
         updatedAt: at,
       });
+      if (v.needs) r.needs = v.needs;
       staleProposals(s, (p) => p.requestId === r.id);
       audit(s, ctx, 'request', r.id, 'request.updated', `Edited ${r.id}`);
       return { snapshot: s, id: r.id, message: `Saved ${r.id}.` };
@@ -497,4 +502,12 @@ export function applyCommand(prev: Snapshot, cmd: Command, ctx: CommandContext):
       return { snapshot: s, message: n ? `${n} reservation(s) expired and were released.` : 'No reservations were due to expire.' };
     }
   }
+}
+
+/** Stable comparison of optional specs: null, undefined and missing keys are equivalent. */
+function canonicalSpecs(o: object | undefined | null): string {
+  if (!o) return '{}';
+  const entries = Object.entries(o).filter(([, v]) => v !== null && v !== undefined && v !== '');
+  entries.sort(([a], [b]) => (a < b ? -1 : 1));
+  return JSON.stringify(entries);
 }

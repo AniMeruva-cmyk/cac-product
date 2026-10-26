@@ -30,7 +30,7 @@ interface WorkspaceApi {
 
 const Ctx = createContext<WorkspaceApi | null>(null);
 
-export function WorkspaceProvider({ children }: { children: ReactNode }) {
+export function WorkspaceProvider({ children, mode: requestedMode }: { children: ReactNode; mode: 'demo' | 'org' }) {
   const toast = useToast();
   const storeRef = useRef<DataStore | null>(null);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
@@ -51,21 +51,23 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     (async () => {
       try {
         let store: DataStore | null = null;
-        const cfg = getSupabaseConfig();
-        if (cfg) {
-          // Only use the hosted workspace when a coordinator is signed in.
+        if (requestedMode === 'org') {
+          // Real organization workspace: Supabase only, never demo data.
+          const cfg = getSupabaseConfig();
+          if (!cfg) throw new Error('NOT_CONFIGURED');
           const { connectSupabaseStore } = await import('./supabase-store');
           const conn = await connectSupabaseStore(cfg);
-          if (conn) {
-            store = conn.store;
-            if (!cancelled) {
-              setMode('supabase');
-              setUser(conn.user);
-            }
-            signOutRef.current = conn.signOut;
+          if (!conn) throw new Error('SIGN_IN_REQUIRED');
+          store = conn.store;
+          if (!cancelled) {
+            setMode('supabase');
+            setUser(conn.user);
           }
+          signOutRef.current = conn.signOut;
+        } else {
+          // Judge demo: fictional data in this browser only. Never touches Supabase.
+          store = new DemoStore(window.localStorage);
         }
-        if (!store) store = new DemoStore(window.localStorage);
         storeRef.current = store;
         const s = await store.load();
         if (!cancelled) setSnapshot(s);
@@ -81,7 +83,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       unsub?.();
     };
-  }, []);
+  }, [requestedMode]);
 
   const run = useCallback<WorkspaceApi['run']>(
     async (cmd, opts) => {

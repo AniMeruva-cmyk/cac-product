@@ -15,6 +15,47 @@ const geo = z
   .nullable()
   .default(null);
 const text = (max: number) => z.string().trim().max(max, `Keep this under ${max} characters`);
+const inches = (lo: number, hi: number) => z.number().int().min(lo, `At least ${lo} in`).max(hi, `At most ${hi} in`).nullable().optional();
+
+/** Optional extended specifications recorded at intake or inspection. */
+export const specsInput = z
+  .object({
+    brand: text(60).regex(/^[^<>]*$/, 'No < or >').optional(),
+    model: text(60).regex(/^[^<>]*$/, 'No < or >').optional(),
+    seatDepth: inches(10, 30),
+    overallWidth: inches(12, 40),
+    foldable: z.boolean().nullable().optional(),
+    handleHeightMin: inches(20, 50),
+    handleHeightMax: inches(20, 50),
+    wheels: z.number().int().min(0).max(4).nullable().optional(),
+    brakesChecked: z.boolean().nullable().optional(),
+    canDeliver: z.boolean().nullable().optional(),
+    availableFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+  })
+  .refine((v) => v.handleHeightMin == null || v.handleHeightMax == null || v.handleHeightMin <= v.handleHeightMax, {
+    message: 'Handle height minimum must not exceed the maximum',
+    path: ['handleHeightMax'],
+  });
+
+/** Optional extended requirements. Everything except prefs is mandatory for matching. */
+export const needsInput = z.object({
+  seatDepth: inches(10, 30),
+  maxOverallWidth: inches(18, 48),
+  needsFoldable: z.boolean().nullable().optional(),
+  handleHeight: inches(20, 50),
+  needsDelivery: z.boolean().nullable().optional(),
+  maxTravelMiles: z.number().int().min(1).max(200).nullable().optional(),
+  neededBy: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+  prefs: z
+    .object({
+      preferredType: z.enum(EQUIPMENT_TYPES).nullable().optional(),
+      minCondition: z.enum(CONDITIONS).nullable().optional(),
+      wantsFoldable: z.boolean().nullable().optional(),
+      wheels: z.number().int().min(0).max(4).nullable().optional(),
+    })
+    .nullable()
+    .optional(),
+});
 
 export const equipmentInput = z
   .object({
@@ -27,6 +68,7 @@ export const equipmentInput = z
     location: geo,
     notes: text(500).default(''),
     receivedAt: z.string().datetime().optional(),
+    specs: specsInput.optional(),
   })
   .superRefine((v, ctx) => {
     if (isSeated(v.type) && v.seatWidth == null) ctx.addIssue({ code: 'custom', path: ['seatWidth'], message: 'Seat width is required for wheelchairs and transport chairs' });
@@ -54,6 +96,7 @@ export const requestInput = z
     notes: text(300).default(''),
     verified: z.boolean().default(false),
     submittedAt: z.string().datetime().optional(),
+    needs: needsInput.optional(),
   })
   .superRefine((v, ctx) => {
     if (v.acceptedTypes.some(isSeated) && v.seatWidth == null) ctx.addIssue({ code: 'custom', path: ['seatWidth'], message: 'Seat width is required when a wheelchair type is accepted' });
