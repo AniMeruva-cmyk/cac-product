@@ -4,6 +4,7 @@ import * as D from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Button, Field, Textarea, cn } from './primitives';
+import { useT } from '@/lib/i18n';
 
 /** Accessible modal dialog (focus trap, Escape to close, labelled title). */
 export function Dialog({
@@ -23,6 +24,7 @@ export function Dialog({
   footer?: ReactNode;
   wide?: boolean;
 }) {
+  const t = useT();
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
       <D.Portal>
@@ -42,7 +44,7 @@ export function Dialog({
             <D.Close asChild>
               <button type="button" className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded border border-line px-3 text-sm font-medium text-ink hover:bg-sunken">
                 <X className="h-4 w-4" aria-hidden />
-                Close
+                {t('dialog.close')}
               </button>
             </D.Close>
           </div>
@@ -63,7 +65,7 @@ export function ConfirmDialog({
   confirmLabel,
   tone = 'primary',
   requireReason,
-  reasonLabel = 'Reason',
+  reasonLabel,
   onConfirm,
 }: {
   open: boolean;
@@ -76,12 +78,13 @@ export function ConfirmDialog({
   reasonLabel?: string;
   onConfirm: (reason: string) => Promise<boolean | void> | boolean | void;
 }) {
+  const t = useT();
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | undefined>();
   const submit = async () => {
     if (requireReason && reason.trim().length < 3) {
-      setErr('Give a short reason (at least 3 characters).');
+      setErr(t('dialog.reason.err'));
       return;
     }
     setBusy(true);
@@ -107,8 +110,8 @@ export function ConfirmDialog({
       description={description}
       footer={
         <>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+          <Button onClick={() => onOpenChange(false)}>
+            {t('dialog.goBack')}
           </Button>
           <Button variant={tone === 'danger' ? 'danger' : 'primary'} onClick={submit} loading={busy}>
             {confirmLabel}
@@ -117,11 +120,11 @@ export function ConfirmDialog({
       }
     >
       {requireReason ? (
-        <Field label={reasonLabel} htmlFor="confirm-reason" error={err} hint="Recorded in the audit trail. Keep it logistical; no medical details.">
+        <Field label={reasonLabel ?? t('dialog.reason')} htmlFor="confirm-reason" error={err} hint={t('dialog.reason.hint')}>
           <Textarea id="confirm-reason" value={reason} onChange={(e) => setReason(e.target.value)} aria-invalid={!!err} maxLength={300} autoFocus />
         </Field>
       ) : (
-        <p className="text-sm text-ink-2">This action is recorded in the audit trail.</p>
+        <p className="text-base text-ink-2">{t('dialog.recorded')}</p>
       )}
     </Dialog>
   );

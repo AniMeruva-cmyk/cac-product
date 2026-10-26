@@ -1,19 +1,25 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, Card, Field, Input } from '@/components/ui/primitives';
+import { Button, Field, Input } from '@/components/ui/primitives';
 import { NotConfigured } from '@/components/auth-gate';
+import { AuthShell } from '@/components/auth-shell';
 import { getClient, useSession } from '@/lib/supabase/client';
+import { useT } from '@/lib/i18n';
 
 export default function ResetPasswordPage() {
+  const t = useT();
   const { configured } = useSession();
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [err, setErr] = useState(false);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!email.trim()) return setErr(true);
+    setErr(false);
     const sb = await getClient();
-    if (!sb || !email.trim()) return;
+    if (!sb) return;
     setBusy(true);
     await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/update-password` });
     setBusy(false);
@@ -21,24 +27,21 @@ export default function ResetPasswordPage() {
     setDone(true);
   };
   return (
-    <div className="mx-auto max-w-md px-4 py-14">
-      <h1 className="text-2xl font-bold tracking-tight">Reset your password</h1>
-      <Card className="mt-6 p-5">
-        {!configured ? (
-          <NotConfigured what="Password reset" />
-        ) : done ? (
-          <p role="status" className="text-sm text-ink">If an account exists for that address, a reset link is on its way.</p>
-        ) : (
-          <form onSubmit={submit} className="space-y-4" noValidate>
-            <Field label="Email" htmlFor="rp-email">
-              <Input id="rp-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-            </Field>
-            <Button variant="primary" type="submit" loading={busy} className="w-full">
-              Send reset link
-            </Button>
-          </form>
-        )}
-      </Card>
-    </div>
+    <AuthShell title={t('reset.title')} lead={t('reset.lead')}>
+      {!configured ? (
+        <NotConfigured />
+      ) : done ? (
+        <p role="status" className="text-lg text-ink">{t('reset.done')}</p>
+      ) : (
+        <form onSubmit={submit} className="space-y-5" noValidate>
+          <Field label={t('reset.email')} htmlFor="rp-email" error={err ? t('reset.err.email') : undefined}>
+            <Input id="rp-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </Field>
+          <Button variant="primary" size="lg" type="submit" loading={busy} className="w-full">
+            {t('reset.submit')}
+          </Button>
+        </form>
+      )}
+    </AuthShell>
   );
 }

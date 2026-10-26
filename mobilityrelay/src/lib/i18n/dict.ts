@@ -4,6 +4,9 @@
  * safety-critical wording must be checked by a fluent reviewer before a pilot.
  */
 import { enSearch, esSearch } from './dict-search';
+import { enAuth, esAuth } from './dict-auth';
+import { enForms, esForms } from './dict-forms';
+import { enAccount, esAccount } from './dict-account';
 
 const enCore = {
   'nav.find': 'Find equipment',
@@ -175,6 +178,6 @@ const esCore: Record<CoreKey, string> = {
   'footer.disclaimer': 'MobilityRelay no es un servicio médico y no decide qué equipo es médicamente adecuado para nadie.',
 };
 
-export const en = { ...enCore, ...enSearch };
+export const en = { ...enCore, ...enSearch, ...enAuth, ...enForms, ...enAccount };
 export type MessageKey = keyof typeof en;
-export const es: Record<MessageKey, string> = { ...esCore, ...esSearch };
+export const es: Record<MessageKey, string> = { ...esCore, ...esSearch, ...esAuth, ...esForms, ...esAccount };

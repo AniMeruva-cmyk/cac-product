@@ -21,6 +21,8 @@ export const enSearch = {
   'state.offline.title': 'We could not reach the equipment list',
   'state.offline.body': 'This is a connection problem, not an empty list. Check your internet connection and try again. If it keeps happening, the service may be briefly unavailable.',
   'state.timeout.body': 'The search is taking longer than expected. Your connection may be slow, or the service may be busy.',
+  'state.offline.title.generic': 'This page could not load',
+  'state.offline.body.generic': 'This is usually a connection problem. Your information is safe. Check your internet connection and try again.',
 
   'find.lead.full': 'Every item here has been inspected and approved by a verified organization. Ask for a type of equipment and the organization finds one that fits you. They confirm the fit with you before you pick it up.',
   'find.area.hint': 'Town only. Your exact location is never sent.',
@@ -102,6 +104,8 @@ export const esSearch: Record<SearchKey, string> = {
   'state.offline.title': 'No pudimos conectar con la lista de equipo',
   'state.offline.body': 'Es un problema de conexión, no una lista vacía. Revise su conexión a internet e intente de nuevo. Si sigue pasando, es posible que el servicio no esté disponible por un momento.',
   'state.timeout.body': 'La búsqueda está tardando más de lo normal. Su conexión puede ser lenta o el servicio puede estar ocupado.',
+  'state.offline.title.generic': 'Esta página no se pudo cargar',
+  'state.offline.body.generic': 'Normalmente es un problema de conexión. Su información está a salvo. Revise su conexión a internet e intente de nuevo.',
 
   'find.lead.full': 'Cada artículo aquí fue revisado y aprobado por una organización verificada. Pida un tipo de equipo y la organización buscará uno que le sirva. Confirmarán con usted que le queda bien antes de que lo recoja.',
   'find.area.hint': 'Solo la ciudad. Nunca se envía su ubicación exacta.',

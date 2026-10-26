@@ -5,29 +5,32 @@ import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { AuthGate, Breadcrumbs } from '@/components/auth-gate';
-import { Badge, Button, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/primitives';
+import { Badge, Button, PageHeader, Skeleton } from '@/components/ui/primitives';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
 import { fmtDate } from '@/components/status';
+import { LoadError } from '@/components/load-error';
 import { myDonations, type MyDonation } from '@/lib/platform/api';
 import { rpc } from '@/lib/supabase/client';
 import { useAsync } from '@/lib/use-async';
+import { useT, useTf } from '@/lib/i18n';
+import type { MessageKey } from '@/lib/i18n/dict';
 
 export default function MyDonationsPage() {
+  const t = useT();
   return (
     <>
-      <Breadcrumbs items={[{ href: '/account', label: 'Account' }, { label: 'My donations' }]} />
+      <Breadcrumbs items={[{ href: '/account', label: t('crumb.account') }, { label: t('crumb.donations') }]} />
       <PageHeader
-        title="My donations"
-        description="Track each item from submission through inspection to handoff."
-        actions={<Link href="/account/donations/new" className="inline-flex h-10 items-center gap-2 rounded bg-accent px-4 text-sm font-medium text-accent-ink hover:bg-accent/90"><Plus className="h-4 w-4" aria-hidden /> Donate an item</Link>}
+        title={t('dons.title')}
+        description={t('dons.lead')}
+        actions={<Link href="/account/donations/new" className="btn-primary"><Plus className="h-5 w-5" aria-hidden /> {t('dons.new')}</Link>}
       />
-      <AuthGate title="Your donations">{({ sb }) => <List sb={sb} />}</AuthGate>
+      <AuthGate>{({ sb }) => <List sb={sb} />}</AuthGate>
     </>
   );
 }
 
-const STAGES = ['Submitted', 'Inspected', 'Available', 'Set aside', 'Handed off'];
 function stage(d: MyDonation): number {
   if (d.availability === 'handed_off') return 4;
   if (d.availability === 'reserved') return 3;
@@ -35,62 +38,91 @@ function stage(d: MyDonation): number {
   return 0;
 }
 
+function donationStatus(d: MyDonation): { key: MessageKey; tone: 'accent' | 'warn' | 'danger' | 'info' | 'neutral' } {
+  if (d.availability === 'withdrawn') return { key: 'status.don.withdrawn', tone: 'neutral' };
+  if (d.inspection === 'rejected') return { key: 'status.don.rejected', tone: 'danger' };
+  if (d.inspection === 'pending') return { key: 'status.don.pending', tone: 'warn' };
+  if (d.availability === 'handed_off') return { key: 'status.don.handedOff', tone: 'accent' };
+  if (d.availability === 'reserved') return { key: 'status.don.reserved', tone: 'info' };
+  return { key: 'status.don.available', tone: 'accent' };
+}
+
 function List({ sb }: { sb: SupabaseClient }) {
+  const t = useT();
+  const tf = useTf();
   const toast = useToast();
   const { data, loading, error, reload } = useAsync(() => myDonations(sb), [sb]);
   const [withdraw, setWithdraw] = useState<MyDonation | null>(null);
   if (loading && !data) return <Skeleton className="h-48" />;
-  if (error) return <p role="alert" className="text-danger">{error}</p>;
-  if (!data!.length) return <Card><EmptyState title="No donations yet" action={<Link href="/account/donations/new" className="font-medium text-accent hover:underline">Donate an item</Link>}>Items you donate appear here with their inspection and handoff status.</EmptyState></Card>;
+  if (error) return <LoadError onRetry={reload} />;
+  if (!data!.length)
+    return (
+      <div className="border-t-2 border-ink/70 pt-5">
+        <p className="text-xl font-bold">{t('dons.empty.title')}</p>
+        <p className="mt-1 text-lg text-ink-2">{t('dons.empty.body')}</p>
+        <Link href="/account/donations/new" className="btn-primary mt-4">{t('dons.new')}</Link>
+      </div>
+    );
   return (
-    <div className="space-y-3">
+    <div className="space-y-10">
       {data!.map((d) => {
         const st = stage(d);
+        const s = donationStatus(d);
         const closed = d.availability === 'withdrawn' || d.inspection === 'rejected';
         return (
-          <Card key={d.org_id + d.id} as="article" className="p-4" aria-labelledby={`d-${d.id}`}>
-            <div className="flex flex-wrap items-start justify-between gap-2">
+          <article key={d.org_id + d.id} className="border-t-2 border-ink/70 pt-5" aria-labelledby={`d-${d.id}`}>
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 id={`d-${d.id}`} className="font-bold">{d.type}{d.brand ? ` · ${d.brand}` : ''}{d.model ? ` ${d.model}` : ''}</h2>
-                <p className="text-sm text-ink-2">{d.description}</p>
-                <p className="text-xs text-ink-3">{d.id} · {d.org_name} · submitted {fmtDate(d.received_at)}</p>
+                <h2 id={`d-${d.id}`} className="text-xl font-bold">
+                  {t(('eq.' + d.type) as MessageKey)}
+                  {d.brand ? ` · ${d.brand}` : ''}
+                  {d.model ? ` ${d.model}` : ''}
+                </h2>
+                {d.description && <p className="mt-1 text-lg text-ink-2">{d.description}</p>}
+                <p className="mt-1 text-base text-ink-2">{tf('dons.meta', { id: d.id, org: d.org_name, date: fmtDate(d.received_at) })}</p>
               </div>
-              {d.availability === 'withdrawn' ? <Badge>Withdrawn</Badge> : d.inspection === 'rejected' ? <Badge tone="danger">Not accepted</Badge> : d.inspection === 'pending' ? <Badge tone="warn">Awaiting inspection</Badge> : <Badge tone="accent">{STAGES[st]}</Badge>}
+              <Badge tone={s.tone} className="text-base">{t(s.key)}</Badge>
             </div>
             {!closed && (
-              <ol className="mt-3 flex flex-wrap gap-2 text-xs" aria-label="Progress">
-                {STAGES.map((s, i) => (
-                  <li key={s} className={i <= st ? 'rounded bg-accent-soft px-2 py-0.5 font-medium text-accent' : 'rounded bg-sunken px-2 py-0.5 text-ink-3'}>
-                    {s}{i <= st ? <span className="sr-only"> (done)</span> : null}
+              <ol className="mt-4 grid grid-cols-5 gap-1" aria-label={t('reqs.progress')}>
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <li key={i} className="text-sm sm:text-base" aria-current={i === st ? 'step' : undefined}>
+                    <span aria-hidden className={`block h-1.5 rounded-full ${i <= st ? 'bg-accent' : 'bg-line'}`} />
+                    <span className={`mt-1 block ${i <= st ? 'font-bold text-ink' : 'text-ink-2'}`}>
+                      {t(`dons.stage.${i}` as MessageKey)}
+                      <span className="sr-only"> {i <= st ? t('tl.done') : t('tl.notYet')}</span>
+                    </span>
                   </li>
                 ))}
               </ol>
             )}
-            {d.inspection === 'rejected' && d.last_inspection_note && <p className="mt-2 text-sm text-ink-2"><b>Reason:</b> {d.last_inspection_note}</p>}
+            {d.inspection === 'rejected' && d.last_inspection_note && (
+              <p className="mt-3 text-lg text-ink"><b>{t('dons.reason')}</b> {d.last_inspection_note}</p>
+            )}
             {d.availability !== 'withdrawn' && d.availability !== 'reserved' && d.availability !== 'handed_off' && (
-              <div className="mt-3 flex gap-2">
-                <Button size="sm" variant="danger" onClick={() => setWithdraw(d)}>Withdraw</Button>
+              <div className="mt-4">
+                <Button variant="danger" onClick={() => setWithdraw(d)}>{t('dons.withdraw')}</Button>
               </div>
             )}
-          </Card>
+          </article>
         );
       })}
       <ConfirmDialog
         open={!!withdraw}
         onOpenChange={(v) => !v && setWithdraw(null)}
-        title={`Withdraw ${withdraw?.id}?`}
-        description="The organization will be told the item is no longer available. This cannot be undone here."
-        confirmLabel="Withdraw donation"
+        title={tf('dons.withdraw.title', { id: withdraw?.id ?? '' })}
+        description={t('dons.withdraw.body')}
+        confirmLabel={t('dons.withdraw.confirm')}
         tone="danger"
         requireReason
         onConfirm={async (reason) => {
           try {
             await rpc(sb, 'mr_withdraw_my_donation', { p_org: withdraw!.org_id, p_id: withdraw!.id, p_reason: reason });
-            toast.success('Donation withdrawn.');
+            toast.success(t('dons.withdraw.done'));
             reload();
             return true;
-          } catch (e) {
-            toast.error(e instanceof Error ? e.message : 'Could not withdraw');
+          } catch {
+            toast.error(t('dons.withdraw.error'));
             return false;
           }
         }}

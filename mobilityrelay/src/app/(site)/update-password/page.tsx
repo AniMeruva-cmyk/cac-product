@@ -1,41 +1,42 @@
 'use client';
 
-import { PasswordInput } from '@/components/password-input';
 import { useState } from 'react';
-import { Button, Card, Field } from '@/components/ui/primitives';
+import { PasswordInput } from '@/components/password-input';
+import { Button, Field } from '@/components/ui/primitives';
 import { AuthGate } from '@/components/auth-gate';
+import { AuthShell } from '@/components/auth-shell';
+import { useT } from '@/lib/i18n';
+import type { MessageKey } from '@/lib/i18n/dict';
 
 export default function UpdatePasswordPage() {
+  const t = useT();
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; key: MessageKey } | null>(null);
   return (
-    <div className="mx-auto max-w-md px-4 py-14">
-      <h1 className="mb-6 text-2xl font-bold tracking-tight">Choose a new password</h1>
-      <AuthGate title="Changing your password">
+    <AuthShell title={t('update.title')}>
+      <AuthGate>
         {({ sb }) => (
-          <Card className="p-5">
-            <form
-              className="space-y-4"
-              noValidate
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (password.length < 10 || !/[0-9]/.test(password)) return setMsg({ ok: false, text: 'Use at least 10 characters including a number.' });
-                setBusy(true);
-                const { error } = await sb.auth.updateUser({ password });
-                setBusy(false);
-                setMsg(error ? { ok: false, text: error.message } : { ok: true, text: 'Password updated.' });
-              }}
-            >
-              <Field label="New password" htmlFor="up-pass" error={msg && !msg.ok ? msg.text : undefined}>
-                <PasswordInput id="up-pass" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-              </Field>
-              {msg?.ok && <p role="status" className="text-sm font-medium text-accent">{msg.text}</p>}
-              <Button variant="primary" type="submit" loading={busy} className="w-full">Update password</Button>
-            </form>
-          </Card>
+          <form
+            className="space-y-5"
+            noValidate
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (password.length < 10 || !/[0-9]/.test(password)) return setMsg({ ok: false, key: 'update.err.weak' });
+              setBusy(true);
+              const { error } = await sb.auth.updateUser({ password });
+              setBusy(false);
+              setMsg(error ? { ok: false, key: 'update.err.generic' } : { ok: true, key: 'update.done' });
+            }}
+          >
+            <Field label={t('update.label')} htmlFor="up-pass" error={msg && !msg.ok ? t(msg.key) : undefined} hint={t('signup.password.hint')}>
+              <PasswordInput id="up-pass" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            </Field>
+            {msg?.ok && <p role="status" className="text-lg font-bold text-accent">{t(msg.key)}</p>}
+            <Button variant="primary" size="lg" type="submit" loading={busy} className="w-full">{t('update.submit')}</Button>
+          </form>
         )}
       </AuthGate>
-    </div>
+    </AuthShell>
   );
 }

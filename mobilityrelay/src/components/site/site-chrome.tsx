@@ -123,7 +123,7 @@ export function SiteHeader() {
 
 function L({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="block py-1.5 text-ink-2 underline-offset-2 hover:text-ink hover:underline">
+    <Link href={href} className="flex min-h-11 items-center text-ink-2 underline-offset-2 hover:text-ink hover:underline">
       {children}
     </Link>
   );
@@ -136,36 +136,36 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-base sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
         <div>
           <p className="font-bold text-ink">MobilityRelay</p>
-          <p className="mt-2 text-sm text-ink-2">{t('footer.disclaimer')}</p>
+          <p className="mt-2 text-base text-ink-2">{t('footer.disclaimer')}</p>
           <div className="mt-3">
             <ThemeToggle />
           </div>
         </div>
         <div>
-          <p className="font-bold text-ink">Get equipment</p>
+          <p className="font-bold text-ink">{t('foot.get')}</p>
           <L href="/find">{t('nav.find')}</L>
-          <L href="/map">Map of equipment</L>
-          <L href="/organizations">Participating organizations</L>
-          <L href="/account/requests/new">Ask for equipment</L>
+          <L href="/map">{t('foot.map')}</L>
+          <L href="/organizations">{t('foot.orgs')}</L>
+          <L href="/account/requests/new">{t('foot.ask')}</L>
         </div>
         <div>
-          <p className="font-bold text-ink">Give or organize</p>
+          <p className="font-bold text-ink">{t('foot.give')}</p>
           <L href="/donate">{t('nav.donate')}</L>
-          <L href="/org/register">Register an organization</L>
+          <L href="/org/register">{t('foot.register')}</L>
           <L href="/demo">{t('nav.demo')}</L>
-          <L href="/demo/showcase">Judge showcase</L>
+          <L href="/demo/showcase">{t('foot.showcase')}</L>
         </div>
         <div>
-          <p className="font-bold text-ink">Learn and get help</p>
+          <p className="font-bold text-ink">{t('foot.learn')}</p>
           <L href="/help">{t('nav.help')}</L>
           <L href="/how-it-works">{t('nav.how')}</L>
-          <L href="/methodology">Methodology</L>
-          <L href="/evidence">Evidence lab</L>
-          <L href="/about">About</L>
-          <L href="/accessibility">Accessibility</L>
-          <L href="/privacy">Privacy</L>
-          <L href="/terms">Terms</L>
-          <L href="/contact">Contact</L>
+          <L href="/methodology">{t('foot.methodology')}</L>
+          <L href="/evidence">{t('foot.evidence')}</L>
+          <L href="/about">{t('foot.about')}</L>
+          <L href="/accessibility">{t('foot.a11y')}</L>
+          <L href="/privacy">{t('foot.privacy')}</L>
+          <L href="/terms">{t('foot.terms')}</L>
+          <L href="/contact">{t('foot.contact')}</L>
         </div>
       </div>
     </footer>

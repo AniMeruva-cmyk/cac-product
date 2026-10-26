@@ -4,6 +4,7 @@ import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { cloneElement, forwardRef, isValidElement, useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { Loader2 } from 'lucide-react';
+import { useT } from '@/lib/i18n';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -110,6 +111,11 @@ function linkDescriptions(children: ReactNode, ids: string, invalid: boolean): R
   return Object.keys(extra).length ? cloneElement(children, extra) : children;
 }
 
+function OptionalTag() {
+  const t = useT();
+  return <span className="ml-1.5 text-base font-normal text-ink-2">{t('form.optional')}</span>;
+}
+
 export function Field({
   label,
   hint,
@@ -131,7 +137,7 @@ export function Field({
     <div className={cn('flex flex-col gap-1.5', className)}>
       <label htmlFor={htmlFor} className="text-base font-bold text-ink">
         {label}
-        {optional && <span className="ml-1.5 text-sm font-normal text-ink-2">(optional)</span>}
+        {optional && <OptionalTag />}
       </label>
       {hint && (
         <p id={`${htmlFor}-hint`} className="text-sm text-ink-2">

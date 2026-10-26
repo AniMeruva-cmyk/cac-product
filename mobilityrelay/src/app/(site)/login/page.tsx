@@ -2,36 +2,39 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Button, Card, Field, Input } from '@/components/ui/primitives';
+import { Button, Field, Input } from '@/components/ui/primitives';
 import { PasswordInput } from '@/components/password-input';
 import { NotConfigured } from '@/components/auth-gate';
+import { AuthShell } from '@/components/auth-shell';
 import { getClient, useSession } from '@/lib/supabase/client';
 import { safeNext } from '@/lib/safe-next';
+import { useT, useTf } from '@/lib/i18n';
+import type { MessageKey } from '@/lib/i18n/dict';
 
 export default function LoginPage() {
+  const t = useT();
+  const tf = useTf();
   const { configured, session } = useSession();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState<MessageKey | null>(null);
   const [next, setNext] = useState('/account');
   const [linkSent, setLinkSent] = useState(false);
+  useEffect(() => setNext(safeNext(new URLSearchParams(window.location.search).get('next'))), []);
+
   const sendLink = async () => {
     const sb = await getClient();
-    if (!sb || !/^\S+@\S+\.\S+$/.test(email.trim())) {
-      setErr('Enter your email address first, then press “Email me a sign-in link”.');
-      return;
-    }
+    if (!sb || !/^\S+@\S+\.\S+$/.test(email.trim())) return setErr('login.link.needEmail');
     setBusy(true);
     setErr(null);
-    // shouldCreateUser: false — a sign-in link never creates an account silently.
+    // shouldCreateUser: false: a sign-in link never creates an account silently.
     const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` } });
     setBusy(false);
     // Same message whether or not the address has an account (no account enumeration).
-    if (error && !/not found|signups not allowed/i.test(error.message)) setErr('We could not send the link right now. Please try again in a few minutes.');
+    if (error && !/not found|signups not allowed/i.test(error.message)) setErr('login.link.error');
     else setLinkSent(true);
   };
-  useEffect(() => setNext(safeNext(new URLSearchParams(window.location.search).get('next'))), []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,69 +44,62 @@ export default function LoginPage() {
     setErr(null);
     const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
-    if (error) setErr(/confirm/i.test(error.message) ? 'Please confirm your email address first. Check your inbox for the confirmation link.' : 'Sign-in failed. Check your email and password.');
-    else window.location.href = next;
+    if (error) setErr(/confirm/i.test(error.message) ? 'login.err.confirm' : 'login.err.failed');
+    else window.location.assign(next);
   };
 
   return (
-    <div className="mx-auto max-w-md px-4 py-14">
-      <h1 className="text-3xl font-bold tracking-tight">Sign in</h1>
-      <p className="mt-2 text-base text-ink-2">For donors, people requesting equipment, and organization coordinators.</p>
-      <Card className="mt-6 p-5">
-        {!configured ? (
-          <NotConfigured what="Signing in" />
-        ) : session ? (
-          <div className="space-y-3 text-sm">
-            <p>You are signed in as {session.user.email}.</p>
-            <Link href={next} className="inline-flex h-10 items-center rounded bg-accent px-4 font-medium text-accent-ink">
-              Continue
-            </Link>
+    <AuthShell
+      title={t('login.title')}
+      lead={t('login.lead')}
+      footer={
+        <p>
+          {t('login.demo.pre')}{' '}
+          <Link href="/demo" className="link">{t('login.demo.link')}</Link>{' '}
+          {t('login.demo.post')}
+        </p>
+      }
+    >
+      {!configured ? (
+        <NotConfigured />
+      ) : session ? (
+        <div className="space-y-4">
+          <p className="text-lg">{tf('login.signedIn', { email: session.user.email ?? '' })}</p>
+          <Link href={next} className="btn-primary">{t('login.continue')}</Link>
+        </div>
+      ) : (
+        <form onSubmit={submit} className="space-y-5" noValidate>
+          <Field label={t('login.email')} htmlFor="li-email">
+            <Input id="li-email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          </Field>
+          <Field label={t('login.password')} htmlFor="li-pass">
+            <PasswordInput id="li-pass" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          </Field>
+          {err && (
+            <p className="border-l-4 border-danger pl-3 text-base font-bold text-danger" role="alert">
+              {t(err)}
+            </p>
+          )}
+          <Button variant="primary" size="lg" type="submit" loading={busy} className="w-full">
+            {t('login.submit')}
+          </Button>
+          <div className="flex flex-wrap justify-between gap-x-6 gap-y-2 text-lg">
+            <Link href="/reset-password" className="link inline-flex min-h-12 items-center">{t('login.forgot')}</Link>
+            <Link href={`/signup?next=${encodeURIComponent(next)}`} className="link inline-flex min-h-12 items-center">{t('login.create')}</Link>
           </div>
-        ) : (
-          <form onSubmit={submit} className="space-y-4" noValidate>
-            <Field label="Email" htmlFor="li-email">
-              <Input id="li-email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
-            </Field>
-            <Field label="Password" htmlFor="li-pass">
-              <PasswordInput id="li-pass" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-            </Field>
-            {err && (
-              <p className="text-sm font-medium text-danger" role="alert">
-                {err}
+          <div className="border-t border-line pt-5">
+            <p className="text-base text-ink-2">{t('login.link.prompt')}</p>
+            <Button size="lg" className="mt-2 w-full" onClick={sendLink} disabled={busy}>
+              {t('login.link.button')}
+            </Button>
+            {linkSent && (
+              <p role="status" className="mt-3 text-base text-ink">
+                {t('login.link.sent')}
               </p>
             )}
-            <Button variant="primary" size="lg" type="submit" loading={busy} className="w-full">
-              Sign in
-            </Button>
-            <div className="border-t border-line pt-4">
-              <p className="text-base text-ink-2">Prefer not to type a password?</p>
-              <Button className="mt-2 w-full" onClick={sendLink} disabled={busy}>
-                Email me a sign-in link
-              </Button>
-              {linkSent && (
-                <p role="status" className="mt-2 text-base text-ink">
-                  If an account uses that address, a sign-in link is on its way. Open it on this device. It works once and expires after a short time.
-                </p>
-              )}
-            </div>
-            <div className="flex flex-wrap justify-between gap-2 text-base">
-              <Link href="/reset-password" className="text-accent hover:underline">
-                Forgot password?
-              </Link>
-              <Link href={`/signup?next=${encodeURIComponent(next)}`} className="text-accent hover:underline">
-                Create an account
-              </Link>
-            </div>
-          </form>
-        )}
-      </Card>
-      <p className="mt-4 text-sm text-ink-3">
-        Just evaluating?{' '}
-        <Link href="/demo" className="font-medium text-accent hover:underline">
-          Explore the interactive demo
-        </Link>{' '}
-        with fictional data; it never asks for personal information.
-      </p>
-    </div>
+          </div>
+        </form>
+      )}
+    </AuthShell>
   );
 }
