@@ -11,6 +11,7 @@ const ITEMS = [
   { href: '/account/saved', label: 'Saved listings' },
   { href: '/account/notifications', label: 'Notifications' },
   { href: '/account/settings', label: 'Profile & settings' },
+  { href: '/org/settings', label: 'Organization' },
 ];
 
 export function AccountNav() {

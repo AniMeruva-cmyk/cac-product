@@ -202,7 +202,7 @@ function Wizard({ sb }: { sb: SupabaseClient }) {
             <dt className="text-ink-2">Organization</dt><dd>{open.find((o) => o.id === d.org)?.name}</dd>
             <dt className="text-ink-2">Equipment</dt><dd>{d.types.join(', ')}</dd>
             <dt className="text-ink-2">Supports</dt><dd>{d.weight} lb</dd>
-            {seated && <><dt className="text-ink-2">Seat</dt><dd>{d.seatWidth}" wide{d.seatDepth ? `, ${d.seatDepth}" deep` : ''}</dd></>}
+            {seated && <><dt className="text-ink-2">Seat</dt><dd>{d.seatWidth} in wide{d.seatDepth ? `, ${d.seatDepth} in deep` : ''}</dd></>}
             <dt className="text-ink-2">Getting it</dt><dd>{d.delivery ? 'Needs delivery' : d.maxTravel ? `Can travel up to ${d.maxTravel} mi` : 'Can travel'} · {d.region}</dd>
             <dt className="text-ink-2">Shared as</dt><dd>{d.pseudonym}</dd>
           </dl>

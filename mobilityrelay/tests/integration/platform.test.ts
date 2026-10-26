@@ -16,7 +16,6 @@ const OTHER = uid(5); // unrelated user
 const COORD2 = uid(6); // coordinator of a different organization
 let t: Awaited<ReturnType<typeof createDb>>;
 let org: string;
-let org2: string;
 
 const donation = {
   type: 'Walker', description: 'Folding walker with front wheels', condition: 'Good', weightCapacity: 300, seatWidth: null,
@@ -36,7 +35,7 @@ describe('organizations', () => {
     org = (await t.as(COORD, () => t.rpc('mr_register_organization', [{ name: 'Test Reuse Closet', description: 'Lends equipment', publicAddress: '1 Main St, Charlotte', lat: 35.22, lng: -80.84, serviceRegions: ['Charlotte'] }]))) as string;
     const o = await t.as(COORD, () => t.rows<{ verification_status: string }>(`select verification_status from public.organizations where id = $1`, [org]));
     expect(o[0]!.verification_status).toBe('unverified');
-    org2 = (await t.as(COORD2, () => t.rpc('mr_register_organization', [{ name: 'Other Org' }]))) as string;
+    await (t.as(COORD2, () => t.rpc('mr_register_organization', [{ name: 'Other Org' }]))) as string;
   });
 
   it('anonymous users cannot register organizations', async () => {

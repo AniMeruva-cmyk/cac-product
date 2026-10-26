@@ -18,8 +18,18 @@ interface Draft {
   region: string;
   notes: string;
   verified: boolean;
+  doorway: string;
+  seatDepth: string;
+  handle: string;
+  foldable: boolean;
+  delivery: boolean;
+  maxTravel: string;
+  neededBy: string;
+  prefCondition: string;
 }
-const blank: Draft = { pseudonym: '', acceptedTypes: ['Manual wheelchair'], weightRequirement: '180', seatWidth: '18', urgency: 1, region: 'Charlotte', notes: '', verified: false };
+const blankNeeds = { doorway: '', seatDepth: '', handle: '', foldable: false, delivery: false, maxTravel: '', neededBy: '', prefCondition: '' };
+const blank: Draft = { pseudonym: '', acceptedTypes: ['Manual wheelchair'], weightRequirement: '180', seatWidth: '18', urgency: 1, region: 'Charlotte', notes: '', verified: false, ...blankNeeds };
+const num = (v: string) => (v.trim() === '' ? null : Number(v));
 
 export function RequestForm({ open, onOpenChange, editing, onSaved }: { open: boolean; onOpenChange: (v: boolean) => void; editing?: RecipientRequest | null; onSaved?: (id: string) => void }) {
   const { run } = useWorkspace();
@@ -40,6 +50,14 @@ export function RequestForm({ open, onOpenChange, editing, onSaved }: { open: bo
             region: editing.region,
             notes: editing.notes,
             verified: editing.verification === 'verified',
+            doorway: editing.needs?.maxOverallWidth != null ? String(editing.needs.maxOverallWidth) : '',
+            seatDepth: editing.needs?.seatDepth != null ? String(editing.needs.seatDepth) : '',
+            handle: editing.needs?.handleHeight != null ? String(editing.needs.handleHeight) : '',
+            foldable: !!editing.needs?.needsFoldable,
+            delivery: !!editing.needs?.needsDelivery,
+            maxTravel: editing.needs?.maxTravelMiles != null ? String(editing.needs.maxTravelMiles) : '',
+            neededBy: editing.needs?.neededBy ?? '',
+            prefCondition: editing.needs?.prefs?.minCondition ?? '',
           }
         : blank,
     );
@@ -58,6 +76,16 @@ export function RequestForm({ open, onOpenChange, editing, onSaved }: { open: bo
       region: d.region,
       notes: d.notes,
       verified: d.verified,
+      needs: {
+        maxOverallWidth: num(d.doorway),
+        seatDepth: seated ? num(d.seatDepth) : null,
+        handleHeight: num(d.handle),
+        needsFoldable: d.foldable || null,
+        needsDelivery: d.delivery || null,
+        maxTravelMiles: d.delivery ? null : num(d.maxTravel),
+        neededBy: d.neededBy || null,
+        prefs: d.prefCondition ? { minCondition: d.prefCondition as 'Like new' | 'Good' | 'Fair' } : null,
+      },
     };
     const parsed = requestInput.safeParse(input);
     if (!parsed.success) {
@@ -141,6 +169,20 @@ export function RequestForm({ open, onOpenChange, editing, onSaved }: { open: bo
         <Field label="Notes" htmlFor="rq-notes" optional error={err('notes')} className="sm:col-span-2" hint="Logistics only (pickup constraints, preferences). Do not enter diagnoses or medical history.">
           <Textarea id="rq-notes" value={d.notes} maxLength={300} onChange={(e) => set('notes', e.target.value)} aria-invalid={!!err('notes')} />
         </Field>
+        <details className="sm:col-span-2 rounded border border-line p-3" open={!!(d.doorway || d.seatDepth || d.handle || d.foldable || d.delivery || d.maxTravel || d.neededBy || d.prefCondition)}>
+          <summary className="cursor-pointer text-[13px] font-medium text-ink">More requirements (optional)</summary>
+          <p className="mt-2 text-xs text-ink-2">Filled-in requirements are mandatory: equipment that does not meet them, or whose measurement is unknown, is never proposed. Preferred condition is only a preference.</p>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            <Field label="Narrowest doorway (in)" htmlFor="rq-door" error={err('needs.maxOverallWidth')}><Input id="rq-door" type="number" inputMode="numeric" value={d.doorway} onChange={(e) => set('doorway', e.target.value)} /></Field>
+            {seated && <Field label="Seat depth (in, ±2)" htmlFor="rq-depth" error={err('needs.seatDepth')}><Input id="rq-depth" type="number" inputMode="numeric" value={d.seatDepth} onChange={(e) => set('seatDepth', e.target.value)} /></Field>}
+            <Field label="Handle height (in)" htmlFor="rq-handle" hint="Walkers and rollators." error={err('needs.handleHeight')}><Input id="rq-handle" type="number" inputMode="numeric" value={d.handle} onChange={(e) => set('handle', e.target.value)} /></Field>
+            <Field label="Needed by" htmlFor="rq-by" error={err('needs.neededBy')}><Input id="rq-by" type="date" value={d.neededBy} onChange={(e) => set('neededBy', e.target.value)} /></Field>
+            <Checkbox label="Must fold" checked={d.foldable} onChange={(v) => set('foldable', v)} />
+            <Checkbox label="Needs delivery (can’t travel)" checked={d.delivery} onChange={(v) => set('delivery', v)} />
+            {!d.delivery && <Field label="Max travel (miles)" htmlFor="rq-travel" error={err('needs.maxTravelMiles')}><Input id="rq-travel" type="number" inputMode="numeric" value={d.maxTravel} onChange={(e) => set('maxTravel', e.target.value)} /></Field>}
+            <Field label="Preferred condition" htmlFor="rq-pc"><Select id="rq-pc" value={d.prefCondition} onChange={(e) => set('prefCondition', e.target.value)}><option value="">No preference</option><option>Like new</option><option>Good</option><option>Fair</option></Select></Field>
+          </div>
+        </details>
       </form>
     </Dialog>
   );

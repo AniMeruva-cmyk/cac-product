@@ -23,6 +23,7 @@
     "@supabase/supabase-js": "2.118.0",
     "clsx": "2.1.1",
     "lucide-react": "0.577.0",
+    "maplibre-gl": "^4.7.1",
     "next": "15.5.28",
     "react": "19.1.10",
     "react-dom": "19.1.10",

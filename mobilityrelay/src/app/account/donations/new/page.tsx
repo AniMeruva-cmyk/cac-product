@@ -315,7 +315,7 @@ function DonationWizard({ sb, uid }: { sb: SupabaseClient; uid: string }) {
             <dt className="text-ink-2">Item</dt><dd>{d.type}{d.brand ? ` · ${d.brand}` : ''}{d.model ? ` ${d.model}` : ''} ({d.condition})</dd>
             <dt className="text-ink-2">Description</dt><dd>{d.description}</dd>
             <dt className="text-ink-2">Capacity</dt><dd>{d.weightCapacity} lb</dd>
-            {seated && (<><dt className="text-ink-2">Seat</dt><dd>{d.seatWidth}" wide{d.seatDepth ? `, ${d.seatDepth}" deep` : ''}</dd></>)}
+            {seated && (<><dt className="text-ink-2">Seat</dt><dd>{d.seatWidth} in wide{d.seatDepth ? `, ${d.seatDepth} in deep` : ''}</dd></>)}
             <dt className="text-ink-2">Area</dt><dd>{d.region} (approximate on public listings)</dd>
             <dt className="text-ink-2">Delivery</dt><dd>{d.canDeliver ? 'You can deliver' : 'Needs collection'}</dd>
             <dt className="text-ink-2">Photos</dt><dd>{files.length}</dd>

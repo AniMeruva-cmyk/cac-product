@@ -274,7 +274,7 @@ export function applyCommand(prev: Snapshot, cmd: Command, ctx: CommandContext):
       if (e.availability === 'withdrawn') throw new DomainError(`${e.id} was withdrawn and can no longer be edited.`);
       const v = parse(equipmentInput, cmd.input);
       const specChanged = v.type !== e.type || v.seatWidth !== e.seatWidth || v.weightCapacity !== e.weightCapacity || v.condition !== e.condition;
-      const specChanged2 = JSON.stringify(v.specs ?? {}) !== JSON.stringify(e.specs ?? {});
+      const specChanged2 = canonicalSpecs(v.specs) !== canonicalSpecs(e.specs);
       Object.assign(e, { type: v.type, description: v.description, condition: v.condition, weightCapacity: v.weightCapacity, seatWidth: v.seatWidth, region: v.region, location: v.location, notes: v.notes, updatedAt: at });
       if (v.specs) e.specs = v.specs;
       let extra = '';
@@ -502,4 +502,12 @@ export function applyCommand(prev: Snapshot, cmd: Command, ctx: CommandContext):
       return { snapshot: s, message: n ? `${n} reservation(s) expired and were released.` : 'No reservations were due to expire.' };
     }
   }
+}
+
+/** Stable comparison of optional specs: null, undefined and missing keys are equivalent. */
+function canonicalSpecs(o: object | undefined | null): string {
+  if (!o) return '{}';
+  const entries = Object.entries(o).filter(([, v]) => v !== null && v !== undefined && v !== '');
+  entries.sort(([a], [b]) => (a < b ? -1 : 1));
+  return JSON.stringify(entries);
 }
