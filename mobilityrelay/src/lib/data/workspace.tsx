@@ -1,0 +1,154 @@
+'use client';
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useToast } from '@/components/ui/toast';
+import { DomainError, type Command, type CommandResult } from '@/lib/domain/commands';
+import type { Snapshot } from '@/lib/domain/types';
+import { DemoStore } from './demo-store';
+import type { DataStore } from './store';
+import { getSupabaseConfig } from '@/lib/supabase/config';
+
+export interface WorkspaceUser {
+  email: string;
+  role: 'coordinator' | 'admin';
+}
+
+interface WorkspaceApi {
+  ready: boolean;
+  error: string | null;
+  snapshot: Snapshot | null;
+  mode: 'demo' | 'supabase';
+  user: WorkspaceUser | null;
+  /** Current time, refreshed every minute (waiting-day counts and expirations use it). */
+  now: Date;
+  /** Apply a command. Shows a success or error toast; returns null on failure. */
+  run: (cmd: Command, opts?: { undo?: Command; silent?: boolean }) => Promise<CommandResult | null>;
+  resetDemo: () => Promise<void>;
+  reload: () => Promise<void>;
+  signOut: () => Promise<void>;
+}
+
+const Ctx = createContext<WorkspaceApi | null>(null);
+
+export function WorkspaceProvider({ children }: { children: ReactNode }) {
+  const toast = useToast();
+  const storeRef = useRef<DataStore | null>(null);
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<'demo' | 'supabase'>('demo');
+  const [user, setUser] = useState<WorkspaceUser | null>(null);
+  const [now, setNow] = useState(() => new Date());
+  const signOutRef = useRef<() => Promise<void>>(async () => {});
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    let unsub: (() => void) | undefined;
+    (async () => {
+      try {
+        let store: DataStore | null = null;
+        const cfg = getSupabaseConfig();
+        if (cfg) {
+          // Only use the hosted workspace when a coordinator is signed in.
+          const { connectSupabaseStore } = await import('./supabase-store');
+          const conn = await connectSupabaseStore(cfg);
+          if (conn) {
+            store = conn.store;
+            if (!cancelled) {
+              setMode('supabase');
+              setUser(conn.user);
+            }
+            signOutRef.current = conn.signOut;
+          }
+        }
+        if (!store) store = new DemoStore(window.localStorage);
+        storeRef.current = store;
+        const s = await store.load();
+        if (!cancelled) setSnapshot(s);
+        unsub = store.subscribe?.(async () => {
+          const fresh = await store!.load();
+          setSnapshot(fresh);
+        });
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : 'Could not load data');
+      }
+    })();
+    return () => {
+      cancelled = true;
+      unsub?.();
+    };
+  }, []);
+
+  const run = useCallback<WorkspaceApi['run']>(
+    async (cmd, opts) => {
+      const store = storeRef.current;
+      if (!store) return null;
+      try {
+        const res = await store.dispatch(cmd);
+        setSnapshot(res.snapshot);
+        setNow(new Date());
+        if (!opts?.silent) {
+          const undo = opts?.undo;
+          toast.success(
+            res.message,
+            undo
+              ? {
+                  label: 'Undo',
+                  onClick: async () => {
+                    try {
+                      const u = await store.dispatch(undo);
+                      setSnapshot(u.snapshot);
+                      toast.success('Undone.');
+                    } catch (e) {
+                      toast.error(e instanceof Error ? e.message : 'Could not undo');
+                    }
+                  },
+                }
+              : undefined,
+          );
+        }
+        return res;
+      } catch (e) {
+        const msg = e instanceof DomainError || e instanceof Error ? e.message : 'Something went wrong';
+        toast.error(msg);
+        // Re-sync in case another tab or coordinator changed the data.
+        try {
+          setSnapshot(await store.load());
+        } catch {
+          /* ignore */
+        }
+        return null;
+      }
+    },
+    [toast],
+  );
+
+  const resetDemo = useCallback(async () => {
+    const store = storeRef.current;
+    if (!store?.reset) return;
+    const s = await store.reset();
+    setSnapshot(s);
+    toast.success('Demo data reset to the original synthetic dataset.');
+  }, [toast]);
+
+  const reload = useCallback(async () => {
+    const store = storeRef.current;
+    if (store) setSnapshot(await store.load());
+  }, []);
+
+  const api = useMemo<WorkspaceApi>(
+    () => ({ ready: !!snapshot, error, snapshot, mode, user, now, run, resetDemo, reload, signOut: () => signOutRef.current() }),
+    [snapshot, error, mode, user, now, run, resetDemo, reload],
+  );
+  return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
+}
+
+export function useWorkspace(): WorkspaceApi {
+  const c = useContext(Ctx);
+  if (!c) throw new Error('useWorkspace outside WorkspaceProvider');
+  return c;
+}

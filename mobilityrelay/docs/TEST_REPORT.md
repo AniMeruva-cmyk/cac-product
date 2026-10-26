@@ -1,0 +1,122 @@
+# Test Report
+
+Executed on 25 October 2026 (America/New_York) in the build environment: Linux, Node 22.23, Intel Xeon 2.8 GHz with 2 vCPU, Chromium from Playwright 1.63. Every result below comes from an actual run. Re-run them with the commands shown.
+
+## Summary
+
+| Check | Command | Result |
+| --- | --- | --- |
+| TypeScript (strict) | `npm run typecheck` | **Pass**, 0 errors |
+| ESLint (next/core-web-vitals + typescript) | `npm run lint` | **Pass**, 0 errors, 0 warnings |
+| Unit + integration + security (Vitest) | `npm test` | **94 / 94 passed** (6 files) |
+| Original prototype tests (unchanged checks, Node runner) | `npm run test:legacy` | **10 / 10 passed** |
+| Production build | `npm run build` | **Pass**: 13 routes, all static except `/api/health` |
+| End-to-end + accessibility (Playwright, desktop + mobile) | `npm run test:e2e` | **22 / 22 passed** |
+| README experiment reproduction | `npm run experiment` | **Exact match** (see below) |
+
+## Unit tests (`tests/unit`)
+
+**`hungarian.test.ts` (7):** empty and 1×1 input; a known 3×3 optimum; output is always a permutation (50 random sizes up to 9); **matches brute force on 500 random integer matrices up to 7×7**; matches brute force on 200 matrices shaped like MobilityRelay costs (large negatives plus zero padding); rejects non-square and non-finite input.
+
+**`legacy-parity.test.ts` (7):**
+
+- The generator reproduces the prototype draw for draw (300 seeds, with pending items).
+- The PRNG matches over 1,000 draws.
+- Solver output is identical on 300 random matrices.
+- Compatibility equals `feasible()` on 14,400 pairs.
+- `optimize()` and FCFS produce **exactly the same matches and miles** as the prototype on **400 seeds**.
+- The README experiment is reproduced exactly: legacy mode reproduces it, and v2 gives the same headline numbers.
+
+**`engine.test.ts` (37):**
+
+- Compatibility boundaries: weight at the limit, seat ±1 inch allowed, ±2 inches rejected, missing seat widths, non-seated types, vetoes, and naming every failing check.
+- The cost formula.
+- Edge cases: empty, imbalanced, no compatible pairs, ineligible items and closed requests excluded.
+- The "only fit" case where FCFS loses a match.
+- **Lexicographic optimality vs. exhaustive search on 400 random problems.**
+- The v2 adaptive fill reward keeps fills maximal when weights would break legacy (and legacy demonstrably fails there).
+- Determinism, and input-order independence (shuffled input).
+- Compliance and uniqueness on 1,000 scenarios × 2 methods; never fewer fills than FCFS on 500 scenarios; vetoes; coordinate distance; unknown region throws; 150×200 performance.
+- Explanations, unmatched reasons, and the Impact Explorer: it detects that a manual override takes the *only* compatible item from an urgent request, refuses invalid overrides, and shows a neutral override as no change.
+- Experiment reproducibility and options.
+
+## Integration tests (`tests/integration`)
+
+**`workflow.test.ts` (27), against the real demo store with in-memory storage:**
+
+- Seed requirements: 48 items, 50 requests, 6 types, pending items, completed handoffs, 3 urgency levels.
+- The seed is deterministic, contains a case where the optimizer beats FCFS, and has requests nothing can fill.
+- New equipment is pending and never matched; approval and rejection (rejection needs a reason); spec edits force re-inspection; validation; withdrawn equipment is never matched or edited.
+- Privacy validation rejects full names, emails and medical terms. Unverified requests are not matched until verified. Cancel and reopen work.
+- The full **approve → reserve → hand off → complete** workflow, with history, inventory and request updates, and the audit trail.
+- Held items are excluded from new runs; **skipped transitions are rejected**; **double booking is prevented**.
+- Stale proposals and proposals from older runs are refused. Rejection becomes a veto, and undo works.
+- Cancel releases holds; **reservations expire** and release; a completed handoff can't be cancelled; an override breaking a hard rule is refused.
+- **Persistence across a simulated refresh.** A second tab cannot double-book. Reset restores the seed. Corrupted storage recovers.
+- Dashboard metrics are computed from data; the outdated-run flag works.
+
+**`database.test.ts` (12), against the real Supabase migrations running in embedded PostgreSQL (PGlite) with a stand-in `auth` schema:**
+
+- Anonymous users can read nothing.
+- **Members cannot INSERT or UPDATE tables directly**; payloads cannot self-approve equipment.
+- **Tenant isolation**: user B sees none of org A's data, cannot call commands on org A, and the reverse.
+- Clients cannot call the bootstrap function; coordinators cannot add members and admins can.
+- CHECK constraints and validation for ranges, the seat rule, regions, full names, medical notes and phone numbers.
+- Full workflow in SQL, including history and audit; a forged run cannot double-book; skipped states are rejected.
+- **The server re-validates compatibility for forged proposals.**
+- The partial unique index blocks two active handoffs for one item even with direct inserts.
+- Expiry releases the item and closes the reservation.
+- Vetoes block approval.
+
+## Security tests (`tests/security/secrets.test.ts`, 4)
+
+- Application code reads only `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+- There are no JWT, Stripe, GitHub or private-key-looking strings in `src/`, `supabase/`, `docs/` or `.env.example`.
+- Real `.env` files are git-ignored.
+- **The built client bundle (`.next/static`) contains no `service_role` key, JWTs or private keys.**
+
+## End-to-end tests (`tests/e2e`, Playwright)
+
+Desktop, 1440×1000:
+
+1. The landing page loads; the live preview toggles 4 of 6 → 5 of 6; the README experiment computes in the browser (21.05); the CTA opens the demo.
+2. The demo opens with the fictional organization; the dashboard shows 26 of 40 vs. 29 of 40.
+3. Equipment added through the form starts pending, is approved from the detail dialog, and **persists after a page reload**.
+4. Form validation rejects a full name and an out-of-range weight; a valid request is created.
+5. **Matching runs** (29 proposals for 40 requests; FCFS 26). A proposal's hard requirements, rationale and Impact Explorer are shown. **Approve → Reserve → Hand off → Complete** is driven through the Handoffs UI, and the audit trail shows each step.
+6. The Impact Explorer compares a manual override with the optimized plan.
+7. Compare page: identical input for both methods, on current data (26 / 29) and the six-person example (4 / 5).
+8. Evidence lab: **Reproduce** shows 4/4 matches with the published numbers; a 200-scenario run completes; CSV download works.
+9. **Reset demo** removes added data.
+10. The guided demo ticks steps only when the real actions happen.
+11–21. **axe-core WCAG 2.0/2.1/2.2 A and AA scan: zero serious or critical violations** on `/`, `/dashboard`, `/inventory`, `/requests`, `/matching`, `/compare`, `/evidence`, `/handoffs`, `/audit`, `/methodology` and `/login`.
+
+Mobile (Pixel 7 emulation):
+
+22. The navigation drawer works, and **there is no horizontal overflow** on 8 main pages.
+
+## README experiment (published vs. reproduced)
+
+| Average per scenario | Published FCFS | Published MR | Reproduced FCFS | Reproduced MR |
+| --- | --- | --- | --- | --- |
+| Requests filled (of 32) | 20.60 | 21.05 | 20.60 | 21.05 |
+| Urgent requests filled | 64.8% | 91.8% | 64.8% | 91.8% |
+| Miles per match | 13.5 | 12.2 | 13.5 | 12.2 |
+| More / tied / fewer | — | 77 / 123 / 0 | — | 77 / 123 / 0 |
+
+Identical in legacy and v2 mode. The per-scenario difference has a mean of 0.45, a median of 0, an SD of 0.63 and a range of 0 to 3.
+
+## Measured solver performance (Node 22, median of 5)
+
+10×15: 0.16 ms · 25×35: 1.0 ms · 50×70: 4.0 ms · 100×140: 11.8 ms · 200×280: 54.8 ms · 300×400: 145 ms.
+
+## Not tested / known gaps
+
+- The Supabase store (`src/lib/data/supabase-store.ts`) has not been exercised against a live Supabase project in automated tests. The SQL it calls is tested in PGlite, and the TypeScript compiles. **Verify it manually after configuring Supabase** (DEPLOYMENT.md §3).
+- No cross-browser runs beyond Chromium.
+- Accessibility was verified by automated axe scans and keyboard-navigable components. No manual screen-reader session was performed.
+- Google Fonts was blocked in the test environment, so screenshots and tests used fallback fonts.
+
+## Deployment status
+
+_Update this section after deploying._ At the time of writing, **no live deployment has been verified**.

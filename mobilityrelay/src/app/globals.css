@@ -1,0 +1,117 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Design tokens. One signature accent (deep teal, carried over from the
+ * original prototype), neutral surfaces, and semantic status colors.
+ * All text/background pairs below meet WCAG AA contrast (4.5:1 for body text).
+ */
+:root {
+  --bg: 245 247 246;
+  --surface: 255 255 255;
+  --sunken: 237 241 240;
+  --ink: 19 42 53;
+  --ink-2: 71 92 101;
+  --ink-3: 88 106 113;
+  --line: 214 222 221;
+  --accent: 24 106 87;
+  --accent-ink: 255 255 255;
+  --accent-soft: 221 239 233;
+  --warn: 125 82 0;
+  --warn-soft: 250 239 204;
+  --danger: 166 52 33;
+  --danger-soft: 248 228 222;
+  --info: 31 84 156;
+  --info-soft: 224 234 248;
+  --focus: 31 90 166;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: 13 24 29;
+    --surface: 21 35 42;
+    --sunken: 17 29 35;
+    --ink: 228 236 238;
+    --ink-2: 168 184 190;
+    --ink-3: 136 154 161;
+    --line: 45 63 71;
+    --accent: 84 196 163;
+    --accent-ink: 7 30 24;
+    --accent-soft: 22 58 50;
+    --warn: 233 199 104;
+    --warn-soft: 55 47 25;
+    --danger: 240 146 120;
+    --danger-soft: 60 36 31;
+    --info: 135 178 240;
+    --info-soft: 26 40 62;
+    --focus: 127 176 240;
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --bg: 13 24 29;
+  --surface: 21 35 42;
+  --sunken: 17 29 35;
+  --ink: 228 236 238;
+  --ink-2: 168 184 190;
+  --ink-3: 136 154 161;
+  --line: 45 63 71;
+  --accent: 84 196 163;
+  --accent-ink: 7 30 24;
+  --accent-soft: 22 58 50;
+  --warn: 233 199 104;
+  --warn-soft: 55 47 25;
+  --danger: 240 146 120;
+  --danger-soft: 60 36 31;
+  --info: 135 178 240;
+  --info-soft: 26 40 62;
+  --focus: 127 176 240;
+  color-scheme: dark;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  @apply bg-bg text-ink font-sans antialiased;
+  font-size: 15px;
+  line-height: 1.5;
+}
+:focus-visible {
+  outline: 3px solid rgb(var(--focus));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+.sr-only-focusable:not(:focus) {
+  @apply sr-only;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@keyframes mr-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+.skeleton {
+  @apply rounded bg-sunken;
+  animation: mr-pulse 1.4s ease-in-out infinite;
+}
+.prose-mr p { @apply my-3 text-ink-2 leading-relaxed; }
+.prose-mr h2 { @apply mt-10 mb-3 text-xl font-bold text-ink; }
+.prose-mr h3 { @apply mt-6 mb-2 text-base font-bold text-ink; }
+.prose-mr ul { @apply my-3 list-disc pl-5 text-ink-2 space-y-1; }
+.prose-mr ol { @apply my-3 list-decimal pl-5 text-ink-2 space-y-1; }
+.prose-mr code { @apply rounded bg-sunken px-1 py-0.5 font-mono text-[13px] text-ink; }
+.prose-mr strong { @apply text-ink; }
