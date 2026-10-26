@@ -46,7 +46,16 @@ Claude is optional and advisory. It fills **draft** form fields from the donor's
 
 ## Known gaps
 
-- Server-side approval re-checks the core rules (inspection, availability, type, capacity, seat width). The extended requirements (doorway width, folding, handle height, brakes, travel limit, delivery) are enforced by the optimizer and shown in each explanation, but are not yet re-checked by the database at approval time.
 - No external penetration test or accessibility audit.
 - Rate limits for AI routes are per instance, not global.
 - Live-database behavior is verified with an embedded PostgreSQL (PGlite) plus an auth stub; it has not yet been exercised end-to-end on the hosted project at the time of writing (see `TEST_REPORT.md`).
+
+## Added 26 Oct 2026 (migration 0004)
+
+- `_mr_incompatibility` now enforces every hard rule the engine enforces, for optimizer approvals and manual overrides alike; `tests/integration/safety.test.ts` calls the RPCs directly to try to approve unsafe pairs (too wide, unknown width, seat depth, folding, handle height, delivery, travel distance, rollator brakes not recorded, client-crafted proposals, stale proposals) and confirms each is refused.
+- Inspections go through `mr_record_inspection` with a type-specific checklist; approval is refused unless every check is answered and passes; rollators require a passing brake check; "needs more information" keeps the item out of matching and notifies the donor.
+- Coordinators are notified when proposals go stale.
+- Photos are re-encoded in the browser before upload, removing EXIF/GPS metadata.
+- Assisted requests record staff confirmation of the person's consent; no one gains access to another person's account.
+
+The earlier "Known gaps" item about extended requirements not being re-checked by the database is resolved. Remaining gaps: per-instance AI rate limiting; public photo bucket (random URLs, listed only for approved items; private bucket + signed URLs recommended before a pilot); no external security review.
