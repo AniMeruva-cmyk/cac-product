@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { aiConfigured, claudeTool } from '@/lib/ai/claude';
 import { parseListingText } from '@/lib/ai/parse';
 import { clientKey, rateLimit, withinAiBudget } from '@/lib/rate-limit';

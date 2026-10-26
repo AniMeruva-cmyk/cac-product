@@ -24,6 +24,7 @@ import {
   Map as MapIcon,
   Settings,
   Scale,
+  BarChart3,
 } from 'lucide-react';
 import { Brand, ThemeToggle } from '@/components/brand';
 import { Badge, Button, cn, Skeleton } from '@/components/ui/primitives';
@@ -48,7 +49,7 @@ function useNav(): NavGroup[] {
       ],
     });
   groups.push(
-    { title: 'Overview', items: [{ href: base + '/dashboard', label: 'Coordinator dashboard', icon: LayoutDashboard }] },
+    { title: 'Overview', items: [{ href: base + '/dashboard', label: 'Coordinator dashboard', icon: LayoutDashboard }, { href: base + '/pilot', label: 'Pilot results (real)', icon: BarChart3 }] },
     {
       title: 'Equipment and requests',
       items: [

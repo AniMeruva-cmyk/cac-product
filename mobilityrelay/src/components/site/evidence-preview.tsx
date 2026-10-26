@@ -1,18 +1,41 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { README_EXPERIMENT, runExperimentAsync, type ExperimentSummary } from '@/lib/engine/experiment';
 import { compareMethods } from '@/lib/engine';
 import { EXAMPLE_ITEMS, EXAMPLE_REQUESTS } from '@/lib/domain/example';
 
-/** Runs the published 200-scenario experiment in the visitor's browser on page load. */
+/**
+ * Runs the published 200-scenario experiment in the visitor's browser, but only
+ * when this section is about to scroll into view (and the browser is idle), so
+ * it never competes with the first screen on slower phones.
+ */
 export function EvidencePreview() {
   const [x, setX] = useState<ExperimentSummary | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let live = true;
-    runExperimentAsync({ ...README_EXPERIMENT }).then((r) => live && setX(r));
+    const start = () => {
+      const idle = (window as Window & { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 200));
+      idle(() => runExperimentAsync({ ...README_EXPERIMENT }).then((r) => live && setX(r)));
+    };
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      start();
+      return () => {
+        live = false;
+      };
+    }
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        io.disconnect();
+        start();
+      }
+    }, { rootMargin: '400px' });
+    io.observe(el);
     return () => {
       live = false;
+      io.disconnect();
     };
   }, []);
   const rows: [string, string, string][] = x
@@ -23,7 +46,7 @@ export function EvidencePreview() {
       ]
     : [];
   return (
-    <div className="overflow-x-auto rounded border border-line bg-surface" tabIndex={0} role="region" aria-label="Evidence summary">
+    <div ref={ref} className="overflow-x-auto rounded border border-line bg-surface" tabIndex={0} role="region" aria-label="Evidence summary">
       <table className="w-full text-sm tabular">
         <caption className="border-b border-line px-4 py-3 text-left text-sm text-ink-2">
           200 simulated scenarios, 24 items and 32 requests each, seeds 2026–2225. Computed in your browser just now{x ? '' : '…'}

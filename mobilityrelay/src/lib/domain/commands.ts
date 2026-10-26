@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { computeMetrics, firstComeFirstServed, optimize } from '@/lib/engine';
 import { checklistHasBrakes, evaluateChecklist } from './inspection';
 import { checkCompatibility } from '@/lib/engine/compatibility';

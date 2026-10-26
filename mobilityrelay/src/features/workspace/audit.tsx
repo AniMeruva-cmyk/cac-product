@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
-import { Card, EmptyState, Input, PageHeader, Select } from '@/components/ui/primitives';
+import { Button, Card, EmptyState, Input, PageHeader, Select } from '@/components/ui/primitives';
+import { downloadText, exportTables, toCsv } from '@/lib/export';
 import { fmtDateTime } from '@/components/status';
 import { Pager, usePage } from '@/components/pager';
 import { useWorkspace } from '@/lib/data/workspace';
@@ -31,7 +32,19 @@ export default function AuditPage() {
   const pg = usePage(rows, page, 25);
   return (
     <>
-      <PageHeader title="Audit trail" description="Every change is recorded with a timestamp and the person or process that made it. The trail is append-only; nothing here can be edited." />
+      <PageHeader
+        title="Audit trail"
+        description="Every change is recorded with a timestamp and the person or process that made it. The trail is append-only; nothing here can be edited."
+        actions={
+          <div className="flex flex-wrap gap-2">
+            {(['equipment', 'requests', 'handoffs', 'audit'] as const).map((k) => (
+              <Button key={k} onClick={() => downloadText(`mobilityrelay-${snapshot!.org.name.replace(/\W+/g, '-').toLowerCase()}-${k}-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(exportTables(snapshot!)[k]))}>
+                Export {k} (CSV)
+              </Button>
+            ))}
+          </div>
+        }
+      />
       <Card>
         <div className="flex flex-wrap items-end gap-3 border-b border-line p-4">
           <div className="relative min-w-[220px] flex-1">

@@ -1,5 +1,6 @@
 'use client';
 
+import { EQUIPMENT_TYPES } from '@/lib/engine/types';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -28,6 +29,7 @@ interface OrgRow {
   id: string; name: string; description: string; public_address: string; website: string; service_regions: string[];
   verification_status: string; accepts_donations: boolean; accepts_requests: boolean; reservation_days: number;
   weights: Record<string, number> | null;
+  accepted_equipment?: string[] | null;
 }
 
 function Settings({ sb }: { sb: SupabaseClient }) {
@@ -72,7 +74,7 @@ function Settings({ sb }: { sb: SupabaseClient }) {
 function OrgEditor({ sb, orgId }: { sb: SupabaseClient; orgId: string }) {
   const toast = useToast();
   const org = useAsync(async () => {
-    const { data, error } = await sb.from('organizations').select('id,name,description,public_address,website,service_regions,verification_status,accepts_donations,accepts_requests,reservation_days,weights').eq('id', orgId).single();
+    const { data, error } = await sb.from('organizations').select('*').eq('id', orgId).single();
     if (error) throw new Error(error.message);
     return data as OrgRow;
   }, [sb, orgId]);
@@ -91,6 +93,8 @@ function OrgEditor({ sb, orgId }: { sb: SupabaseClient; orgId: string }) {
         p_org: orgId,
         p: { description: f.description, publicAddress: f.public_address, website: f.website, acceptsDonations: f.accepts_donations, acceptsRequests: f.accepts_requests, reservationDays: f.reservation_days, ...(weights ? { weights } : {}) },
       });
+      // Older databases (before migration 0009) have no accepted_equipment column; skip silently there.
+      if (f.accepted_equipment) await rpc(sb, 'mr_set_accepted_equipment', { p_org: orgId, p_types: f.accepted_equipment });
       toast.success('Settings saved.');
       org.reload();
     } catch (e) {
@@ -142,6 +146,17 @@ function OrgEditor({ sb, orgId }: { sb: SupabaseClient; orgId: string }) {
           <Field label="Website" htmlFor="s-w"><Input id="s-w" type="url" value={f.website} onChange={(e) => setF({ ...f, website: e.target.value })} /></Field>
           <Checkbox label="Accepting donations" checked={f.accepts_donations} onChange={(v) => setF({ ...f, accepts_donations: v })} />
           <Checkbox label="Accepting requests" checked={f.accepts_requests} onChange={(v) => setF({ ...f, accepts_requests: v })} />
+          {f.accepted_equipment && (
+            <fieldset className="sm:col-span-2">
+              <legend className="text-base font-bold">Equipment you accept</legend>
+              <p className="mb-2 text-sm text-ink-2">The database refuses donations and requests for other types.</p>
+              <div className="grid gap-x-4 sm:grid-cols-2">
+                {EQUIPMENT_TYPES.map((t) => (
+                  <Checkbox key={t} label={t} checked={f.accepted_equipment!.includes(t)} onChange={(v) => setF({ ...f, accepted_equipment: v ? [...f.accepted_equipment!, t] : f.accepted_equipment!.filter((x) => x !== t) })} />
+                ))}
+              </div>
+            </fieldset>
+          )}
           <Field label="Hold reservations for (days)" htmlFor="s-r"><Input id="s-r" type="number" min={1} max={30} value={f.reservation_days} onChange={(e) => setF({ ...f, reservation_days: Number(e.target.value) })} /></Field>
         </div>
       </Card>

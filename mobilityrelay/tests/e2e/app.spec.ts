@@ -18,6 +18,7 @@ test('landing page loads and the live preview switches methods', async ({ page }
   await board.getByRole('radio', { name: 'MobilityRelay' }).click();
   await expect(page.getByText(/5 of 6/).first()).toBeVisible();
   // README experiment computed live in the browser
+  await page.getByRole('region', { name: 'Evidence summary' }).scrollIntoViewIfNeeded(); // computed lazily when visible
   await expect(page.getByText('21.05')).toBeVisible({ timeout: 15000 });
   await page.getByRole('link', { name: /Explore the interactive demo/ }).first().click();
   await expect(page).toHaveURL(/\/demo\/showcase$/);
@@ -169,7 +170,7 @@ test('guided demo tracks real actions', async ({ page }) => {
   await expect(page.getByText('2. Approve an eligible item (done)')).toBeAttached();
 });
 
-for (const path of ['/', '/help', '/demo/policy', '/demo', '/demo/showcase', '/demo/donor', '/demo/recipient', '/demo/map', '/demo/dashboard', '/demo/inventory', '/demo/requests', '/demo/matching', '/demo/compare', '/evidence', '/demo/handoffs', '/demo/audit', '/methodology', '/login', '/signup', '/find', '/organizations', '/donate', '/how-it-works', '/about', '/privacy', '/account', '/org/register']) {
+for (const path of ['/', '/help', '/demo/policy', '/demo', '/demo/showcase', '/demo/donor', '/demo/recipient', '/demo/map', '/demo/dashboard', '/demo/inventory', '/demo/requests', '/demo/matching', '/demo/compare', '/evidence', '/demo/handoffs', '/demo/audit', '/methodology', '/login', '/signup', '/find', '/organizations', '/donate', '/how-it-works', '/about', '/privacy', '/account', '/org/register', '/demo/pilot', '/reset-password', '/update-password', '/accessibility', '/contact', '/terms', '/map']) {
   test(`no serious accessibility violations on ${path}`, async ({ page }) => {
     await page.goto(path);
     await page.waitForLoadState('networkidle');

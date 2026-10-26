@@ -163,3 +163,14 @@ describe('0008 pilot metrics', () => {
     await expect(as(null, () => t.rpc('mr_pilot_metrics', [org, null]))).rejects.toThrow();
   });
 });
+
+describe('0009 accepted equipment', () => {
+  it('only admins set it; donations and requests outside it are refused by the database', async () => {
+    await expect(as(DONOR, () => t.rpc('mr_set_accepted_equipment', [org, ['Walker']]))).rejects.toThrow(/administrators/);
+    await as(COORD, () => t.rpc('mr_set_accepted_equipment', [org, ['Walker', 'Rollator']]));
+    await expect(as(COORD, () => t.rpc('mr_create_equipment', [org, { type: 'Shower chair', description: 'Shower chair', condition: 'Good', weightCapacity: 300, seatWidth: null, region: 'Charlotte', notes: '' }]))).rejects.toThrow(/does not accept Shower chair/);
+    expect(await walker()).toMatch(/^EQ-/);
+    await expect(as(COORD, () => t.rpc('mr_create_request', [org, { pseudonym: 'Z.Z.', acceptedTypes: ['Knee scooter'], weightRequirement: 180, seatWidth: null, urgency: 1, region: 'Charlotte', notes: '', verified: true }]))).rejects.toThrow(/does not provide/);
+    await as(COORD, () => t.rpc('mr_set_accepted_equipment', [org, ['Manual wheelchair', 'Transport chair', 'Rollator', 'Walker', 'Knee scooter', 'Shower chair']]));
+  });
+});

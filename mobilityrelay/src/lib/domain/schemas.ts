@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { REGIONS } from '@/lib/engine/geo';
 import { EQUIPMENT_TYPES, isSeated } from '@/lib/engine/types';
 import { CONDITIONS } from './types';

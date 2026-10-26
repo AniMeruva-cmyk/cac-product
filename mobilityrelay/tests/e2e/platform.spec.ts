@@ -151,3 +151,29 @@ test('help page answers common questions and offers display settings', async ({ 
   await page.getByText('Is there a phone number?').click();
   await expect(page.getByText(/does not have a staffed phone line/)).toBeVisible();
 });
+
+test('Spanish carries through search, sign in and the donate page', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('mr-lang', 'es'));
+  for (const [path, text] of [['/find', 'Buscar equipo'], ['/login', 'Iniciar sesión'], ['/signup', 'Crear una cuenta'], ['/donate', 'Donar equipo de movilidad'], ['/help', 'Si necesita equipo']] as const) {
+    await page.goto(path);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+    await expect(page.getByText(text).first()).toBeVisible();
+  }
+  await page.evaluate(() => localStorage.clear());
+});
+
+test('pilot results are never shown with demo data', async ({ page }) => {
+  await page.goto('/demo/pilot');
+  await expect(page.getByText('Not available in the demo.')).toBeVisible();
+});
+
+test('reflow at 320 CSS pixels on customer pages', async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 320, height: 640 } });
+  for (const p of ['/', '/find', '/donate', '/help', '/login', '/signup', '/demo/showcase']) {
+    await page.goto(p);
+    await page.waitForLoadState('networkidle');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), p).toBeLessThanOrEqual(320);
+  }
+  await page.close();
+});

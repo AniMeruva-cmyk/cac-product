@@ -145,4 +145,56 @@ A stated requirement is checked only against a recorded measurement. If the item
 
 ## Distance
 
-Distances are straight-line (haversine) miles between pickup coordinates (or town centres) and the request's town. A routed-distance provider can be passed as `opts.distance`; explanations label which basis was used. The recipient travel limit is checked with the same straight-line basis on the client and in SQL; it is an estimate, not a guarantee of accessible transportation.
+- **Default.** Straight-line (haversine) miles between pickup coordinates (or town centres) and the request's town. Every explanation and run summary labels them "straight-line estimate".
+- **Road distances (optional, `src/lib/routing`).**
+  - Any OSRM-compatible routing server can be configured with `NEXT_PUBLIC_ROUTING_URL`.
+  - Before a hosted matching run, road distances for all eligible item × open request pairs are fetched in batches into a cache. The engine reads them through `opts.distance`, so the solver stays synchronous and deterministic for a given cache.
+  - Pairs the service could not route fall back to labelled estimates, and the run banner states the mix. Causes: an error, a timeout (8 s), or no route.
+  - A road distance shorter than the straight line (beyond 5% / 0.1 mi for snapping) is physically impossible. It is discarded as misleading.
+- **Licensing.**
+  - OSRM is BSD-2 licensed; road data © OpenStreetMap contributors (ODbL), and attribution must be shown.
+  - The OSRM project's public demo server is not for production use and has no availability guarantee, so it is never the default. Use a self-hosted server or a licensed provider with an OSRM-compatible Table API.
+- **Travel-limit policy.**
+  - With road distances, the client enforces the recipient's travel limit on the **road** distance, the stricter of the two, since road ≥ straight line (`tests/unit/routing.test.ts`).
+  - The database re-checks the limit at approval on the straight-line distance. That check is the lower bound, so it never accepts a pair the client would accept but reality wouldn't.
+  - Either way it is an estimate, not a guarantee of accessible transportation.
+
+## Explanations (what a coordinator sees for each proposal)
+
+1. **Hard requirements,** each pass or fail with its detail. They are re-checked against current data, and again by the database at approval.
+2. **Not checked:** requirements the request did not state, or measurements the item lacks (`uncheckedRequirements`). These are not failures, but open questions.
+3. **Why this pairing:** priority terms; other requests that could use this item and whether they were helped; other items that could serve this request.
+4. **Secondary preferences:** the cost breakdown, explicitly secondary to helping the most people.
+5. **What a person confirms before handoff:** fit with the person, unchecked points, brake test (rollators), weight-limit label, pickup or delivery. MobilityRelay does not assess medical suitability.
+
+## Independent verification (`tests/unit/engine-verification.test.ts`)
+
+- **Brute-force agreement.** A separately written brute-force optimizer (it enumerates every assignment) agrees with the solver on fills and secondary cost for 600 random problems. The problems use every v3 attribute, unknown measurements, travel limits and ineligible records.
+- **Policies.** The same agreement holds under 5 different policies on 250 problems. The number of people helped is identical across policies; only who is helped changes.
+- **Overrides.** The override plan equals the brute-force best plan that contains the forced pair (150 cases).
+- **Edge cases.**
+  - Ties are broken stably, independent of input order.
+  - Repeated runs give byte-identical output.
+  - With scarcity, one item goes to the highest-priority request.
+  - With no eligible items, nothing is matched and everything is reported.
+- **The reference has teeth.** It flags first-come as suboptimal on more than 20 of 300 problems.
+- **Double booking** is impossible in the database (`hardening.test.ts`).
+
+## Scaling (`npx tsx scripts/benchmark-scaling.ts`, synthetic data, cloud build machine, median of 3)
+
+| Items × requests | Median |
+|---|---|
+| 50 × 70 | 7 ms |
+| 100 × 140 | 8 ms |
+| 200 × 280 | 43 ms |
+| 300 × 400 | 113 ms |
+| 500 × 700 | 418 ms |
+| 800 × 1000 | 994 ms |
+| 1000 × 1400 | 3,133 ms |
+
+**Practical limit:**
+
+- Up to about 800 × 1000 runs in about a second in the browser, which covers a single organization's queue.
+- Above about 1,000 open requests, run matching per region or move the solve to a server worker. The cost is O(n³) in the larger pool.
+
+The historical README benchmark (section 4) is unchanged and still reproduces.

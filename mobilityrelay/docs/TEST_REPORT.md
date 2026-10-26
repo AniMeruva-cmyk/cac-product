@@ -2,7 +2,37 @@
 
 Phase 1 executed on 25 October 2026; phase 2 (production platform) re-run on 26 October 2026, ~1:45 am (America/New_York), in the build environment: Linux, Node 22.23, Intel Xeon 2.8 GHz with 2 vCPU, Chromium from Playwright 1.63. Every result below comes from an actual run. Re-run them with the commands shown.
 
-## Summary
+## 26 Oct 2026, branch `pilot-readiness` (not deployed)
+
+Run in the build environment (Linux, Node 22.23, 2 vCPU, Playwright Chromium). Every number below comes from an actual run.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| TypeScript (strict) | `npm run typecheck` | **Pass**, 0 errors |
+| ESLint (Next 16 flat config) | `npm run lint` | **Pass**, 0 warnings |
+| Unit + integration + security (Vitest 5) | `npm test` | **189 / 189 passed** (17 files, migrations 0001–0009 on embedded PostgreSQL) |
+| Original prototype tests | `npm run test:legacy` | **10 / 10 passed** |
+| End-to-end + axe (Playwright, desktop + mobile Chromium) | `npm run test:e2e` | **64 / 64 passed** (34 pages scanned for WCAG 2.2 A/AA serious or critical issues: none) |
+| README experiment | `npm run experiment` | **Exact match** (20.60 / 21.05; 64.8% / 91.8%; 13.5 / 12.2 mi; 77 / 123 / 0) |
+| Dependency audit | `npm audit` | **0 findings** |
+
+Lighthouse 12 (mobile emulation, local production build, one run per page; scores vary by a few points between runs on this 2-vCPU machine):
+
+| Page | Performance | Accessibility | Best Practices |
+| --- | --- | --- | --- |
+| `/` | 93 | 100 | 100 |
+| `/find` | 93 | 100 | 100 |
+| `/donate` | 92 | 100 | 100 |
+| `/login` | 91 | 100 | 100 |
+| `/demo/showcase` | 76–84 | 100 | 100 |
+| `/demo/matching` | 78–83 | 100 | 100 |
+| `/demo/policy` | 72–81 | 100 | 100 |
+
+Changes that moved these numbers: fonts are self-hosted (no Google Fonts requests; CSP `style-src`/`font-src` are `'self'` only); Zod runs in jitless mode so it never probes `new Function()` against the CSP; a favicon was added; the homepage experiment is computed only when its section nears the viewport.
+
+**Not run on this branch:** Firefox and WebKit (the browser download failed in the build environment); manual screen-reader and keyboard testing (see `ACCESSIBILITY_TEST_PLAN.md`); hosted Supabase auth flows (signup, confirmation, reset, deletion); usability sessions with real people; an external security review. The demo pages' lower performance comes from computing the matching on the device; it is measured, not hidden.
+
+## Summary (release A, still the deployed version)
 
 | Check | Command | Result |
 | --- | --- | --- |

@@ -54,13 +54,24 @@ Without these steps the public pages and the `/demo` work, and every live featur
    2. `supabase/migrations/0002_functions.sql`
    3. `supabase/migrations/0003_platform.sql` (accounts, verification, donations, requests, messages, notifications, public search, photo storage)
    4. `supabase/migrations/0004_safety.sql` (server-side enforcement of every hard rule, inspection checklist, stale-proposal notifications)
-   All four are additive: none drops or rewrites existing data. Run each once.
+   5. `supabase/migrations/0005_private_photos.sql` (private photo bucket; signed URLs)
+   6. `supabase/migrations/0006_rate_limits.sql` (shared rate limiter; then set the secret, see step 5)
+   7. `supabase/migrations/0007_safety_hardening.sql` (checklist bypass closed, trigger-based stale proposals, reviewer id)
+   8. `supabase/migrations/0008_pilot_metrics.sql` (real pilot metrics)
+   9. `supabase/migrations/0009_org_accepted_equipment.sql` (equipment types each organization accepts)
+   None of them drops or rewrites existing data, and each file starts with a rollback note. Run each once, in order.
+
+   Applied to the live project so far: 0001–0004. **0005–0009 are on the `pilot-readiness` branch.** Apply them with the matching code deploy: the 0005 private bucket needs the new signed-URL code, or photos stop showing.
 3. **Authentication → URL Configuration**: set *Site URL* to `https://<your-app>.vercel.app` and add `https://<your-app>.vercel.app/auth/callback` to *Redirect URLs* (email confirmation and password reset return there).
 4. **Authentication → Providers → Email**: keep *Confirm email* on. Optionally lower the password minimum; the app enforces 10 characters with a number.
 5. **Vercel → Project → Settings → Environment Variables** (Production), then **redeploy**:
    - `NEXT_PUBLIC_SUPABASE_URL` = Project URL
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = anon public key
-   - optional `ANTHROPIC_API_KEY` (server-side; enables Claude in the listing assistant and search)
+   - optional `ANTHROPIC_API_KEY` (server-side; enables Claude in the listing assistant and search) and `AI_DAILY_BUDGET`
+   - `RATE_LIMIT_SECRET`: a long random value (for example `openssl rand -hex 32`). Store the same value in Supabase with
+     `insert into public.rate_limit_config (id, secret) values (1, '<value>') on conflict (id) do update set secret = excluded.secret;`
+     Then `/api/health` reports `"rateLimit":"shared"`.
+   - optional `NEXT_PUBLIC_ROUTING_URL`: an OSRM-compatible server for road distances. The public OSRM demo server is **not** for production. Leave it unset to use labelled straight-line estimates.
 6. Sign up at `/signup`, confirm the email, then run `supabase/bootstrap.sql` (edited with your email) to make yourself a **platform administrator**.
 7. Register the organization at `/org/register`, apply at `/org/settings`, approve it at `/admin`. It now appears on `/organizations`, accepts donations and requests, and its approved equipment appears in `/find` and `/map` with approximate locations.
 
@@ -83,6 +94,9 @@ See `.env.example`.
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes (public by design, RLS-protected) | For the live platform | Supabase anon key |
 | `ANTHROPIC_API_KEY` | **No** (read only in a `server-only` module) | No | Claude for the listing assistant and NL search |
 | `ANTHROPIC_MODEL` | No | No | Model override (default `claude-haiku-4-5`) |
+| `AI_DAILY_BUDGET` | No | No | Paid AI calls per UTC day across all visitors (default 500) |
+| `RATE_LIMIT_SECRET` | **No** | Recommended | Shared rate limiting across serverless instances (migration 0006) |
+| `NEXT_PUBLIC_ROUTING_URL` | Yes (a URL, not a secret) | No | OSRM-compatible routing server for road distances; also added to the CSP |
 
 A security test fails the build's test step if any non-public variable is read outside a `server-only` module. Never commit `.env.local`; it is git-ignored.
 
@@ -103,6 +117,20 @@ A security test fails the build's test step if any non-public variable is read o
 | `permission denied` errors in the hosted workspace | Expected for direct table writes. Writes go through `mr_*` functions; make sure migration 0002 ran completely. |
 | Playwright can't find a browser | Run `npx playwright install chromium`. |
 
-## 6. Deployment status
+## 6. Staging before production (branch `pilot-readiness`)
+
+The branch upgrades Next 15 → 16, Zod 3 → 4, MapLibre 4 → 6 and Vitest 3 → 5, and adds migrations 0005–0009. Do not deploy it straight to production:
+
+1. Create a **separate Supabase project** for staging and apply 0001–0009 to it.
+2. Deploy a **preview** (not `--prod`) with the staging environment variables: `npx vercel` (without `--prod`) from a clean copy of the branch.
+3. On the preview, check:
+   - map tiles and attribution on `/map` and `/demo/map`
+   - photo upload, and that an anonymous request for a pending photo is refused
+   - `/api/health` shows `shared`
+   - one full donation → inspection → request → matching → handoff flow
+   - the Spanish forms
+4. Only then apply 0005–0009 to production and deploy with `--prod`. Rollback: promote the previous deployment in Vercel, then apply the rollback notes in reverse order (0009 → 0005).
+
+## 7. Deployment status
 
 See the **Deployment status** section of `TEST_REPORT.md` for which steps have actually been verified on a live URL.

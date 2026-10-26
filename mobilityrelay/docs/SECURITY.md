@@ -92,3 +92,10 @@ All offered fixes are major-version upgrades; none were applied for the competit
 | zod | 3.25.76 → 4.6.7 | `invalid_type_error` replaced by `error` | Unit and integration tests, form validation tests |
 | maplibre-gl | 4.7.1 → 6.16.0 | ESM named imports. The worker file is served from `/public/vendor` because the bundler doesn't emit it (`scripts/copy-maplibre-worker.mjs`). The built-in attribution control is restored, now sanitized in 6.x, so the OpenStreetMap/OpenMapTiles credit stays. | Map pages load with no worker errors; tile rendering still needs a check on a preview deployment |
 | vitest | 3.2.7 → 5.0.5 | none | All suites |
+
+### Browser hardening on `pilot-readiness`
+
+- Fonts are self-hosted (`@fontsource`), so the CSP's `style-src` and `font-src` are `'self'` only and no visitor IP reaches Google Fonts.
+- Zod is configured `jitless` (`src/lib/zod.ts`); it no longer attempts `new Function()`, which the CSP refused and Lighthouse reported.
+- An optional routing service origin (`NEXT_PUBLIC_ROUTING_URL`) is added to `connect-src` only when set.
+- `script-src 'unsafe-inline'` remains (see `THREAT_MODEL.md`, known limitations).

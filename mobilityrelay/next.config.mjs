@@ -15,8 +15,8 @@ const routing = (() => {
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`,
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com data:",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data:",
   "img-src 'self' data: blob: https://*.supabase.co https://tiles.openfreemap.org",
   `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://tiles.openfreemap.org${routing}`,
   "worker-src 'self' blob:",
