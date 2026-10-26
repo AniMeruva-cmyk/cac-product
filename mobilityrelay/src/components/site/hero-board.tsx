@@ -49,8 +49,25 @@ export function HeroBoard() {
   const fcfsSet = new Set(res.fcfs.matches.map((x) => x.requestId));
   const newlyServed = EXAMPLE_REQUESTS.filter((r) => res.opt.matches.some((x) => x.requestId === r.id) && !fcfsSet.has(r.id));
   return (
-    <div className="rounded-lg border border-line bg-surface p-4 shadow-card sm:p-5" aria-labelledby="board-title">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div aria-labelledby="board-title">
+      <div className="mb-8 grid gap-px overflow-hidden rounded border border-line bg-line sm:grid-cols-2" aria-hidden>
+        {(
+          [
+            ['fcfs', 'First come, first served', computeMetrics(res.fcfs, EXAMPLE_ITEMS, EXAMPLE_REQUESTS)],
+            ['opt', 'MobilityRelay', computeMetrics(res.opt, EXAMPLE_ITEMS, EXAMPLE_REQUESTS)],
+          ] as const
+        ).map(([k, label, mm]) => (
+          <div key={k} className={cn('px-5 py-4 transition-colors', mode === k ? 'bg-surface' : 'bg-bg')}>
+            <p className={cn('text-base font-bold', k === 'opt' ? 'text-accent' : 'text-ink-2')}>{label}</p>
+            <p className="mt-1 text-ink">
+              <span className={cn('text-5xl font-extrabold tabular tracking-tight', k === 'opt' ? 'text-accent' : 'text-ink')}>{mm.filled}</span>
+              <span className="text-xl text-ink-2"> of {mm.open} people helped</span>
+            </p>
+            <p className="mt-1 text-base text-ink-2">{mm.urgentTotal ? `Urgent requests helped: ${mm.urgentFilled} of ${mm.urgentTotal}` : '\u00a0'}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <Segmented
           label="Allocation method"
           value={mode}
@@ -61,11 +78,10 @@ export function HeroBoard() {
           ]}
         />
         <p className="text-base text-ink-2" aria-live="polite">
-          <b className="text-2xl text-ink tabular">
+          Showing: <b className="text-ink tabular">
             {m.filled} of {m.open}
           </b>{' '}
           people get equipment
-          {m.urgentTotal ? ` · urgent: ${m.urgentFilled} of ${m.urgentTotal}` : ''}
         </p>
       </div>
       <h2 id="board-title" className="sr-only">
@@ -83,7 +99,7 @@ export function HeroBoard() {
           <h3 className="mb-2 text-base font-bold text-ink">Donated equipment</h3>
           <ul className="space-y-2">
             {EXAMPLE_ITEMS.map((it) => (
-              <li key={it.id} data-node={it.id} className={cn('rounded border-2 px-3 py-2 text-base', usedItems.has(it.id) ? 'border-line bg-bg' : 'border-dashed border-line bg-surface')}>
+              <li key={it.id} data-node={it.id} className={cn('rounded border px-3 py-2 text-base transition-colors', usedItems.has(it.id) ? 'border-line bg-surface' : 'border-dashed border-line bg-bg text-ink-2')}>
                 <span className="font-bold text-ink">{it.label}</span>
                 <span className="block text-sm text-ink-2">
                   Holds up to {it.weightLimit} lb · {it.region}
@@ -99,7 +115,7 @@ export function HeroBoard() {
             {EXAMPLE_REQUESTS.map((r) => {
               const got = byReq.get(r.id);
               return (
-                <li key={r.id} data-node={r.id} className={cn('rounded border-2 px-3 py-2 text-base', got ? 'border-accent/50 bg-accent-soft/50' : 'border-danger/50 bg-danger-soft/60')}>
+                <li key={r.id} data-node={r.id} className={cn('rounded border border-l-4 bg-surface px-3 py-2 text-base transition-colors', got ? 'border-line border-l-accent' : 'border-danger/40 border-l-danger bg-danger-soft/40')}>
                   <span className="font-bold text-ink">{r.who}</span> <span className="text-ink-2">{r.note.startsWith('needs') ? r.note : `needs ${r.note}`}</span>
                   {r.urgency === 3 && <span className="ml-1.5 rounded bg-danger-soft px-1.5 text-sm font-bold text-danger">Urgent</span>}
                   <span className="block text-sm text-ink-2">
@@ -111,7 +127,7 @@ export function HeroBoard() {
           </ul>
         </div>
       </div>
-      <p className="mt-4 rounded-md bg-sunken p-3 text-base text-ink" aria-live="polite">
+      <p className="mt-6 max-w-3xl border-l-4 border-accent pl-4 text-lg text-ink" aria-live="polite">
         {mode === 'fcfs'
           ? 'First come, first served gives each person the first item that fits, in line order. Early requests take items that were the only fit for someone later in line.'
           : `Looking at the whole waiting list at once, the same equipment reaches ${newlyServed.map((r) => r.who + (r.urgency === 3 ? ' (urgent)' : '')).join(' and ') || 'one more person'} too: the people at the front still get something that fits.`}
