@@ -1,4 +1,4 @@
-import { pairKey, type EngineItem, type EngineOptions, type EngineRequest } from '@/lib/engine/types';
+import { LEGACY_WEIGHTS, pairKey, type EngineItem, type EngineOptions, type EngineRequest } from '@/lib/engine/types';
 import type { Equipment, RecipientRequest, Snapshot } from './types';
 
 /**
@@ -32,6 +32,19 @@ export function toEngineItem(e: Equipment): EngineItem {
     region: e.region,
     location: e.location,
     eligible: isMatchableEquipment(e),
+    ...(e.specs
+      ? {
+          seatDepth: e.specs.seatDepth ?? null,
+          overallWidth: e.specs.overallWidth ?? null,
+          foldable: e.specs.foldable ?? null,
+          handleHeightMin: e.specs.handleHeightMin ?? null,
+          handleHeightMax: e.specs.handleHeightMax ?? null,
+          wheels: e.specs.wheels ?? null,
+          brakesChecked: e.specs.brakesChecked ?? null,
+          canDeliver: e.specs.canDeliver ?? null,
+        }
+      : {}),
+    condition: e.condition,
   };
 }
 
@@ -46,12 +59,28 @@ export function toEngineRequest(r: RecipientRequest, now: Date): EngineRequest {
     region: r.region,
     location: null,
     open: isMatchableRequest(r),
+    ...(r.needs
+      ? {
+          seatDepth: r.needs.seatDepth ?? null,
+          maxOverallWidth: r.needs.maxOverallWidth ?? null,
+          needsFoldable: r.needs.needsFoldable ?? null,
+          handleHeight: r.needs.handleHeight ?? null,
+          needsDelivery: r.needs.needsDelivery ?? null,
+          maxTravelMiles: r.needs.maxTravelMiles ?? null,
+          prefs: r.needs.prefs ?? null,
+          daysUntilNeeded: r.needs.neededBy ? Math.ceil((new Date(r.needs.neededBy).getTime() - now.getTime()) / DAY_MS) : null,
+        }
+      : {}),
   };
 }
 
-export function engineInput(s: Pick<Snapshot, 'equipment' | 'requests' | 'vetoes'>, now: Date) {
+export function engineInput(s: Pick<Snapshot, 'equipment' | 'requests' | 'vetoes'> & { org?: Snapshot['org'] }, now: Date) {
   const items = s.equipment.map(toEngineItem);
   const requests = s.requests.map((r) => toEngineRequest(r, now));
-  const opts: EngineOptions = { mode: 'v2', vetoedPairs: new Set(s.vetoes.map((v) => pairKey(v.equipmentId, v.requestId))) };
+  const opts: EngineOptions = {
+    mode: 'v2',
+    vetoedPairs: new Set(s.vetoes.map((v) => pairKey(v.equipmentId, v.requestId))),
+    ...(s.org?.weights ? { weights: { ...LEGACY_WEIGHTS, ...s.org.weights, match: LEGACY_WEIGHTS.match } } : {}),
+  };
   return { items, requests, opts };
 }

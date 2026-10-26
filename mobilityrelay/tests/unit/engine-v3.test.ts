@@ -108,7 +108,7 @@ describe('v3 preferences and deadlines', () => {
 
 describe('research baselines', () => {
   it('optimizer fills at least as many as nearest-compatible greedy and FCFS (500 scenarios)', () => {
-    let opt = 0, greedy = 0, fcfs = 0;
+    let opt = 0, greedy = 0;
     for (let s = 0; s < 500; s++) {
       const sc = generateScenario(30000 + s, { items: 18, requests: 25, pendingShare: 0.1 });
       const o = optimize(sc.items, sc.requests).matches.length;
@@ -116,7 +116,7 @@ describe('research baselines', () => {
       const f = firstComeFirstServed(sc.items, sc.requests).matches.length;
       expect(o).toBeGreaterThanOrEqual(g);
       expect(o).toBeGreaterThanOrEqual(f);
-      opt += o; greedy += g; fcfs += f;
+      opt += o; greedy += g;
     }
     expect(opt).toBeGreaterThan(greedy);
   });

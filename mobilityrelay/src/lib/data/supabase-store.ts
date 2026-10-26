@@ -28,6 +28,20 @@ const mapEquipment = (r: any): Equipment => ({
   notes: r.notes,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
+  donorLinked: !!r.donor_user_id,
+  specs: {
+    brand: r.brand ?? '',
+    model: r.model ?? '',
+    seatDepth: r.seat_depth,
+    overallWidth: r.overall_width,
+    foldable: r.foldable,
+    handleHeightMin: r.handle_height_min,
+    handleHeightMax: r.handle_height_max,
+    wheels: r.wheels,
+    brakesChecked: r.brakes_checked,
+    canDeliver: r.can_deliver,
+    availableFrom: r.available_from,
+  },
 });
 const mapRequest = (r: any): RecipientRequest => ({
   id: r.id,
@@ -43,6 +57,17 @@ const mapRequest = (r: any): RecipientRequest => ({
   notes: r.notes,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
+  recipientLinked: !!r.recipient_user_id,
+  needs: {
+    seatDepth: r.seat_depth,
+    maxOverallWidth: r.max_overall_width,
+    needsFoldable: r.needs_foldable,
+    handleHeight: r.handle_height,
+    needsDelivery: r.needs_delivery,
+    maxTravelMiles: r.max_travel_miles,
+    neededBy: r.needed_by,
+    prefs: r.prefs,
+  },
 });
 
 /**
@@ -61,6 +86,7 @@ export class SupabaseStore implements DataStore {
     private readonly sb: SupabaseClient,
     private readonly orgId: string,
     private readonly actor: string,
+    private readonly publicUrl: string = '',
   ) {}
 
   async load(): Promise<Snapshot> {
@@ -70,8 +96,9 @@ export class SupabaseStore implements DataStore {
       if (order) b = b.order(order, { ascending: asc });
       return b;
     };
-    const [o, eq, ins, rq, runs, props, vet, ho, au] = await Promise.all([
-      this.sb.from('organizations').select('id,name,is_demo').eq('id', org).single(),
+    const photosQ = this.sb.from('equipment_photos').select('equipment_id,path').eq('org_id', org);
+    const [o, eq, ins, rq, runs, props, vet, ho, au, ph] = await Promise.all([
+      this.sb.from('organizations').select('id,name,is_demo,weights,verification_status').eq('id', org).single(),
       q('equipment', 'id'),
       q('inspections', 'at'),
       q('requests', 'id'),
@@ -80,7 +107,11 @@ export class SupabaseStore implements DataStore {
       q('vetoes'),
       q('handoffs', 'id'),
       this.sb.from('audit_events').select('*').eq('org_id', org).order('id', { ascending: false }).limit(800),
+      photosQ,
     ]);
+    const photoBase = `${this.publicUrl}/storage/v1/object/public/equipment-photos/`;
+    const photos = new Map<string, string[]>();
+    for (const p of ph.data ?? []) photos.set(p.equipment_id, [...(photos.get(p.equipment_id) ?? []), photoBase + p.path]);
     for (const r of [o, eq, ins, rq, runs, props, vet, ho, au]) if (r.error) throw new DomainError(`Could not load data: ${r.error.message}`);
     const proposalsByRun = new Map<string, Proposal[]>();
     for (const p of props.data ?? []) {
@@ -104,8 +135,8 @@ export class SupabaseStore implements DataStore {
     }));
     const snapshot: Snapshot = {
       schemaVersion: 1,
-      org: { id: o.data!.id, name: o.data!.name, isDemo: o.data!.is_demo },
-      equipment: (eq.data ?? []).map(mapEquipment),
+      org: { id: o.data!.id, name: o.data!.name, isDemo: o.data!.is_demo, weights: o.data!.weights, verificationStatus: o.data!.verification_status },
+      equipment: (eq.data ?? []).map((r: any) => ({ ...mapEquipment(r), photos: photos.get(r.id) ?? [] })),
       inspections: (ins.data ?? []).map((i: any): Inspection => ({ id: i.id, equipmentId: i.equipment_id, at: i.at, actor: i.actor, outcome: i.outcome, notes: i.notes })),
       requests: (rq.data ?? []).map(mapRequest),
       matchRuns,
@@ -147,13 +178,25 @@ export class SupabaseStore implements DataStore {
     const o = this.orgId;
     let id: string | number | null = null;
     switch (cmd.type) {
-      case 'equipment.create': id = await this.rpc('mr_create_equipment', { p_org: o, p: cmd.input }); break;
-      case 'equipment.update': id = await this.rpc('mr_update_equipment', { p_org: o, p_id: cmd.id, p: cmd.input }); break;
+      case 'equipment.create':
+        id = await this.rpc('mr_create_equipment', { p_org: o, p: cmd.input });
+        if (cmd.input.specs && typeof id === 'string') await this.rpc('mr_set_equipment_specs', { p_org: o, p_id: id, p: cmd.input.specs });
+        break;
+      case 'equipment.update':
+        id = await this.rpc('mr_update_equipment', { p_org: o, p_id: cmd.id, p: cmd.input });
+        if (cmd.input.specs) await this.rpc('mr_set_equipment_specs', { p_org: o, p_id: cmd.id, p: cmd.input.specs });
+        break;
       case 'equipment.inspect': id = await this.rpc('mr_inspect_equipment', { p_org: o, p_id: cmd.id, p_outcome: cmd.outcome, p_notes: cmd.notes }); break;
       case 'equipment.reopenInspection': id = await this.rpc('mr_reopen_inspection', { p_org: o, p_id: cmd.id, p_notes: cmd.notes }); break;
       case 'equipment.setAvailability': id = await this.rpc('mr_set_availability', { p_org: o, p_id: cmd.id, p_to: cmd.availability, p_reason: cmd.reason }); break;
-      case 'request.create': id = await this.rpc('mr_create_request', { p_org: o, p: cmd.input }); break;
-      case 'request.update': id = await this.rpc('mr_update_request', { p_org: o, p_id: cmd.id, p: cmd.input }); break;
+      case 'request.create':
+        id = await this.rpc('mr_create_request', { p_org: o, p: cmd.input });
+        if (cmd.input.needs && typeof id === 'string') await this.rpc('mr_set_request_needs', { p_org: o, p_id: id, p: cmd.input.needs });
+        break;
+      case 'request.update':
+        id = await this.rpc('mr_update_request', { p_org: o, p_id: cmd.id, p: cmd.input });
+        if (cmd.input.needs) await this.rpc('mr_set_request_needs', { p_org: o, p_id: cmd.id, p: cmd.input.needs });
+        break;
       case 'request.verify': id = await this.rpc('mr_verify_request', { p_org: o, p_id: cmd.id }); break;
       case 'request.setUrgency': id = await this.rpc('mr_set_urgency', { p_org: o, p_id: cmd.id, p_urgency: cmd.urgency }); break;
       case 'request.cancel': id = await this.rpc('mr_set_request_status', { p_org: o, p_id: cmd.id, p_to: 'cancelled', p_reason: cmd.reason }); break;
@@ -206,17 +249,23 @@ export async function connectSupabaseStore(cfg: SupabaseConfig): Promise<{ store
   const { data } = await sb.auth.getSession();
   const session = data.session;
   if (!session) return null;
-  const { data: mem, error } = await sb.from('memberships').select('org_id, role').eq('user_id', session.user.id).limit(1);
+  const { data: mem, error } = await sb.from('memberships').select('org_id, role').eq('user_id', session.user.id);
   if (error) throw new Error(`Could not load your organization: ${error.message}`);
-  const m = mem?.[0];
-  if (!m) throw new Error('Your account is not a member of any organization yet. Ask an organization administrator to add you.');
+  let chosen: string | null = null;
+  try {
+    chosen = window.localStorage.getItem('mobilityrelay:active-org');
+  } catch {
+    /* ignore */
+  }
+  const m = mem?.find((x) => x.org_id === chosen) ?? mem?.[0];
+  if (!m) throw new Error('Your account is not a coordinator of any organization. Register an organization or ask its administrator to add you.');
   const email = session.user.email ?? 'Coordinator';
   return {
-    store: new SupabaseStore(sb, m.org_id, email),
+    store: new SupabaseStore(sb, m.org_id, email, cfg.url),
     user: { email, role: m.role },
     signOut: async () => {
       await sb.auth.signOut();
-      window.location.href = '/login';
+      window.location.href = '/';
     },
   };
 }
