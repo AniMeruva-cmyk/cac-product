@@ -81,7 +81,7 @@ test('matching runs, explains a proposal, and an approved assignment completes t
   const first = page.getByRole('list', { name: 'Proposals' }).getByRole('button').first();
   await first.click();
   await expect(page.getByRole('heading', { name: /Hard requirements/ })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Why this assignment' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Why this pairing/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Assignment Impact Explorer' })).toBeVisible();
   await page.getByRole('button', { name: 'Approve assignment' }).click();
   await expect(page.getByText(/HO-3006 created and the item is held/).first()).toBeVisible();

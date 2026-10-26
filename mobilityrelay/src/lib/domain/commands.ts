@@ -69,6 +69,8 @@ export type Command =
 export interface CommandContext {
   now: Date;
   actor: string;
+  /** Optional road-distance lookup (see src/lib/routing). Absent = straight-line estimates. */
+  distance?: import('@/lib/engine/types').EngineOptions['distance'];
 }
 
 export interface CommandResult {
@@ -202,7 +204,9 @@ function runMetrics(m: ReturnType<typeof computeMetrics>): RunMetrics {
 
 /** Run the optimizer (and the baseline, for comparison) on current data. Pure apart from timing. */
 export function buildMatchRun(s: Snapshot, ctx: CommandContext, id: string): MatchRun {
-  const { items, requests, opts } = engineInput(s, ctx.now);
+  const input = engineInput(s, ctx.now);
+  const { items, requests } = input;
+  const opts = ctx.distance ? { ...input.opts, distance: ctx.distance } : input.opts;
   const opt = optimize(items, requests, opts);
   const fcfs = firstComeFirstServed(items, requests, opts);
   return {

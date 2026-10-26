@@ -61,7 +61,7 @@ test('old workspace URLs redirect to the demo', async ({ page }) => {
 test('live features explain they are not configured instead of faking data', async ({ page }) => {
   for (const p of ['/find', '/organizations', '/account', '/account/donations/new', '/org/settings']) {
     await page.goto(p);
-    await expect(page.getByText(/not configured on this deployment/).first()).toBeVisible();
+    await expect(page.getByText(/not switched on for this website/).first()).toBeVisible();
   }
 });
 
@@ -142,7 +142,7 @@ test('policy dashboard compares priorities on the same data', async ({ page }) =
 test('find page asks three questions and keeps advanced filters collapsed', async ({ page }) => {
   await page.goto('/find');
   // Without Supabase the page explains it is not configured; the search UI itself is covered on the live site.
-  await expect(page.getByText(/not configured on this deployment/).first()).toBeVisible();
+  await expect(page.getByText(/not switched on for this website/).first()).toBeVisible();
 });
 
 test('help page answers common questions and offers display settings', async ({ page }) => {

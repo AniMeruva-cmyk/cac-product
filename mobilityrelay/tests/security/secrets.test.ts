@@ -40,7 +40,7 @@ describe('secrets', () => {
         }
       }
     }
-    expect([...used].sort()).toEqual(['AI_DAILY_BUDGET', 'ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', 'NEXT_PUBLIC_SUPABASE_URL', 'RATE_LIMIT_SECRET']);
+    expect([...used].sort()).toEqual(['AI_DAILY_BUDGET', 'ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL', 'NEXT_PUBLIC_ROUTING_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', 'NEXT_PUBLIC_SUPABASE_URL', 'RATE_LIMIT_SECRET']);
   });
 
   it('no secret-looking strings in source, migrations or docs', () => {

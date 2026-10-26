@@ -22,6 +22,30 @@ export interface MatchExplanation {
   /** Other eligible items that could have served this request. */
   alternativeItems: { itemId: string; outcome: 'used-elsewhere' | 'unused'; usedByRequestId?: string }[];
   rationale: string[];
+  /**
+   * Things the engine did NOT check for this pair, because the request did not
+   * state a requirement or the item's attribute is not recorded. These are not
+   * failures (the pair is still valid); they are open questions for a person.
+   */
+  notChecked: string[];
+  /** What a coordinator should confirm with the recipient before handoff. */
+  confirmBeforeHandoff: string[];
+}
+
+/** Requirements the engine could not evaluate for a valid pair (presentation only; never affects eligibility). */
+export function uncheckedRequirements(item: EngineItem, req: EngineRequest): string[] {
+  const out: string[] = [];
+  const seated = item.type === 'Manual wheelchair' || item.type === 'Transport chair';
+  const walking = item.type === 'Walker' || item.type === 'Rollator';
+  if (req.maxOverallWidth == null)
+    out.push(item.overallWidth == null ? 'Doorway fit: the request gives no doorway width and the item’s overall width is not recorded.' : `Doorway fit: the request gives no doorway width (the item is ${item.overallWidth}" wide).`);
+  if (seated && req.seatDepth == null)
+    out.push(item.seatDepth == null ? 'Seat depth: neither the need nor the item’s depth is recorded.' : `Seat depth: the request does not state a need (the item is ${item.seatDepth}" deep).`);
+  if (walking && req.handleHeight == null)
+    out.push(item.handleHeightMin == null || item.handleHeightMax == null ? 'Handle height: neither the need nor the item’s range is recorded.' : `Handle height: the request does not state a need (the item adjusts ${item.handleHeightMin}–${item.handleHeightMax}").`);
+  if (!req.needsFoldable && item.foldable == null) out.push('Folding: not required by the request; whether the item folds is not recorded.');
+  if (req.maxTravelMiles == null && !req.needsDelivery && !item.canDeliver) out.push('Travel: the request gives no travel limit, so distance was weighed as a preference only.');
+  return out;
 }
 
 export function explainMatch(
@@ -78,7 +102,15 @@ export function explainMatch(
     );
   }
   if (alternativeItems.length === 0) rationale.push('This was the only eligible item that fits this request.');
-  return { itemId: item.id, requestId: req.id, checks, cost: c, competingRequests, alternativeItems, rationale };
+  const notChecked = uncheckedRequirements(item, req);
+  const confirmBeforeHandoff = [
+    'Confirm the fit with the person (or their caregiver or clinician) before handoff. MobilityRelay checks recorded measurements only; it does not assess medical suitability.',
+    ...(notChecked.length ? ['Ask about the points the engine could not check (listed above).'] : []),
+    ...(item.type === 'Rollator' ? ['Test the brakes again at handoff.'] : []),
+    `Confirm the person’s weight is within the item’s limit (needs ${req.weight} lb; label recorded at inspection: ${item.weightLimit} lb).`,
+    req.needsDelivery || item.canDeliver ? 'Arrange delivery details.' : 'Agree a pickup time and place.',
+  ];
+  return { itemId: item.id, requestId: req.id, checks, cost: c, competingRequests, alternativeItems, rationale, notChecked, confirmBeforeHandoff };
 }
 
 export type UnmatchedReason =

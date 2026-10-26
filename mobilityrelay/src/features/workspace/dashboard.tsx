@@ -4,7 +4,7 @@ import { useBase } from '@/lib/data/base';
 import Link from 'next/link';
 import { useMemo } from 'react';
 import { ArrowRight, ClipboardCheck, PlayCircle, ShieldCheck, Timer, UserCheck } from 'lucide-react';
-import { Card, CardHeader, PageHeader, Stat, Button } from '@/components/ui/primitives';
+import { Card, CardHeader, PageHeader, Stat } from '@/components/ui/primitives';
 import { GroupedBars, SERIES } from '@/components/charts';
 import { fmtDateTime, fmtMiles, pct, UrgencyBadge } from '@/components/status';
 import { useWorkspace } from '@/lib/data/workspace';
@@ -14,7 +14,7 @@ import { compareMethods } from '@/lib/engine';
 
 export default function DashboardPage() {
   const base = useBase();
-  const { snapshot, now, run } = useWorkspace();
+  const { snapshot, now } = useWorkspace();
   const s = snapshot!;
   const m = useMemo(() => dashboardMetrics(s, now), [s, now]);
   const live = useMemo(() => {
@@ -44,26 +44,42 @@ export default function DashboardPage() {
   return (
     <>
       <PageHeader
-        title="Dashboard"
-        description={`${s.org.name}. Every figure on this page is computed from the current records.`}
-        actions={
-          <Button variant="primary" icon={<PlayCircle className="h-4 w-4" aria-hidden />} onClick={() => run({ type: 'match.run' })}>
-            Run matching
-          </Button>
-        }
+        title="Coordinator dashboard"
+        description={`${s.org.name}. Start with the tasks below. Every figure is computed from the current records.`}
       />
+
+      <section aria-labelledby="next-h" className="mb-12">
+        <h2 id="next-h" className="text-2xl font-bold tracking-tight text-ink">Needs your attention</h2>
+        {actions.length ? (
+          <ol className="mt-4 border-t-2 border-ink/70">
+            {actions.map((x, i) => (
+              <li key={x.text} className={`flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line py-4 ${i === 0 ? 'bg-accent-soft/40 -mx-3 px-3' : ''}`}>
+                <x.icon className={`h-6 w-6 shrink-0 ${i === 0 ? 'text-accent' : 'text-ink-2'}`} aria-hidden />
+                <span className="min-w-0 flex-1 text-lg text-ink">
+                  {i === 0 && <span className="mr-2 font-bold text-accent">Start here:</span>}
+                  {x.text}
+                </span>
+                <Link href={x.href} className={i === 0 ? 'btn-primary' : 'btn-secondary'}>
+                  {x.cta}
+                  <ArrowRight className="h-5 w-5" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="mt-4 border-t-2 border-ink/70 pt-4 text-lg text-ink-2">Nothing needs attention right now. New donations and requests will appear here.</p>
+        )}
+      </section>
+
+      <h2 className="sr-only">Key figures</h2>
       <div className="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4">
-        <Stat label="Approved, available equipment" value={m.approvedAvailable} sub="Eligible for matching" href={base + "/inventory?inspection=approved&availability=available"} />
-        <Stat label="Pending inspections" value={m.pendingInspection} tone={m.pendingInspection ? 'warn' : undefined} sub="Never matched until approved" href={base + "/inventory?inspection=pending"} />
-        <Stat label="Active requests" value={m.activeRequests} sub={`${m.matchableRequests} verified · ${m.unverifiedRequests} unverified`} href={base + "/requests"} />
-        <Stat label="Proposed assignments" value={m.latest ? m.openProposals : '—'} sub={m.latest ? `From ${m.latest.id}${outdated ? ' (outdated)' : ''}` : 'Run matching to generate'} href={base + "/matching"} />
-        <Stat label="High-priority requests" value={m.highPriority.length} tone={m.highPriority.length ? 'danger' : undefined} sub="Urgent, verified, still waiting" href={base + "/requests?urgency=3"} />
-        <Stat label="Active handoffs" value={m.activeHandoffs} sub="Approved, reserved or handed off" href={base + "/handoffs"} />
-        <Stat label="Completed handoffs" value={m.completedHandoffs} tone="accent" sub="Follow-up confirmed" href={base + "/handoffs?view=completed"} />
-        <Stat label="Equipment utilization" value={pct(m.utilization)} sub={`${m.placed} of ${m.inService} approved items placed`} />
+        <Stat label="Ready for matching" value={m.approvedAvailable} sub="Inspected, approved, available" href={base + "/inventory?inspection=approved&availability=available"} />
+        <Stat label="Awaiting inspection" value={m.pendingInspection} tone={m.pendingInspection ? 'warn' : undefined} sub="Cannot be matched yet" href={base + "/inventory?inspection=pending"} />
+        <Stat label="Requests waiting" value={m.activeRequests} sub={`${m.matchableRequests} verified · ${m.unverifiedRequests} to verify · ${m.highPriority.length} urgent`} href={base + "/requests"} />
+        <Stat label="Handoffs" value={m.activeHandoffs} sub={`${m.completedHandoffs} completed · ${pct(m.utilization)} of approved items placed`} href={base + "/handoffs"} />
       </div>
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="mt-12 grid gap-8">
         <Card aria-labelledby="cmp-h">
           <CardHeader
             id="cmp-h"
@@ -76,17 +92,17 @@ export default function DashboardPage() {
             }
           />
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-base">
               <caption className="sr-only">First-come, first-served versus MobilityRelay on the current queue</caption>
               <thead>
-                <tr className="border-b border-line text-left text-sm text-ink-2">
-                  <th scope="col" className="px-4 py-2 font-medium">
+                <tr className="border-b-2 border-line text-left text-ink">
+                  <th scope="col" className="px-4 py-3 font-bold">
                     Measure
                   </th>
-                  <th scope="col" className="px-4 py-2 text-right font-medium">
+                  <th scope="col" className="px-4 py-3 text-right font-bold">
                     First-come
                   </th>
-                  <th scope="col" className="px-4 py-2 text-right font-medium">
+                  <th scope="col" className="px-4 py-3 text-right font-bold">
                     MobilityRelay
                   </th>
                 </tr>
@@ -105,40 +121,21 @@ export default function DashboardPage() {
                     <td className="px-4 py-2.5 text-right">{x}</td>
                     <td className="px-4 py-2.5 text-right font-bold text-ink">
                       {y}
-                      {win ? <span className="ml-1.5 text-xs font-medium text-accent">better</span> : null}
+                      {win ? <span className="ml-2 text-sm font-bold text-accent">better</span> : null}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="border-t border-line px-4 py-2.5 text-xs text-ink-3">
+          <p className="border-t border-line px-4 py-3 text-base text-ink-2">
             Computed on synthetic demo data in {(live.opt.ms + live.fcfs.ms).toFixed(1)} ms. A comparison, not a measurement of real-world impact.
           </p>
         </Card>
 
-        <Card aria-labelledby="next-h">
-          <CardHeader id="next-h" title="Next actions" />
-          {actions.length ? (
-            <ul className="divide-y divide-line">
-              {actions.map((x) => (
-                <li key={x.text} className="flex items-center gap-3 px-4 py-3">
-                  <x.icon className="h-4 w-4 shrink-0 text-ink-3" aria-hidden />
-                  <span className="min-w-0 flex-1 text-sm text-ink">{x.text}</span>
-                  <Link href={x.href} className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-accent hover:underline">
-                    {x.cta}
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="px-4 py-6 text-sm text-ink-2">Nothing needs attention right now.</p>
-          )}
-        </Card>
       </div>
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-2">
+      <div className="mt-8 grid gap-8 xl:grid-cols-2">
         <Card aria-labelledby="type-h">
           <CardHeader id="type-h" title="Supply and demand by equipment type" description="Approved, available items versus verified active requests that accept each type." />
           <div className="px-2 pt-3">
@@ -151,7 +148,7 @@ export default function DashboardPage() {
               ]}
             />
           </div>
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-1 border-t border-line px-4 py-3 text-xs text-ink-2 sm:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-x-4 gap-y-1 border-t border-line px-4 py-3 text-base text-ink-2 sm:grid-cols-2">
             {m.byType.map((t) => (
               <li key={t.type}>
                 <span className="text-ink">{t.type}:</span> {t.available} available, {t.demand} requests
@@ -160,23 +157,23 @@ export default function DashboardPage() {
           </ul>
         </Card>
 
-        <div className="grid gap-5">
+        <div className="grid gap-8">
           <Card aria-labelledby="hp-h">
             <CardHeader id="hp-h" title="High-priority requests" description="Urgent and verified, longest waiting first." />
             {m.highPriority.length ? (
               <ul className="divide-y divide-line">
                 {m.highPriority.slice(0, 5).map((r) => (
-                  <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
+                  <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-base">
                     <span className="font-mono text-sm text-ink-2">{r.id}</span>
                     <span className="font-medium">{r.pseudonym}</span>
                     <UrgencyBadge u={r.urgency} />
                     <span className="text-ink-2">{r.acceptedTypes.join(' or ')}</span>
-                    <span className="ml-auto text-xs text-ink-3">waiting {r.waiting} days</span>
+                    <span className="ml-auto text-base text-ink-2">waiting {r.waiting} days</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="px-4 py-5 text-sm text-ink-2">No urgent requests waiting.</p>
+              <p className="px-4 py-5 text-base text-ink-2">No urgent requests waiting.</p>
             )}
           </Card>
           <Card aria-labelledby="act-h">
@@ -191,8 +188,8 @@ export default function DashboardPage() {
             />
             <ol className="divide-y divide-line">
               {recent.map((e) => (
-                <li key={e.id} className="flex gap-3 px-4 py-2.5 text-sm">
-                  <time dateTime={e.at} className="w-28 shrink-0 text-xs text-ink-3">
+                <li key={e.id} className="flex gap-3 px-4 py-3 text-base">
+                  <time dateTime={e.at} className="w-32 shrink-0 text-sm text-ink-2">
                     {fmtDateTime(e.at)}
                   </time>
                   <span className="min-w-0 text-ink">{e.summary}</span>

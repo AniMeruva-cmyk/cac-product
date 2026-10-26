@@ -104,10 +104,10 @@ export default function MatchingPage() {
       </section>
 
       {runRec && (
-        <div className={cn('mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border px-4 py-2.5 text-sm', outdated ? 'border-warn/40 bg-warn-soft text-warn' : 'border-line bg-surface text-ink-2')} role="status">
+        <div className={cn('mb-6 flex flex-wrap items-center gap-x-4 gap-y-1 rounded border px-4 py-3 text-base', outdated ? 'border-warn/40 bg-warn-soft text-warn' : 'border-line bg-surface text-ink-2')} role="status">
           {outdated && <AlertTriangle className="h-4 w-4" aria-hidden />}
           <span>
-            <span className="font-bold text-ink">{runRec.id}</span> · {fmtDateTime(runRec.at)} · {runRec.proposals.length} proposed for {runRec.metrics.open} open requests (first-come would fill {runRec.fcfsMetrics.filled}) · solved in {runRec.ms.toFixed(1)} ms
+            <span className="font-bold text-ink">{runRec.id}</span> · {fmtDateTime(runRec.at)} · {runRec.proposals.length} proposed for {runRec.metrics.open} open requests (first-come would fill {runRec.fcfsMetrics.filled}) · solved in {runRec.ms.toFixed(1)} ms · {distanceLabel(runRec.proposals)}
           </span>
           {outdated && <span className="font-medium">Data changed since this run. Rerun before approving more.</span>}
         </div>
@@ -303,6 +303,14 @@ export default function MatchingPage() {
   );
 }
 
+/** How distances in a run were measured, so estimates are never mistaken for road distances. */
+function distanceLabel(ps: Proposal[]): string {
+  const est = ps.filter((p) => p.cost.distanceEstimated !== false).length;
+  if (!ps.length || est === ps.length) return 'distances are straight-line estimates';
+  if (est === 0) return 'distances are road distances';
+  return `${ps.length - est} road distances, ${est} straight-line estimates`;
+}
+
 function ProposalRow({ p, selected, onSelect }: { p: Proposal; selected: boolean; onSelect: () => void }) {
   const { snapshot, now } = useWorkspace();
   const r = snapshot!.requests.find((x) => x.id === p.requestId);
@@ -368,37 +376,65 @@ function ProposalExplanation({ proposalId, result }: { proposalId: string; resul
   return (
     <div className="space-y-5">
       <div>
-        <p className="text-xs font-medium uppercase tracking-wide text-ink-3">Proposed assignment</p>
-        <p className="mt-1 text-base font-bold">
+        <p className="text-sm font-bold text-ink-2">Proposed assignment</p>
+        <p className="mt-1 text-lg font-bold">
           {e.id} {e.type} → {r.id} ({r.pseudonym})
         </p>
-        <p className="text-sm text-ink-2">
-          {fmtMiles(p.miles)} straight-line, {e.region} to {r.region}
+        <p className="text-base text-ink-2">
+          {fmtMiles(p.miles)} {p.cost.distanceEstimated === false ? 'by road' : 'straight-line estimate'}, {e.region} to {r.region}
         </p>
       </div>
 
       <section aria-labelledby="hc-h">
-        <h3 id="hc-h" className="mb-2 text-sm font-bold">
-          Hard requirements {liveChecks ? '(checked against current data)' : ''}
+        <h3 id="hc-h" className="text-base font-bold">
+          1. Hard requirements: all must pass
         </h3>
+        <p className="mb-2 text-sm text-ink-2">{liveChecks ? 'Re-checked against the current records just now.' : 'As recorded when this decision was made.'} The database checks these again when you approve.</p>
         <ul className="space-y-1.5">
           {(liveChecks?.checks ?? exp?.checks ?? []).map((ch) => (
-            <li key={ch.key} className="flex gap-2 text-sm">
+            <li key={ch.key} className="flex gap-2 text-base">
               <CheckMark pass={ch.pass} />
               <span>
                 <span className="font-medium text-ink">{ch.label}</span>
-                <span className="block text-ink-3">{ch.detail}</span>
+                <span className="block text-sm text-ink-2">{ch.detail}</span>
               </span>
             </li>
           ))}
         </ul>
-        {liveChecks && !liveChecks.compatible && <p className="mt-2 text-sm font-medium text-danger">This pairing no longer qualifies. Rerun matching.</p>}
+        {liveChecks && !liveChecks.compatible && <p className="mt-2 text-base font-bold text-danger">This pairing no longer qualifies. Rerun matching.</p>}
       </section>
 
+      {exp && exp.notChecked.length > 0 && (
+        <section aria-labelledby="nc-h">
+          <h3 id="nc-h" className="text-base font-bold">2. Not checked by the engine</h3>
+          <p className="mb-2 text-sm text-ink-2">Not failures: the request did not state these, or the item’s measurement is not recorded.</p>
+          <ul className="list-disc space-y-1 pl-5 text-base text-ink">
+            {exp.notChecked.map((x) => <li key={x}>{x}</li>)}
+          </ul>
+        </section>
+      )}
+
+      {exp && (
+        <section aria-labelledby="why-h">
+          <h3 id="why-h" className="mb-2 text-base font-bold">
+            3. Why this pairing, and who else it affects
+          </h3>
+          <ul className="list-disc space-y-1 pl-5 text-base text-ink">
+            {exp.rationale.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+          {exp.alternativeItems.length > 0 && (
+            <p className="mt-2 text-sm text-ink-2">
+              Other compatible items for {r.id}: {exp.alternativeItems.map((a) => `${a.itemId}${a.usedByRequestId ? ` (→ ${a.usedByRequestId})` : ' (unused)'}`).join(', ')}
+            </p>
+          )}
+
       <section aria-labelledby="sc-h">
-        <h3 id="sc-h" className="mb-2 text-sm font-bold">
-          Optimization score (lower cost is preferred)
+        <h3 id="sc-h" className="text-base font-bold">
+          4. Secondary preferences: the score
         </h3>
+        <p className="mb-2 text-sm text-ink-2">Used only to choose between plans that already help the same, largest number of people. Lower cost is preferred.</p>
         <table className="w-full text-sm tabular">
           <caption className="sr-only">Cost terms for this assignment</caption>
           <tbody>
@@ -424,33 +460,27 @@ function ProposalExplanation({ proposalId, result }: { proposalId: string; resul
             </tr>
           </tbody>
         </table>
-        <p className="mt-1.5 text-xs text-ink-3">Weights are policy choices made by people, documented on the Methodology page. They are not a measure of medical need.</p>
+        <p className="mt-1.5 text-sm text-ink-2">Weights are policy choices made by people, documented on the Methodology page. They are not a measure of medical need.</p>
       </section>
 
-      {exp && (
-        <section aria-labelledby="why-h">
-          <h3 id="why-h" className="mb-2 text-sm font-bold">
-            Why this assignment
-          </h3>
-          <ul className="list-disc space-y-1 pl-4 text-sm text-ink-2">
-            {exp.rationale.map((x) => (
-              <li key={x}>{x}</li>
-            ))}
+        </section>
+      )}
+
+      {exp && p.status === 'proposed' && (
+        <section aria-labelledby="cf-h" className="border-l-4 border-accent bg-accent-soft/40 px-4 py-3">
+          <h3 id="cf-h" className="text-base font-bold">5. Before you approve, a person confirms</h3>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-base text-ink">
+            {exp.confirmBeforeHandoff.map((x) => <li key={x}>{x}</li>)}
           </ul>
-          {exp.alternativeItems.length > 0 && (
-            <p className="mt-2 text-xs text-ink-3">
-              Other compatible items for {r.id}: {exp.alternativeItems.map((a) => `${a.itemId}${a.usedByRequestId ? ` (→ ${a.usedByRequestId})` : ' (unused)'}`).join(', ')}
-            </p>
-          )}
         </section>
       )}
 
       {p.status === 'proposed' && (
-        <div className="flex flex-wrap gap-2">
-          <Button variant="primary" icon={<Check className="h-4 w-4" aria-hidden />} onClick={() => run({ type: 'proposal.approve', proposalId: p.id })} disabled={liveChecks ? !liveChecks.compatible : false}>
+        <div className="flex flex-wrap gap-3">
+          <Button variant="primary" size="lg" icon={<Check className="h-5 w-5" aria-hidden />} onClick={() => run({ type: 'proposal.approve', proposalId: p.id })} disabled={liveChecks ? !liveChecks.compatible : false}>
             Approve assignment
           </Button>
-          <Button variant="danger" icon={<X className="h-4 w-4" aria-hidden />} onClick={() => setReject(true)}>
+          <Button variant="danger" size="lg" icon={<X className="h-5 w-5" aria-hidden />} onClick={() => setReject(true)}>
             Reject
           </Button>
         </div>

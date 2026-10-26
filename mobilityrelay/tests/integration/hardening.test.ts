@@ -136,6 +136,22 @@ describe('0007 safety hardening', () => {
   });
 });
 
+describe('double booking', () => {
+  it('one item cannot be reserved for two requests, and one request cannot hold two items', async () => {
+    const e = await walker();
+    await approve(e);
+    const r1 = await request();
+    const r2 = await request();
+    expect(await as(COORD, () => t.rpc('mr_approve_override', [org, e, r1, 'coordinator judgment']))).toMatch(/^HO-/);
+    await expect(as(COORD, () => t.rpc('mr_approve_override', [org, e, r2, 'coordinator judgment']))).rejects.toThrow();
+    const e2 = await walker();
+    await approve(e2);
+    await expect(as(COORD, () => t.rpc('mr_approve_override', [org, e2, r1, 'coordinator judgment']))).rejects.toThrow();
+    const active = await t.rows<{ n: number }>(`select count(*)::int as n from public.handoffs where org_id = $1 and equipment_id = $2 and status in ('approved','reserved','handed_off')`, [org, e]);
+    expect(active[0]!.n).toBe(1);
+  });
+});
+
 describe('0008 pilot metrics', () => {
   it('reports counts from recorded rows only, to members only', async () => {
     const m = (await as(COORD, () => t.rpc('mr_pilot_metrics', [org, null]))) as Record<string, unknown>;

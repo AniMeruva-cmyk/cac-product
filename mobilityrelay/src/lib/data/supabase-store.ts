@@ -1,6 +1,8 @@
 import { signPhotos } from '@/lib/supabase/client';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { applyCommand, buildMatchRun, DomainError, type Command, type CommandResult } from '@/lib/domain/commands';
+import { applyCommand, buildMatchRun, DomainError, type Command, type CommandContext, type CommandResult } from '@/lib/domain/commands';
+import { engineInput } from '@/lib/domain/engine-adapter';
+import { cachedDistance, configuredProvider, prefetchRoutes, sharedRouteCache, type PrefetchReport } from '@/lib/routing';
 import type { AuditEvent, Equipment, Handoff, Inspection, MatchRun, Proposal, RecipientRequest, Snapshot, Veto } from '@/lib/domain/types';
 import type { SupabaseConfig } from '@/lib/supabase/config';
 import type { DataStore } from './store';
@@ -83,6 +85,8 @@ const mapRequest = (r: any): RecipientRequest => ({
 export class SupabaseStore implements DataStore {
   readonly kind = 'supabase' as const;
   private cache: Snapshot | null = null;
+  /** Result of the last road-distance prefetch (null when no routing provider is configured). */
+  lastRouting: PrefetchReport | null = null;
   constructor(
     private readonly sb: SupabaseClient,
     private readonly orgId: string,
@@ -175,7 +179,7 @@ export class SupabaseStore implements DataStore {
 
   async dispatch(cmd: Command): Promise<CommandResult> {
     const current = this.cache ?? (await this.load());
-    const ctx = { now: new Date(), actor: this.actor };
+    const ctx: CommandContext = { now: new Date(), actor: this.actor };
     const dry = applyCommand(current, cmd, ctx); // throws DomainError with the same message the server would give
     const o = this.orgId;
     let id: string | number | null = null;
@@ -205,7 +209,16 @@ export class SupabaseStore implements DataStore {
       case 'request.close': id = await this.rpc('mr_set_request_status', { p_org: o, p_id: cmd.id, p_to: 'closed', p_reason: cmd.reason }); break;
       case 'request.reopen': id = await this.rpc('mr_set_request_status', { p_org: o, p_id: cmd.id, p_to: 'active', p_reason: '' }); break;
       case 'match.run': {
-        const run = buildMatchRun(current, ctx, 'pending');
+        // Road distances when a routing provider is configured; pairs it could not
+        // route fall back to straight-line estimates and are labelled as such.
+        const provider = configuredProvider();
+        let routedCtx = ctx;
+        if (provider) {
+          const { items, requests } = engineInput(current, ctx.now);
+          this.lastRouting = await prefetchRoutes(provider, sharedRouteCache, items, requests);
+          routedCtx = { ...ctx, distance: cachedDistance(sharedRouteCache) };
+        }
+        const run = buildMatchRun(current, routedCtx, 'pending');
         id = await this.rpc('mr_record_match_run', {
           p_org: o,
           p: {

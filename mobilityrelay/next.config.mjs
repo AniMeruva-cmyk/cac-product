@@ -3,13 +3,22 @@ const dev = process.env.NODE_ENV !== 'production';
 // Content Security Policy. Next.js App Router emits inline bootstrap scripts, so
 // script-src needs 'unsafe-inline' (no nonce middleware); everything else is
 // restricted to the hosts the app actually talks to.
+// Optional OSRM-compatible routing server (road distances for matching).
+const routing = (() => {
+  try {
+    const u = process.env.NEXT_PUBLIC_ROUTING_URL;
+    return u && u.startsWith('https://') ? ' ' + new URL(u).origin : '';
+  } catch {
+    return '';
+  }
+})();
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https://*.supabase.co https://tiles.openfreemap.org",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://tiles.openfreemap.org",
+  `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://tiles.openfreemap.org${routing}`,
   "worker-src 'self' blob:",
   "child-src 'self' blob:",
   "frame-ancestors 'none'",
