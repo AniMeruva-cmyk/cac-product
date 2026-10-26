@@ -8,13 +8,13 @@
  * All text/background pairs below meet WCAG AA contrast (4.5:1 for body text).
  */
 :root {
-  --bg: 245 247 246;
+  --bg: 248 248 245;
   --surface: 255 255 255;
-  --sunken: 237 241 240;
+  --sunken: 240 241 237;
   --ink: 19 42 53;
   --ink-2: 71 92 101;
   --ink-3: 88 106 113;
-  --line: 214 222 221;
+  --line: 221 224 219;
   --accent: 24 106 87;
   --accent-ink: 255 255 255;
   --accent-soft: 221 239 233;
@@ -164,3 +164,13 @@ html[data-motion='reduce'] *::after {
 .prose-mr ol { @apply my-3 list-decimal pl-5 text-ink-2 space-y-1; }
 .prose-mr code { @apply rounded bg-sunken px-1 py-0.5 font-mono text-sm text-ink; }
 .prose-mr strong { @apply text-ink; }
+
+/* Shared, deliberate button styles for public pages (48px+ targets). */
+.btn-primary,
+.btn-secondary {
+  @apply inline-flex min-h-14 items-center justify-center gap-2 rounded px-7 text-lg font-bold transition-colors;
+}
+.btn-primary { @apply bg-accent text-accent-ink hover:bg-accent/90; }
+.btn-secondary { @apply border-2 border-ink/80 bg-transparent text-ink hover:bg-ink/5; }
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }

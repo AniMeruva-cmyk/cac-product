@@ -31,7 +31,7 @@ export default {
       },
       borderRadius: { DEFAULT: '6px', md: '8px', lg: '10px' },
       boxShadow: {
-        card: '0 1px 2px rgb(16 32 40 / 0.05)',
+        card: 'none',
         pop: '0 8px 28px rgb(16 32 40 / 0.16)',
       },
       // Accessible type scale (rem, so it follows the browser setting and the
