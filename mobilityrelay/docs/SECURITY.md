@@ -59,3 +59,14 @@ Claude is optional and advisory. It fills **draft** form fields from the donor's
 - Assisted requests record staff confirmation of the person's consent; no one gains access to another person's account.
 
 The earlier "Known gaps" item about extended requirements not being re-checked by the database is resolved. Remaining gaps: per-instance AI rate limiting; public photo bucket (random URLs, listed only for approved items; private bucket + signed URLs recommended before a pilot); no external security review.
+
+## Dependency audit (Oct 26, 2026, `npm audit`, 7 findings)
+
+All offered fixes are major-version upgrades; none were applied for the competition release.
+
+| Package | Severity | Used in | Reachable in production? | Action |
+|---|---|---|---|---|
+| maplibre-gl 4.7.1 | critical (GHSA-jrc7-96c5-q579, sanitizer bypass) | `/map`, `/find` map view | 4.7.1 has no sanitizer: its attribution control writes the remote style's attribution HTML with `innerHTML`. Popups use `setDOMContent` (not HTML). | Turned the built-in attribution control off and render a static text credit in React, removing the only path where remote HTML reached the page. Upgrade to 6.x after the competition. |
+| zod 3.25 | high (GHSA-mrhx-c7xc-m3w5, memory exhaustion on oversized constrained collections) | client forms; `/api/ai/*` | Low: API bodies are `{ text }` strings capped at 300/600 chars with a content-length check; arrays are only parsed from the AI response, which is size-limited. | Plan zod 4 migration. |
+| postcss (inside next 15) / next | high / moderate | build time only | No: postcss only processes the app's own CSS at build time. | Upgrade with Next 16 later. |
+| vitest, @vitest/mocker, tinypool | critical / moderate | tests only (devDependency) | No: not shipped. Only matters when running the test runner with network exposure. | Upgrade vitest to 5 later. |
