@@ -119,7 +119,9 @@ function Settings({ sb, uid, email }: { sb: SupabaseClient; uid: string; email: 
           try {
             await rpc(sb, 'mr_delete_my_account');
             await sb.auth.signOut();
-            window.location.href = '/';
+            // Full page load on purpose: clears every in-memory Supabase session and cache after sign-out.
+            // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+            window.location.assign('/');
             return true;
           } catch (e) {
             toast.error(e instanceof Error ? e.message : 'Could not delete');

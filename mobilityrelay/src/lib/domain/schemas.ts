@@ -62,7 +62,7 @@ export const equipmentInput = z
     type: z.enum(EQUIPMENT_TYPES),
     description: text(200).min(3, 'Add a short description'),
     condition: z.enum(CONDITIONS),
-    weightCapacity: z.number({ invalid_type_error: 'Enter a number' }).int().min(100, 'At least 100 lb').max(700, 'At most 700 lb'),
+    weightCapacity: z.number({ error: 'Enter a number' }).int().min(100, 'At least 100 lb').max(700, 'At most 700 lb'),
     seatWidth: z.number().int().min(12).max(30).nullable(),
     region,
     location: geo,
@@ -89,7 +89,7 @@ export const requestInput = z
   .object({
     pseudonym,
     acceptedTypes: z.array(z.enum(EQUIPMENT_TYPES)).min(1, 'Choose at least one acceptable equipment type').max(EQUIPMENT_TYPES.length),
-    weightRequirement: z.number({ invalid_type_error: 'Enter a number' }).int().min(40, 'At least 40 lb').max(700, 'At most 700 lb'),
+    weightRequirement: z.number({ error: 'Enter a number' }).int().min(40, 'At least 40 lb').max(700, 'At most 700 lb'),
     seatWidth: z.number().int().min(12).max(30).nullable(),
     urgency: z.union([z.literal(1), z.literal(2), z.literal(3)]),
     region,

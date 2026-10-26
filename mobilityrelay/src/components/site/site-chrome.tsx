@@ -121,13 +121,16 @@ export function SiteHeader() {
   );
 }
 
-export function SiteFooter() {
-  const t = useT();
-  const L = ({ href, children }: { href: string; children: React.ReactNode }) => (
+function L({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
     <Link href={href} className="block py-1.5 text-ink-2 underline-offset-2 hover:text-ink hover:underline">
       {children}
     </Link>
   );
+}
+
+export function SiteFooter() {
+  const t = useT();
   return (
     <footer className="border-t border-line bg-surface">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-base sm:grid-cols-2 sm:px-6 lg:grid-cols-4">

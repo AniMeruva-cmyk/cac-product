@@ -265,7 +265,9 @@ export async function connectSupabaseStore(cfg: SupabaseConfig): Promise<{ store
     user: { email, role: m.role },
     signOut: async () => {
       await sb.auth.signOut();
-      window.location.href = '/';
+      // Full page load on purpose: clears every in-memory Supabase session and cache after sign-out.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign('/');
     },
   };
 }

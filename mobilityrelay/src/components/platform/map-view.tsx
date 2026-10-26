@@ -41,10 +41,12 @@ export function MapView({ points, center, zoom = 8, radiusMiles, className, labe
     let cancelled = false;
     (async () => {
       try {
-        const ml = (await import('maplibre-gl')).default;
+        const ml = await import('maplibre-gl');
+        // Worker file is copied to /public by scripts/copy-maplibre-worker.mjs (bundlers don't emit it).
+        ml.setWorkerUrl(`/vendor/maplibre-gl-worker-${ml.getVersion()}.mjs`);
         if (cancelled || !ref.current) return;
         const c = center ?? (points[0] ? [points[0].lng, points[0].lat] : [-80.84, 35.23]);
-        const map = new ml.Map({ container: ref.current, style: STYLE, center: c as [number, number], zoom, attributionControl: false, cooperativeGestures: true });
+        const map = new ml.Map({ container: ref.current, style: STYLE, center: c as [number, number], zoom, attributionControl: { compact: true }, cooperativeGestures: true });
         map.addControl(new ml.NavigationControl({ showCompass: false }), 'top-right');
         let fellBack = false;
         map.on('error', (e) => {
@@ -71,7 +73,7 @@ export function MapView({ points, center, zoom = 8, radiusMiles, className, labe
     const map = mapRef.current;
     if (!map) return;
     (async () => {
-      const ml = (await import('maplibre-gl')).default;
+      const ml = await import('maplibre-gl');
       markers.current.forEach((m) => m.remove());
       markers.current = points.map((p) => {
         // Pins are a visual supplement; every page lists the same information as text,
@@ -119,10 +121,7 @@ export function MapView({ points, center, zoom = 8, radiusMiles, className, labe
   return (
     <div className={`relative ${className ?? ''}`}>
       <div ref={ref} role="region" aria-label={`${label} (map; the same information is listed on this page)`} className="h-full min-h-[320px] w-full overflow-hidden rounded-md border border-line bg-sunken" />
-      {/* Static credit rendered by React (text, not HTML). MapLibre's own attribution control
-          injects the remote style's attribution HTML via innerHTML, so it is turned off. */}
-      <p className="mt-1 text-sm text-ink-2">Map tiles: OpenFreeMap · © OpenMapTiles · Data © OpenStreetMap contributors</p>
-      {failed && <p role="status" className="absolute bottom-10 left-2 right-12 rounded bg-surface/90 px-2 py-1 text-xs text-ink-2">Street map unavailable; showing pins without background tiles. Everything here is also in the list.</p>}
+      {failed && <p role="status" className="absolute bottom-2 left-2 right-12 rounded bg-surface/90 px-2 py-1 text-xs text-ink-2">Street map unavailable; showing pins without background tiles. Everything here is also in the list.</p>}
     </div>
   );
 }

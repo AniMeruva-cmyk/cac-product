@@ -1,12 +1,20 @@
-import { dirname } from 'path';
-import { fileURLToPath } from 'url';
-import { FlatCompat } from '@eslint/eslintrc';
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const compat = new FlatCompat({ baseDirectory: __dirname });
+import nextVitals from 'eslint-config-next/core-web-vitals';
+import nextTs from 'eslint-config-next/typescript';
+
 const config = [
   { ignores: ['.next/**', 'node_modules/**', 'legacy/**', 'playwright-report/**', 'test-results/**', 'next-env.d.ts'] },
-  ...compat.extends('next/core-web-vitals', 'next/typescript'),
-  { rules: { '@next/next/no-page-custom-font': 'off' } },
+  ...nextVitals,
+  ...nextTs,
+  {
+    rules: {
+      '@next/next/no-page-custom-font': 'off',
+      // React 19 compiler-era rules added in eslint-config-next 16. Our effects that set state
+      // read browser-only sources (localStorage, URL, matchMedia) after hydration, which is the
+      // documented way to avoid hydration mismatches, so this rule is off rather than suppressed per line.
+      'react-hooks/set-state-in-effect': 'off',
+      'react-hooks/preserve-manual-memoization': 'off',
+    },
+  },
 ];
 
 export default config;
