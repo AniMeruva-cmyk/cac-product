@@ -119,4 +119,14 @@ Identical in legacy and v2 mode. The per-scenario difference has a mean of 0.45,
 
 ## Deployment status
 
-_Update this section after deploying._ At the time of writing, **no live deployment has been verified**.
+**Live demo: https://mobilityrelay.vercel.app** (Vercel, Demo Mode, deployed with `vercel --prod` on 25 Oct 2026 at ~9:50 pm ET). Verified the same evening in a real browser:
+
+- `/api/health` returns `{"ok":true,"app":"mobilityrelay","hostedWorkspaceConfigured":false}`.
+- All 11 pages return 200, and an unknown path returns 404.
+- Security headers are present (`X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`).
+- On the landing page, the preview shows 4 of 6 for first-come, and the README experiment computes to 21.05 in the browser.
+- Matching ran ("29 proposed for 40 open requests (first-come would fill 26)", solved in 3.2 ms). The explanation and Impact Explorer rendered, and the approval created HO-3006.
+- The handoff for HO-3006 went reserved → handed off → completed, with a 5-step history.
+- Evidence lab → Reproduce gave 4/4 matches with the published numbers.
+
+The hosted Supabase workspace is **not** configured on this deployment (optional; see DEPLOYMENT.md §3).
