@@ -34,8 +34,8 @@ function statusText(r: MyRequest): { label: string; tone: 'accent' | 'warn' | 'i
   if (r.handoff_status === 'handed_off') return { label: 'Handed off', tone: 'info' };
   if (r.handoff_status === 'reserved') return { label: 'Pickup scheduled', tone: 'info' };
   if (r.handoff_status === 'approved') return { label: 'Equipment set aside for you', tone: 'info' };
-  if (r.verification === 'unverified') return { label: 'Awaiting verification', tone: 'warn' };
-  return { label: 'On the waiting list', tone: 'outline' };
+  if (r.verification === 'unverified') return { label: 'The organization is reviewing your request', tone: 'warn' };
+  return { label: 'On the waiting list for equipment that fits', tone: 'outline' };
 }
 
 function List({ sb }: { sb: SupabaseClient }) {
@@ -60,6 +60,7 @@ function List({ sb }: { sb: SupabaseClient }) {
               </div>
               <Badge tone={s.tone}>{s.label}</Badge>
             </div>
+            <RequestTimeline r={r} />
             {r.handoff_status && r.item_type && (
               <div className="mt-2 rounded bg-sunken p-3 text-sm">
                 <p><b>Set aside:</b> {r.item_type}{r.item_description ? ` — ${r.item_description}` : ''}</p>
@@ -100,3 +101,32 @@ function List({ sb }: { sb: SupabaseClient }) {
   );
 }
 
+/** Plain-language progress: what happened, what is happening now, who acts next. */
+function RequestTimeline({ r }: { r: MyRequest }) {
+  if (r.status === 'cancelled' || r.status === 'closed') return null;
+  const h = r.handoff_status;
+  const stages = [
+    { t: 'You sent your request', who: 'You', done: true },
+    { t: 'The organization checks your request', who: 'Organization staff', done: r.verification === 'verified' },
+    { t: 'Equipment that fits is set aside for you', who: 'Organization coordinator', done: !!h && ['approved', 'reserved', 'handed_off', 'completed'].includes(h) },
+    { t: 'Pickup or delivery is arranged', who: 'Organization coordinator, with you', done: !!h && ['reserved', 'handed_off', 'completed'].includes(h) },
+    { t: 'You have the equipment', who: 'You and the organization', done: (!!h && ['handed_off', 'completed'].includes(h)) || r.status === 'fulfilled' },
+  ];
+  const current = stages.findIndex((x) => !x.done);
+  return (
+    <ol className="mt-3 space-y-2" aria-label="Progress of this request">
+      {stages.map((st, i) => (
+        <li key={st.t} className="flex items-start gap-3 text-base" aria-current={i === current ? 'step' : undefined}>
+          <span aria-hidden className={st.done ? 'mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-ink' : i === current ? 'mt-0.5 h-6 w-6 shrink-0 rounded-full border-2 border-accent' : 'mt-0.5 h-6 w-6 shrink-0 rounded-full border-2 border-line'}>
+            {st.done ? '✓' : ''}
+          </span>
+          <span>
+            <span className={st.done || i === current ? 'font-bold text-ink' : 'text-ink-2'}>{st.t}</span>
+            <span className="sr-only">{st.done ? ' (done)' : i === current ? ' (happening now)' : ' (not yet)'}</span>
+            {i === current && <span className="block text-sm text-ink-2">Who: {st.who}. {i === 1 ? 'You don’t need to do anything right now.' : i === 2 ? 'This happens when suitable equipment is available. You’ll get a message.' : 'Watch for a message from the organization.'}</span>}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}

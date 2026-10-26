@@ -355,12 +355,12 @@ export function applyCommand(prev: Snapshot, cmd: Command, ctx: CommandContext):
         region: v.region,
         status: 'active',
         verification: v.verified ? 'verified' : 'unverified',
-        notes: v.notes,
+        notes: v.assisted ? `[Entered with staff assistance; consent confirmed] ${v.notes}`.trim().slice(0, 300) : v.notes,
         createdAt: at,
         updatedAt: at,
         ...(v.needs ? { needs: v.needs } : {}),
       });
-      audit(s, ctx, 'request', id, 'request.created', `Created ${id} (${v.verified ? 'verified' : 'awaiting verification'})`);
+      audit(s, ctx, 'request', id, 'request.created', `Created ${id} (${v.verified ? 'verified' : 'awaiting verification'})${v.assisted ? '; entered by staff with the person’s consent' : ''}`);
       return { snapshot: s, id, message: v.verified ? `Added ${id}. It will be included in the next matching run.` : `Added ${id}. Verify it to include it in matching.` };
     }
     case 'request.update': {

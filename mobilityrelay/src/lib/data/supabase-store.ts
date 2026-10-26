@@ -190,7 +190,7 @@ export class SupabaseStore implements DataStore {
       case 'equipment.reopenInspection': id = await this.rpc('mr_reopen_inspection', { p_org: o, p_id: cmd.id, p_notes: cmd.notes }); break;
       case 'equipment.setAvailability': id = await this.rpc('mr_set_availability', { p_org: o, p_id: cmd.id, p_to: cmd.availability, p_reason: cmd.reason }); break;
       case 'request.create':
-        id = await this.rpc('mr_create_request', { p_org: o, p: cmd.input });
+        id = await this.rpc('mr_create_request', { p_org: o, p: cmd.input.assisted ? { ...cmd.input, notes: `[Entered with staff assistance; consent confirmed] ${cmd.input.notes ?? ''}`.trim().slice(0, 300) } : cmd.input });
         if (cmd.input.needs && typeof id === 'string') await this.rpc('mr_set_request_needs', { p_org: o, p_id: id, p: cmd.input.needs });
         break;
       case 'request.update':

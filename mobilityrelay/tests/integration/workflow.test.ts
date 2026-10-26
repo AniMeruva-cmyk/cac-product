@@ -324,3 +324,14 @@ describe('inspection checklist (demo store mirrors the database rules)', () => {
     expect(s).toBeTruthy();
   });
 });
+
+describe('assisted request (entered by staff with consent)', () => {
+  it('records that the request was entered with assistance, in the request and the audit trail', async () => {
+    const store = new DemoStore(new MemoryStorage());
+    await store.load();
+    const r = await store.dispatch({ type: 'request.create', input: { pseudonym: 'E.R.', acceptedTypes: ['Walker'], weightRequirement: 160, seatWidth: null, urgency: 2, region: 'Concord', notes: 'Prefers morning calls', verified: false, assisted: true } });
+    const req = r.snapshot.requests.find((x) => x.id === r.id)!;
+    expect(req.notes).toMatch(/^\[Entered with staff assistance; consent confirmed\] Prefers morning calls/);
+    expect(r.snapshot.audit.at(-1)!.summary).toMatch(/entered by staff with the person’s consent/);
+  });
+});

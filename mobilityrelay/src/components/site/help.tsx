@@ -21,7 +21,7 @@ const QA_EN: { group: string; items: [string, React.ReactNode][] }[] = [
     group: 'If you want to donate',
     items: [
       ['What can I donate?', 'Manual wheelchairs, transport chairs, walkers, rollators, knee scooters and shower chairs that work. Power wheelchairs, scooters and hospital beds are not handled.'],
-      ['Where do I find the weight limit?', 'Look for a sticker or label on the frame, often under the seat or on a leg, or in the owner’s manual. If you cannot find it, leave it for the organization to check. Please do not guess.'],
+      ['Where do I find the weight limit?', 'Look for a sticker or label on the frame, often under the seat or on a leg, or in the owner’s manual or the maker’s website. Staff confirm it again during inspection. Please do not guess.'],
       ['Will my address be shown?', 'No. Your name, address and phone are never shown to the public. Only the organization’s staff see your pickup details.'],
     ],
   },
