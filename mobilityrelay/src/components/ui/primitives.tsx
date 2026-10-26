@@ -13,8 +13,8 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'subtle';
 type Size = 'sm' | 'md' | 'lg';
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-accent text-accent-ink hover:bg-accent/90 border border-transparent',
-  secondary: 'bg-surface text-ink border border-line hover:bg-sunken',
+  primary: 'bg-accent text-accent-ink hover:bg-accent/90 border border-transparent font-bold',
+  secondary: 'bg-surface text-ink border border-ink/25 hover:border-ink/50 hover:bg-sunken',
   ghost: 'bg-transparent text-ink-2 hover:text-ink hover:bg-sunken border border-transparent',
   danger: 'bg-surface text-danger border border-danger/40 hover:bg-danger-soft',
   subtle: 'bg-accent-soft text-accent border border-transparent hover:bg-accent-soft/70',
@@ -44,7 +44,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap',
+        'inline-flex max-w-full shrink-0 items-center justify-center rounded text-center font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50',
         variants[variant],
         sizes[size],
         className,
@@ -70,7 +70,7 @@ const tones: Record<Tone, string> = {
 /** Status label. Always text, never color alone. */
 export function Badge({ tone = 'neutral', children, className, icon }: { tone?: Tone; children: ReactNode; className?: string; icon?: ReactNode }) {
   return (
-    <span className={cn('inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium leading-4 whitespace-nowrap', tones[tone], className)}>
+    <span className={cn('inline-flex items-center gap-1 rounded px-2 py-0.5 text-sm font-medium leading-5 whitespace-nowrap', tones[tone], className)}>
       {icon}
       {children}
     </span>
@@ -88,12 +88,12 @@ export function Card({ className, children, as: As = 'section', ...rest }: { cla
 export function CardHeader({ title, description, actions, id, level = 2 }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; id?: string; level?: 2 | 3 }) {
   const H = level === 2 ? 'h2' : 'h3';
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-3">
+    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
       <div className="min-w-0">
-        <H id={id} className="text-base font-bold leading-6 text-ink">
+        <H id={id} className="text-lg font-bold leading-7 text-ink">
           {title}
         </H>
-        {description && <p className="mt-0.5 text-sm text-ink-2">{description}</p>}
+        {description && <p className="mt-1 max-w-3xl text-base text-ink-2">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -189,8 +189,8 @@ export function EmptyState({ title, children, action, icon }: { title: string; c
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-6 py-10 text-center">
       {icon && <div className="text-ink-3">{icon}</div>}
-      <p className="font-medium text-ink">{title}</p>
-      {children && <div className="max-w-md text-sm text-ink-2">{children}</div>}
+      <p className="text-lg font-bold text-ink">{title}</p>
+      {children && <div className="max-w-lg text-base text-ink-2">{children}</div>}
       {action && <div className="mt-2">{action}</div>}
     </div>
   );
@@ -203,14 +203,14 @@ export function Skeleton({ className }: { className?: string }) {
 export function Stat({ label, value, sub, tone, href }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'accent' | 'warn' | 'danger'; href?: string }) {
   const inner = (
     <>
-      <div className="text-sm text-ink-2">{label}</div>
-      <div className={cn('mt-1 text-2xl font-bold tabular leading-8', tone === 'accent' && 'text-accent', tone === 'warn' && 'text-warn', tone === 'danger' && 'text-danger')}>{value}</div>
-      {sub && <div className="mt-0.5 text-xs text-ink-3">{sub}</div>}
+      <div className="text-base font-medium text-ink-2">{label}</div>
+      <div className={cn('mt-1 text-3xl font-bold tabular leading-9 text-ink', tone === 'accent' && 'text-accent', tone === 'warn' && 'text-warn', tone === 'danger' && 'text-danger')}>{value}</div>
+      {sub && <div className="mt-0.5 text-sm text-ink-2">{sub}</div>}
     </>
   );
-  const cls = 'block rounded-md border border-line bg-surface p-4 shadow-card';
+  const cls = 'block border-t-2 border-ink/70 pt-3 pb-2';
   return href ? (
-    <a href={href} className={cn(cls, 'transition-colors hover:border-accent/50')}>
+    <a href={href} className={cn(cls, 'transition-colors hover:border-accent hover:bg-sunken/60')}>
       {inner}
     </a>
   ) : (
@@ -220,10 +220,10 @@ export function Stat({ label, value, sub, tone, href }: { label: string; value: 
 
 export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
       <div className="min-w-0">
-        <h1 className="text-2xl font-bold leading-8 tracking-tight text-ink">{title}</h1>
-        {description && <p className="mt-1.5 max-w-3xl text-base text-ink-2">{description}</p>}
+        <h1 className="text-3xl font-bold leading-tight tracking-tight text-ink">{title}</h1>
+        {description && <p className="mt-2 max-w-3xl text-lg text-ink-2">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -233,7 +233,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
 /** Segmented control (radio-group semantics). */
 export function Segmented<T extends string>({ value, onChange, options, label, size = 'md' }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[]; label: string; size?: 'sm' | 'md' }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded border border-line bg-sunken p-0.5">
+    <div role="radiogroup" aria-label={label} className="inline-flex max-w-full flex-wrap rounded border border-line bg-sunken p-0.5">
       {options.map((o) => (
         <button
           key={o.value}
@@ -244,7 +244,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, s
           className={cn(
             'rounded-[5px] px-3 font-medium transition-colors',
             size === 'sm' ? 'min-h-9 text-sm' : 'min-h-10 text-base',
-            value === o.value ? 'bg-surface text-ink shadow-card' : 'text-ink-2 hover:text-ink',
+            value === o.value ? 'bg-surface font-bold text-ink ring-1 ring-ink/30' : 'text-ink-2 hover:text-ink',
           )}
         >
           {o.label}

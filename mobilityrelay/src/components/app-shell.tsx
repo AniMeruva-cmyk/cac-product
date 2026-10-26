@@ -32,60 +32,101 @@ import { useWorkspace, WorkspaceProvider } from '@/lib/data/workspace';
 import { GuidedTour } from '@/components/guided-tour';
 import { BaseContext, useBase } from '@/lib/data/base';
 
-const DEMO_EXTRA = [
-  { href: '/demo', label: 'Demo home', icon: Compass },
-  { href: '/demo/showcase', label: 'Judge showcase', icon: Presentation },
-  { href: '/demo/donor', label: 'Donor view', icon: HandHeart },
-  { href: '/demo/recipient', label: 'Recipient view', icon: UserRound },
-  { href: '/demo/map', label: 'Map', icon: MapIcon },
-];
+type NavItem = { href: string; label: string; icon: typeof Compass };
+type NavGroup = { title: string; items: NavItem[] };
 
-function useNav() {
+function useNav(): NavGroup[] {
   const base = useBase();
-  const core = [
-    { href: base + '/dashboard', label: 'Coordinator dashboard', icon: LayoutDashboard },
-    { href: base + '/inventory', label: 'Inventory', icon: Package },
-    { href: base + '/requests', label: 'Requests', icon: Users },
-    { href: base + '/matching', label: 'Matching', icon: Sparkles },
-    { href: base + '/compare', label: 'Compare methods', icon: ArrowLeftRight },
-    { href: base + '/handoffs', label: 'Handoffs', icon: Route },
-    { href: base + '/audit', label: 'Audit trail', icon: History },
-  ];
-  if (base === '/demo') return [...DEMO_EXTRA, ...core, { href: '/demo/policy', label: 'Policy and fairness', icon: Scale }, { href: '/demo/evidence', label: 'Evidence lab', icon: FlaskConical }];
-  return [...core, { href: '/org/settings', label: 'Organization settings', icon: Settings }, { href: '/account', label: 'My account', icon: UserRound }];
+  const demo = base === '/demo';
+  const groups: NavGroup[] = [];
+  if (demo)
+    groups.push({
+      title: 'Start here',
+      items: [
+        { href: '/demo/showcase', label: 'Judge showcase', icon: Presentation },
+        { href: '/demo', label: 'Demo home', icon: Compass },
+      ],
+    });
+  groups.push(
+    { title: 'Overview', items: [{ href: base + '/dashboard', label: 'Coordinator dashboard', icon: LayoutDashboard }] },
+    {
+      title: 'Equipment and requests',
+      items: [
+        { href: base + '/inventory', label: 'Inventory', icon: Package },
+        { href: base + '/requests', label: 'Requests', icon: Users },
+      ],
+    },
+    {
+      title: 'Allocation',
+      items: [
+        { href: base + '/matching', label: 'Matching', icon: Sparkles },
+        { href: base + '/compare', label: 'Compare methods', icon: ArrowLeftRight },
+        ...(demo ? [{ href: '/demo/policy', label: 'Policy and fairness', icon: Scale }] : []),
+      ],
+    },
+    {
+      title: 'Operations',
+      items: [
+        { href: base + '/handoffs', label: 'Handoffs', icon: Route },
+        { href: base + '/audit', label: 'Audit trail', icon: History },
+      ],
+    },
+  );
+  if (demo)
+    groups.push({
+      title: 'Other views',
+      items: [
+        { href: '/demo/donor', label: 'Donor view', icon: HandHeart },
+        { href: '/demo/recipient', label: 'Recipient view', icon: UserRound },
+        { href: '/demo/map', label: 'Map', icon: MapIcon },
+        { href: '/demo/evidence', label: 'Evidence lab', icon: FlaskConical },
+        { href: '/methodology', label: 'Methodology', icon: BookOpen },
+      ],
+    });
+  else
+    groups.push({
+      title: 'Organization',
+      items: [
+        { href: '/org/settings', label: 'Organization settings', icon: Settings },
+        { href: '/account', label: 'My account', icon: UserRound },
+        { href: '/methodology', label: 'Methodology', icon: BookOpen },
+      ],
+    });
+  return groups;
 }
 
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const path = usePathname();
-  const nav = useNav();
+  const groups = useNav();
   return (
-    <ul className="space-y-0.5">
-      {nav.map(({ href, label, icon: Icon }) => {
-        const active = href === '/demo' ? path === '/demo' : path === href || path.startsWith(href + '/');
-        return (
-          <li key={href}>
-            <Link
-              href={href}
-              onClick={onNavigate}
-              aria-current={active ? 'page' : undefined}
-              className={cn(
-                'flex items-center gap-2.5 rounded px-2.5 py-2 text-sm font-medium transition-colors',
-                active ? 'bg-accent-soft text-accent' : 'text-ink-2 hover:bg-sunken hover:text-ink',
-              )}
-            >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden />
-              {label}
-            </Link>
-          </li>
-        );
-      })}
-      <li className="pt-3">
-        <Link href="/methodology" onClick={onNavigate} className="flex items-center gap-2.5 rounded px-2.5 py-2 text-sm text-ink-2 hover:bg-sunken hover:text-ink">
-          <BookOpen className="h-4 w-4" aria-hidden />
-          Methodology
-        </Link>
-      </li>
-    </ul>
+    <div className="space-y-5">
+      {groups.map((g) => (
+        <div key={g.title}>
+          <p className="px-2.5 pb-1 text-sm font-bold text-ink-2">{g.title}</p>
+          <ul className="space-y-0.5">
+            {g.items.map(({ href, label, icon: Icon }) => {
+              const active = href === '/demo' ? path === '/demo' : path === href || path.startsWith(href + '/');
+              return (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    onClick={onNavigate}
+                    aria-current={active ? 'page' : undefined}
+                    className={cn(
+                      'flex min-h-11 items-center gap-2.5 rounded border-l-4 px-2.5 text-base transition-colors',
+                      active ? 'border-accent bg-accent-soft font-bold text-ink' : 'border-transparent font-medium text-ink-2 hover:bg-sunken hover:text-ink',
+                    )}
+                  >
+                    <Icon className={cn('h-4 w-4 shrink-0', active && 'text-accent')} aria-hidden />
+                    {label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -106,10 +147,10 @@ function ModeBanner() {
       </div>
     );
   return (
-    <div className="flex flex-wrap items-center gap-2 text-sm">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base">
       <Badge tone="warn">Interactive demo · fictional data</Badge>
       <span className="text-ink-2">
-        <span className="font-medium text-ink">Charlotte Mobility Exchange</span> is fictional. Everything here is synthetic, stays in this browser, and never touches real records.
+        <span className="font-medium text-ink">Charlotte Mobility Exchange</span> is fictional. Changes stay in this browser.
       </span>
       <Button size="sm" variant="ghost" icon={<RotateCcw className="h-3.5 w-3.5" aria-hidden />} onClick={() => setConfirm(true)}>
         Reset demo data
@@ -143,7 +184,7 @@ function ShellInner({ children }: { children: ReactNode }) {
   }, [open]);
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
+    <div className="min-h-screen lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
       <aside className="hidden border-r border-line bg-surface lg:block">
         <div className="sticky top-0 flex h-screen flex-col px-3 py-4">
           <div className="px-2 pb-5">
@@ -180,22 +221,17 @@ function ShellInner({ children }: { children: ReactNode }) {
 
       <div className="min-w-0">
         <header className="sticky top-0 z-30 border-b border-line bg-bg/95 backdrop-blur">
-          <div className="flex items-center gap-3 px-4 py-2.5 lg:px-6">
-            <button type="button" className="rounded p-1.5 text-ink-2 hover:bg-sunken lg:hidden" onClick={() => setOpen(true)} aria-label="Open navigation" aria-expanded={open}>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 lg:flex-nowrap lg:px-6">
+            <button type="button" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded text-ink-2 hover:bg-sunken lg:hidden" onClick={() => setOpen(true)} aria-label="Open navigation" aria-expanded={open}>
               <Menu className="h-5 w-5" aria-hidden />
             </button>
             <div className="lg:hidden">
               <Brand href="/" />
             </div>
-            <div className="hidden min-w-0 flex-1 lg:block">
+            <div className="order-last w-full min-w-0 border-t border-line pt-2 lg:order-none lg:w-auto lg:flex-1 lg:border-0 lg:pt-0">
               <ModeBanner />
             </div>
-            <div className="ml-auto">
-              {base === '/demo' && <GuidedTour />}
-            </div>
-          </div>
-          <div className="border-t border-line px-4 py-2 lg:hidden">
-            <ModeBanner />
+            <div className="ml-auto">{base === '/demo' && <GuidedTour />}</div>
           </div>
         </header>
         <main id="main" className="px-4 py-6 lg:px-6 lg:py-7" tabIndex={-1}>
@@ -206,7 +242,7 @@ function ShellInner({ children }: { children: ReactNode }) {
           ) : (
             <div className="space-y-4" aria-busy="true" aria-label="Loading">
               <Skeleton className="h-8 w-64" />
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <div className="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4">
                 {Array.from({ length: 8 }, (_, i) => (
                   <Skeleton key={i} className="h-24" />
                 ))}

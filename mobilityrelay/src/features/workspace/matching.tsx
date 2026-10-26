@@ -4,7 +4,7 @@ import { useBase } from '@/lib/data/base';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeft, Check, PlayCircle, X } from 'lucide-react';
-import { Badge, Button, Card, CardHeader, EmptyState, PageHeader, Segmented, cn } from '@/components/ui/primitives';
+import { Badge, Button, Card, CardHeader, EmptyState, PageHeader, Segmented, Stat, cn } from '@/components/ui/primitives';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { CheckMark, fmtDateTime, fmtMiles, UrgencyBadge } from '@/components/status';
 import { ImpactExplorer } from '@/components/matching/impact-explorer';
@@ -64,7 +64,7 @@ export default function MatchingPage() {
   );
 
   useEffect(() => {
-    if (sel && window.matchMedia('(max-width: 1279px)').matches) panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (sel && window.matchMedia('(max-width: 1535px)').matches) panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [sel]);
 
   const doRun = async () => {
@@ -85,11 +85,23 @@ export default function MatchingPage() {
         title="Matching workspace"
         description="The optimizer assigns all eligible equipment across the whole waiting list at once. Every proposal is explained, and nothing is reserved until a coordinator approves it."
         actions={
-          <Button variant="primary" icon={<PlayCircle className="h-4 w-4" aria-hidden />} onClick={doRun} loading={running}>
+          <Button variant="primary" size="lg" icon={<PlayCircle className="h-5 w-5" aria-hidden />} onClick={doRun} loading={running}>
             {runRec ? 'Rerun matching' : 'Run matching'}
           </Button>
         }
       />
+
+      <section aria-label="Matching summary" className="mb-8 grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
+        <Stat label="Requests waiting" value={openReqs.length} sub="Verified and open" />
+        <Stat label="Eligible equipment" value={eligible.length} sub="Inspected, approved, available" />
+        <Stat label="People who can be matched" value={runRec ? runRec.metrics.filled : '—'} sub={runRec ? `First come would match ${runRec.fcfsMetrics.filled}` : 'Run matching to find out'} tone={runRec ? 'accent' : undefined} />
+        <div className="border-t-2 border-accent pt-3 pb-2">
+          <div className="text-base font-medium text-ink-2">Next step</div>
+          <p className="mt-1 text-lg font-bold text-ink">
+            {!runRec ? 'Run matching' : outdated ? 'Rerun matching: data changed' : runRec.proposals.filter((p) => p.status === 'proposed').length > 0 ? `Review ${runRec.proposals.filter((p) => p.status === 'proposed').length} proposed match${runRec.proposals.filter((p) => p.status === 'proposed').length === 1 ? '' : 'es'}` : 'All proposals decided'}
+          </p>
+        </div>
+      </section>
 
       {runRec && (
         <div className={cn('mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border px-4 py-2.5 text-sm', outdated ? 'border-warn/40 bg-warn-soft text-warn' : 'border-line bg-surface text-ink-2')} role="status">
@@ -101,7 +113,7 @@ export default function MatchingPage() {
         </div>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-[280px_minmax(0,1fr)_400px]">
+      <div className="grid gap-5 lg:grid-cols-[280px_minmax(0,1fr)] 2xl:grid-cols-[280px_minmax(0,1fr)_400px]">
         {/* Left: pool */}
         <Card className="self-start" aria-labelledby="pool-h">
           <div className="border-b border-line px-4 py-3">
@@ -260,8 +272,8 @@ export default function MatchingPage() {
         </div>
 
         {/* Right: explanation */}
-        <div ref={panelRef} className="scroll-mt-24 xl:sticky xl:top-20 xl:self-start">
-          <Card aria-labelledby="exp-h" className="xl:max-h-[calc(100vh-6rem)] xl:overflow-y-auto">
+        <div ref={panelRef} className="scroll-mt-24 lg:col-span-2 2xl:col-span-1 2xl:sticky 2xl:top-20 2xl:self-start">
+          <Card aria-labelledby="exp-h" className="2xl:max-h-[calc(100vh-6rem)] 2xl:overflow-y-auto">
             <div className="flex items-center justify-between border-b border-line px-4 py-3">
               <h2 id="exp-h" className="text-base font-bold">
                 Explanation

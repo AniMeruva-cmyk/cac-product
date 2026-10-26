@@ -51,10 +51,10 @@ export default function PolicyDashboard() {
         title="Policy and fairness"
         description="Priority weights are human policy choices, not facts. This page shows what each choice does to the same waiting list before anyone changes a setting. No policy here is presented as objectively fair or medically appropriate."
       />
-      <Card className="mb-5 p-4 text-base text-ink">
-        <p><b>Fixed for every policy:</b> (1) safety and size rules are never broken; (2) the plan always helps as many people as possible. Weights only decide <i>which</i> people are helped when there is a choice. That is why “People helped” is the same in every row: the priorities are lexicographic, not a trade-off between helping more people and helping urgent ones.</p>
-        <p className="mt-2 text-ink-2">The engine never uses age, health conditions, or any personal characteristic; requests contain only equipment needs, urgency set by staff, waiting time and town.</p>
-      </Card>
+      <div className="mb-8 max-w-3xl space-y-3 text-lg text-ink">
+        <p className="border-l-4 border-accent pl-4"><b>Fixed for every policy:</b> safety and size rules are never broken, and the plan always helps as many people as possible. Urgency, waiting time and distance are weighted preferences that only decide <i>which</i> people are helped when several plans help the same number. That is why “People helped” is the same in every row.</p>
+        <p className="pl-5 text-base text-ink-2">The engine never uses age, health conditions, or any personal characteristic; requests contain only equipment needs, urgency set by staff, waiting time and town.</p>
+      </div>
       <div className="overflow-x-auto rounded-md border border-line bg-surface" tabIndex={0} role="region" aria-label="Policy comparison table">
         <table className="w-full min-w-[820px] text-base">
           <caption className="sr-only">Outcomes of each priority policy on the demo waiting list</caption>

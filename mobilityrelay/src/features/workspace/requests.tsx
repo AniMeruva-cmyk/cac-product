@@ -103,7 +103,7 @@ export default function RequestsPage() {
           <EmptyState title="No requests match these filters">Clear a filter or add a request.</EmptyState>
         ) : (
           <>
-            <div className="hidden overflow-x-auto md:block">
+            <div className="relative hidden overflow-x-auto md:block">
               <table className="w-full text-sm">
                 <caption className="sr-only">Recipient requests</caption>
                 <thead>
