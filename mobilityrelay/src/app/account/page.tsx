@@ -32,7 +32,7 @@ function Overview({ sb, email }: { sb: SupabaseClient; email: string }) {
   return (
     <>
       <PageHeader title="Your account" description={`Signed in as ${email}.`} />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4">
         <Stat label="Active donations" value={activeDon.length} sub={`${pendingDon.length} awaiting inspection`} href="/account/donations" />
         <Stat label="Donations handed off" value={handedOff.length} tone={handedOff.length ? 'accent' : undefined} href="/account/donations" />
         <Stat label="Open requests" value={openReq.length} sub={`${matched.length} with equipment set aside`} href="/account/requests" />

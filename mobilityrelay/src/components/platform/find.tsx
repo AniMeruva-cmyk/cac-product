@@ -118,7 +118,7 @@ export function FindEquipment({ initialView = 'list' }: { initialView?: 'list' |
 
   return (
     <div className="space-y-6">
-      <section aria-labelledby="find-q" className="rounded-md border border-line bg-surface p-4 sm:p-5">
+      <section aria-labelledby="find-q" className="border-y border-line bg-surface px-4 py-6 sm:px-6">
         <h2 id="find-q" className="sr-only">Search</h2>
         <div className="grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
           <Field label={t('find.q.type')} htmlFor="f-t">
@@ -137,9 +137,9 @@ export function FindEquipment({ initialView = 'list' }: { initialView?: 'list' |
             <Checkbox label={t('find.q.delivery')} checked={p.delivery} onChange={(v) => update({ delivery: v })} />
           </div>
         </div>
-        <details className="mt-4 rounded-md border border-line" open={!!(p.q || p.minCapacity || p.seatWidth || p.minCondition || p.foldable || p.radius)}>
-          <summary className="flex min-h-12 cursor-pointer items-center px-4 text-base font-bold text-ink">{t('find.more')}</summary>
-          <div className="grid gap-4 border-t border-line p-4 md:grid-cols-2">
+        <details className="mt-5 border-t border-line" open={!!(p.q || p.minCapacity || p.seatWidth || p.minCondition || p.foldable || p.radius)}>
+          <summary className="flex min-h-12 cursor-pointer items-center text-base font-bold text-accent">{t('find.more')}</summary>
+          <div className="grid gap-4 pb-2 pt-2 md:grid-cols-2">
             {center && (
               <Field label="Within (miles)" htmlFor="f-r">
                 <Select id="f-r" value={p.radius ?? ''} onChange={(e) => update({ radius: e.target.value })}>
@@ -214,7 +214,7 @@ export function FindEquipment({ initialView = 'list' }: { initialView?: 'list' |
         {!rows && !err && <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-72" />)}</div>}
         {rows && !rows.length && (
           <Card>
-            <EmptyState title="Nothing matches right now" action={<Link href="/account/requests/new" className="font-medium text-accent hover:underline">Ask an organization instead</Link>}>
+            <EmptyState title="Nothing matches right now" action={<Link href="/account/requests/new" className="btn-primary">Ask an organization instead</Link>}>
               Listings appear only after a verified organization inspects and approves an item, so this list can be short. You can still submit a request: organizations match requests as new equipment arrives.
             </EmptyState>
           </Card>

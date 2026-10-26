@@ -51,7 +51,7 @@ test('equipment can be added, starts pending, and can be approved; data persists
   await page.reload();
   await page.getByLabel('Search equipment').fill('E2E test walker');
   await expect(page.getByRole('cell', { name: 'EQ-1049', exact: true })).toBeVisible();
-  await expect(page.getByRole('row', { name: /EQ-1049/ }).getByText('Approved')).toBeVisible();
+  await expect(page.getByRole('row', { name: /EQ-1049/ }).getByText('Ready for matching')).toBeVisible();
 });
 
 test('validation rejects bad input and identifying details', async ({ page }) => {

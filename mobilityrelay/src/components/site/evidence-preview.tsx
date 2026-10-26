@@ -23,7 +23,7 @@ export function EvidencePreview() {
       ]
     : [];
   return (
-    <div className="rounded-lg border border-line bg-surface shadow-card">
+    <div className="overflow-x-auto rounded border border-line bg-surface" tabIndex={0} role="region" aria-label="Evidence summary">
       <table className="w-full text-sm tabular">
         <caption className="border-b border-line px-4 py-3 text-left text-sm text-ink-2">
           200 simulated scenarios, 24 items and 32 requests each, seeds 2026–2225. Computed in your browser just now{x ? '' : '…'}

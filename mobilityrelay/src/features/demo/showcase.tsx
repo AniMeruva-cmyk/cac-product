@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pause, Play, RotateCcw } from 'lucide-react';
-import { Badge, Button, Card, CardHeader, Checkbox, Field, Input, PageHeader, Select } from '@/components/ui/primitives';
+import { Badge, Button, Card, CardHeader, Checkbox, Field, Input, PageHeader, Select, cn } from '@/components/ui/primitives';
 import { AssignmentExplorer } from '@/components/matching/assignment-explorer';
 import { useWorkspace } from '@/lib/data/workspace';
 import { engineInput } from '@/lib/domain/engine-adapter';
@@ -44,32 +44,38 @@ export default function Showcase() {
   return (
     <>
       <PageHeader title="Judge showcase" description="Six short scenes showing what MobilityRelay does and how we know it works. Everything runs in your browser on fictional data; every number is computed live by the real code." />
-      <nav aria-label="Scenes" className="mb-4">
-        <ol className="flex flex-wrap gap-2">
-          {SCENES.map((s2, k) => (
-            <li key={s2.id}>
-              <button
-                type="button"
-                onClick={() => { setAll(false); setI(k); }}
-                aria-current={!all && k === i ? 'step' : undefined}
-                className={`min-h-11 rounded-md border-2 px-3 text-base font-medium ${!all && k === i ? 'border-accent bg-accent-soft text-ink' : 'border-line bg-surface text-ink hover:border-ink-3'}`}
-              >
-                {k + 1}. {s2.title}
-              </button>
-            </li>
-          ))}
-          <li>
-            <button type="button" onClick={() => setAll(!all)} aria-pressed={all} className="min-h-11 rounded-md border-2 border-line bg-surface px-3 text-base font-medium text-ink hover:border-ink-3">
-              {all ? 'Show one scene at a time' : 'Show all scenes'}
-            </button>
-          </li>
+      <nav aria-label="Scenes" className="mb-8">
+        <ol className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-3 xl:grid-cols-6">
+          {SCENES.map((s2, k) => {
+            const cur = !all && k === i;
+            const done = !all && k < i;
+            return (
+              <li key={s2.id}>
+                <button
+                  type="button"
+                  onClick={() => { setAll(false); setI(k); }}
+                  aria-current={cur ? 'step' : undefined}
+                  className={cn(
+                    'flex h-full min-h-12 w-full items-start gap-2 border-t-4 pt-2 text-left text-base transition-colors hover:text-ink',
+                    cur ? 'border-accent font-bold text-ink' : done ? 'border-accent/40 text-ink-2' : 'border-line text-ink-2',
+                  )}
+                >
+                  <span className={cn('font-mono tabular', cur && 'text-accent')}>{k + 1}.</span>
+                  <span>{s2.title}</span>
+                </button>
+              </li>
+            );
+          })}
         </ol>
+        <button type="button" onClick={() => setAll(!all)} aria-pressed={all} className="link mt-3 inline-flex min-h-11 items-center text-base">
+          {all ? 'Show one scene at a time' : 'Show all scenes'}
+        </button>
       </nav>
       {!all && (
-        <div className="mb-5 rounded-md border-l-4 border-accent bg-surface p-4" aria-live="polite">
-          <p className="text-sm font-bold text-accent">Scene {i + 1} of {SCENES.length}</p>
-          <p className="text-xl font-bold text-ink">{scene.title}</p>
-          <p className="mt-1 text-lg text-ink-2">{scene.caption}</p>
+        <div className="mb-6" aria-live="polite">
+          <p className="text-base font-bold text-accent">Scene {i + 1} of {SCENES.length}</p>
+          <p className="mt-1 text-2xl font-bold tracking-tight text-ink">{scene.title}</p>
+          <p className="mt-2 max-w-3xl text-lg text-ink-2">{scene.caption}</p>
         </div>
       )}
       <div className="space-y-8">{all ? SCENES.map((s2) => <div key={s2.id}>{body[s2.id]}</div>) : body[scene.id]}</div>

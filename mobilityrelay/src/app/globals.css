@@ -174,3 +174,6 @@ html[data-motion='reduce'] *::after {
 .btn-secondary { @apply border-2 border-ink/80 bg-transparent text-ink hover:bg-ink/5; }
 h1, h2, h3 { text-wrap: balance; }
 p { text-wrap: pretty; }
+
+/* Grid items may shrink below their content width, so long words and charts never push the page sideways. */
+.grid > * { min-width: 0; }

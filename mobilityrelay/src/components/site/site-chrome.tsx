@@ -49,32 +49,22 @@ export function SiteHeader() {
   const active = (href: string) => path === href || path.startsWith(href + '/');
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg/95 backdrop-blur">
-      <div className="mx-auto flex min-h-[4.5rem] max-w-6xl items-center gap-3 px-4 sm:px-6">
+      {/* Two rows on wide screens (utilities, then tasks) so long Spanish labels and
+          extra-large text wrap gracefully instead of overflowing; one row plus a menu below lg. */}
+      <div className="mx-auto flex min-h-[4.5rem] max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 sm:px-6">
         <Brand />
-        <nav aria-label={t('nav.menu.open')} className="ml-4 hidden items-center gap-1 xl:flex">
-          {LINKS.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              aria-current={active(l.href) ? 'page' : undefined}
-              className={cn('inline-flex min-h-11 items-center rounded px-3 text-base hover:bg-sunken', active(l.href) ? 'font-bold text-ink underline decoration-2 underline-offset-8' : 'font-medium text-ink')}
-            >
-              {t(l.key)}
-            </Link>
-          ))}
-        </nav>
-        <div className="ml-auto flex items-center gap-1">
-          <div className="hidden lg:flex lg:items-center lg:gap-1">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
+          <div className="hidden lg:flex lg:flex-wrap lg:items-center lg:gap-1">
             <DisplaySettings compact />
             <LanguageSwitch />
             <AccountLink />
           </div>
-          <Link href="/demo" className="hidden min-h-11 items-center rounded border-2 border-accent px-3 text-base font-bold text-accent hover:bg-accent-soft sm:inline-flex">
+          <Link href="/demo" className="hidden min-h-11 items-center whitespace-nowrap rounded border-2 border-accent px-3 text-base font-bold text-accent hover:bg-accent-soft sm:inline-flex">
             {t('nav.demo')}
           </Link>
           <button
             type="button"
-            className="inline-flex min-h-11 items-center gap-2 rounded border-2 border-line px-3 text-base font-bold text-ink hover:bg-sunken xl:hidden"
+            className="inline-flex min-h-11 items-center gap-2 rounded border-2 border-line px-3 text-base font-bold text-ink hover:bg-sunken lg:hidden"
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
             aria-controls="site-menu"
@@ -84,8 +74,26 @@ export function SiteHeader() {
           </button>
         </div>
       </div>
+      <nav aria-label={t('nav.menu.open')} className="hidden border-t border-line lg:block">
+        <ul className="mx-auto flex max-w-6xl flex-wrap gap-x-2 px-4 sm:px-6">
+          {LINKS.map((l) => (
+            <li key={l.href}>
+              <Link
+                href={l.href}
+                aria-current={active(l.href) ? 'page' : undefined}
+                className={cn(
+                  '-mb-px inline-flex min-h-12 items-center border-b-4 px-3 text-base hover:bg-sunken',
+                  active(l.href) ? 'border-accent font-bold text-ink' : 'border-transparent font-medium text-ink',
+                )}
+              >
+                {t(l.key)}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
       {open && (
-        <nav id="site-menu" aria-label={t('nav.menu.open')} className="border-t border-line bg-surface px-4 py-3 xl:hidden">
+        <nav id="site-menu" aria-label={t('nav.menu.open')} className="border-t border-line bg-surface px-4 py-3 lg:hidden">
           <ul className="space-y-1">
             {LINKS.map((l) => (
               <li key={l.href}>

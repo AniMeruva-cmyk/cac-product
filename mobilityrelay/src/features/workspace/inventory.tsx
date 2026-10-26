@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pencil, Plus, Search } from 'lucide-react';
 import { Card, EmptyState, Input, PageHeader, Select, Button } from '@/components/ui/primitives';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
-import { AvailabilityBadge, fmtDate, InspectionBadge } from '@/components/status';
+import { AvailabilityBadge, EquipmentStatusBadge, fmtDate, InspectionBadge } from '@/components/status';
 import { EquipmentForm } from '@/components/equipment-form';
 import { InspectionPanel } from '@/components/inspection-panel';
 import { History } from '@/components/history';
@@ -81,11 +81,16 @@ export default function InventoryPage() {
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" aria-hidden />
             <Input id="inv-q" placeholder="Search ID, type, description, region…" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
           </div>
-          <Filter id="f-type" label="Type" value={type} onChange={setType} options={EQUIPMENT_TYPES.map((t) => [t, t])} />
           <Filter id="f-insp" label="Inspection" value={inspection} onChange={setInspection} options={INSPECTION_STATUSES.map((t) => [t, INSPECTION_LABEL[t]])} />
-          <Filter id="f-avail" label="Availability" value={availability} onChange={setAvailability} options={AVAILABILITY_STATUSES.map((t) => [t, AVAILABILITY_LABEL[t]])} />
-          <Filter id="f-region" label="Region" value={region} onChange={setRegion} options={REGION_NAMES.map((t) => [t, t])} />
-          <Filter id="f-sort" label="Sort" value={sort} onChange={(v) => setSort(v as SortKey)} options={[['id', 'ID'], ['received', 'Newest received'], ['type', 'Type']]} noAll />
+          <details className="w-full" open={type !== 'all' || availability !== 'all' || region !== 'all' || sort !== 'id' ? true : undefined}>
+            <summary className="inline-flex min-h-11 cursor-pointer items-center text-base font-bold text-accent">More filters and sorting</summary>
+            <div className="mt-3 flex flex-wrap items-end gap-3">
+              <Filter id="f-type" label="Type" value={type} onChange={setType} options={EQUIPMENT_TYPES.map((t) => [t, t])} />
+              <Filter id="f-avail" label="Availability" value={availability} onChange={setAvailability} options={AVAILABILITY_STATUSES.map((t) => [t, AVAILABILITY_LABEL[t]])} />
+              <Filter id="f-region" label="Region" value={region} onChange={setRegion} options={REGION_NAMES.map((t) => [t, t])} />
+              <Filter id="f-sort" label="Sort" value={sort} onChange={(v) => setSort(v as SortKey)} options={[['id', 'ID'], ['received', 'Newest received'], ['type', 'Type']]} noAll />
+            </div>
+          </details>
         </div>
         {pendingCount > 0 && inspection !== 'pending' && (
           <p className="border-b border-line bg-warn-soft px-4 py-2 text-sm text-warn">
@@ -102,38 +107,36 @@ export default function InventoryPage() {
           <EmptyState title="No equipment matches these filters">Clear a filter or add a donated item.</EmptyState>
         ) : (
           <>
-            <div className="hidden overflow-x-auto md:block">
-              <table className="w-full text-sm">
+            <div className="relative hidden overflow-x-auto md:block">
+              <table className="w-full text-base">
                 <caption className="sr-only">Equipment inventory</caption>
                 <thead>
-                  <tr className="border-b border-line text-left text-sm text-ink-2">
-                    <th scope="col" className="px-4 py-2 font-medium">ID</th>
-                    <th scope="col" className="px-4 py-2 font-medium">Equipment</th>
-                    <th scope="col" className="px-4 py-2 font-medium">Specs</th>
-                    <th scope="col" className="px-4 py-2 font-medium">Region</th>
-                    <th scope="col" className="px-4 py-2 font-medium">Inspection</th>
-                    <th scope="col" className="px-4 py-2 font-medium">Availability</th>
-                    <th scope="col" className="px-4 py-2 font-medium">Received</th>
+                  <tr className="border-b-2 border-line text-left text-sm text-ink">
+                    <th scope="col" className="px-4 py-3 font-bold">Equipment</th>
+                    <th scope="col" className="px-4 py-3 font-bold">Status</th>
+                    <th scope="col" className="px-4 py-3 font-bold">Size and capacity</th>
+                    <th scope="col" className="px-4 py-3 font-bold">Region</th>
+                    <th scope="col" className="px-4 py-3 font-bold">Received</th>
+                    <th scope="col" className="px-4 py-3 font-bold">ID</th>
                     <th scope="col" className="px-4 py-2"><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   {pg.slice.map((e) => (
                     <tr key={e.id} className="border-b border-line last:border-0 hover:bg-sunken/60">
-                      <td className="px-4 py-2.5 font-mono text-sm">{e.id}</td>
-                      <td className="max-w-[280px] px-4 py-2.5">
-                        <div className="font-medium text-ink">{e.type}</div>
-                        <div className="truncate text-xs text-ink-3">{e.description}</div>
+                      <td className="max-w-[300px] px-4 py-3">
+                        <div className="text-base font-bold text-ink">{e.type}</div>
+                        <div className="truncate text-sm text-ink-2">{e.description}</div>
                       </td>
-                      <td className="px-4 py-2.5 tabular text-ink-2">
-                        {e.weightCapacity} lb{e.seatWidth ? ` · ${e.seatWidth}"` : ''}
-                        <div className="text-xs text-ink-3">{e.condition}</div>
+                      <td className="px-4 py-3"><EquipmentStatusBadge inspection={e.inspection} availability={e.availability} note /></td>
+                      <td className="px-4 py-3 tabular text-ink-2">
+                        {e.weightCapacity} lb{e.seatWidth ? ` · ${e.seatWidth}" seat` : ''}
+                        <div className="text-sm text-ink-2">{e.condition}</div>
                       </td>
-                      <td className="px-4 py-2.5 text-ink-2">{e.region}</td>
-                      <td className="px-4 py-2.5"><InspectionBadge s={e.inspection} /></td>
-                      <td className="px-4 py-2.5"><AvailabilityBadge s={e.availability} /></td>
-                      <td className="px-4 py-2.5 text-ink-2">{fmtDate(e.receivedAt)}</td>
-                      <td className="px-4 py-2.5 text-right">
+                      <td className="px-4 py-3 text-ink-2">{e.region}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-ink-2">{fmtDate(e.receivedAt)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 font-mono text-sm text-ink-2">{e.id}</td>
+                      <td className="px-4 py-3 text-right">
                         <Button size="sm" variant={e.inspection === 'pending' ? 'primary' : 'secondary'} onClick={() => setSelected(e.id)} aria-label={`${e.inspection === 'pending' ? 'Inspect' : 'Open'} ${e.id}`}>
                           {e.inspection === 'pending' ? 'Inspect' : 'Open'}
                         </Button>
@@ -147,16 +150,15 @@ export default function InventoryPage() {
               {pg.slice.map((e) => (
                 <li key={e.id}>
                   <button type="button" onClick={() => setSelected(e.id)} className="w-full px-4 py-3 text-left hover:bg-sunken/60">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-base font-bold">{e.type}</span>
                       <span className="font-mono text-sm text-ink-2">{e.id}</span>
-                      <span className="font-medium">{e.type}</span>
                     </div>
-                    <div className="mt-0.5 text-xs text-ink-3">
+                    <div className="mt-0.5 text-sm text-ink-2">
                       {e.weightCapacity} lb{e.seatWidth ? ` · ${e.seatWidth}"` : ''} · {e.region} · {e.condition}
                     </div>
-                    <div className="mt-1.5 flex flex-wrap gap-1">
-                      <InspectionBadge s={e.inspection} />
-                      <AvailabilityBadge s={e.availability} />
+                    <div className="mt-1.5">
+                      <EquipmentStatusBadge inspection={e.inspection} availability={e.availability} note />
                     </div>
                   </button>
                 </li>
@@ -242,6 +244,8 @@ function EquipmentDetail({ id, onClose }: { id: string | null; onClose: () => vo
         <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+              <dt className="text-ink-2">Status</dt>
+              <dd><EquipmentStatusBadge inspection={e.inspection} availability={e.availability} note /></dd>
               <dt className="text-ink-2">Inspection</dt>
               <dd><InspectionBadge s={e.inspection} /></dd>
               <dt className="text-ink-2">Availability</dt>

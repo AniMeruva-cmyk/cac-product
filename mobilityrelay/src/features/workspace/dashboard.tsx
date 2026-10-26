@@ -52,7 +52,7 @@ export default function DashboardPage() {
           </Button>
         }
       />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4">
         <Stat label="Approved, available equipment" value={m.approvedAvailable} sub="Eligible for matching" href={base + "/inventory?inspection=approved&availability=available"} />
         <Stat label="Pending inspections" value={m.pendingInspection} tone={m.pendingInspection ? 'warn' : undefined} sub="Never matched until approved" href={base + "/inventory?inspection=pending"} />
         <Stat label="Active requests" value={m.activeRequests} sub={`${m.matchableRequests} verified · ${m.unverifiedRequests} unverified`} href={base + "/requests"} />

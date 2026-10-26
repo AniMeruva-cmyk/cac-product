@@ -37,6 +37,31 @@ export function AvailabilityBadge({ s }: { s: Availability }) {
   return <Badge tone={tone}>{AVAILABILITY_LABEL[s]}</Badge>;
 }
 
+/**
+ * One plain-language status for an item, combining inspection and availability
+ * (presentation only; the underlying fields and matching rules are unchanged).
+ * Only "Ready for matching" items can enter matching.
+ */
+export function equipmentStatus(inspection: InspectionStatus, availability: Availability): { label: string; tone: Parameters<typeof Badge>[0]['tone']; matchable: boolean } {
+  if (availability === 'withdrawn') return { label: 'Withdrawn', tone: 'neutral', matchable: false };
+  if (inspection === 'rejected') return { label: 'Not approved', tone: 'danger', matchable: false };
+  if (inspection === 'pending') return { label: 'Awaiting inspection', tone: 'warn', matchable: false };
+  if (availability === 'available') return { label: 'Ready for matching', tone: 'accent', matchable: true };
+  if (availability === 'reserved') return { label: 'Reserved', tone: 'info', matchable: false };
+  if (availability === 'handed_off') return { label: 'Handed off', tone: 'neutral', matchable: false };
+  return { label: 'Temporarily unavailable', tone: 'warn', matchable: false };
+}
+
+export function EquipmentStatusBadge({ inspection, availability, note }: { inspection: InspectionStatus; availability: Availability; note?: boolean }) {
+  const st = equipmentStatus(inspection, availability);
+  return (
+    <span className="inline-flex flex-col items-start gap-0.5">
+      <Badge tone={st.tone}>{st.label}</Badge>
+      {note && !st.matchable && (inspection !== 'approved' || availability === 'unavailable') && <span className="text-xs text-ink-2">Cannot be matched</span>}
+    </span>
+  );
+}
+
 export function RequestStatusBadge({ s, v }: { s: RequestStatus; v?: Verification }) {
   const tone = s === 'active' ? 'outline' : s === 'reserved' ? 'info' : s === 'fulfilled' ? 'accent' : 'neutral';
   return (
