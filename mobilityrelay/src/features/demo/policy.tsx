@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Card, CardHeader, Field, Input, PageHeader } from '@/components/ui/primitives';
 import { useWorkspace } from '@/lib/data/workspace';
 import { engineInput } from '@/lib/domain/engine-adapter';
-import { computeMetrics, explainUnmatched, optimize, LEGACY_WEIGHTS, type AllocationResult, type EngineItem, type EngineRequest, type Weights } from '@/lib/engine';
+import { computeMetrics, diffAssignments, explainUnmatched, optimize, LEGACY_WEIGHTS, type AllocationResult, type EngineItem, type EngineRequest, type Weights } from '@/lib/engine';
 
 type W = Pick<Weights, 'urgency' | 'waiting' | 'mile' | 'seatInch'>;
 const PRESETS: { name: string; why: string; w: W }[] = [
@@ -66,6 +66,7 @@ export default function PolicyDashboard() {
               <th scope="col" className="px-3 py-2 font-medium">Waited 30+ days, helped</th>
               <th scope="col" className="px-3 py-2 font-medium">Average / longest trip</th>
               <th scope="col" className="px-3 py-2 font-medium">Equipment used</th>
+              <th scope="col" className="px-3 py-2 font-medium">Still waiting</th>
               <th scope="col" className="px-3 py-2 font-medium">Different from original</th>
             </tr>
           </thead>
@@ -78,6 +79,7 @@ export default function PolicyDashboard() {
                 <td className="px-3 py-2">{x.longServed} of {x.longTotal}</td>
                 <td className="px-3 py-2">{x.m.avgMiles.toFixed(1)} / {x.maxMiles.toFixed(1)} mi</td>
                 <td className="px-3 py-2">{x.m.filled} of {x.m.eligibleItems}</td>
+                <td className="px-3 py-2">{x.m.open - x.m.filled}</td>
                 <td className="px-3 py-2">{changedVsBase(x.r)} {changedVsBase(x.r) === 1 ? "assignment" : "assignments"}</td>
               </tr>
             ))}
@@ -102,6 +104,10 @@ export default function PolicyDashboard() {
             ))}
           </div>
         </Card>
+        <Card className="lg:col-span-2">
+          <CardHeader title="Who your custom policy affects" description="Compared with the original policy on the same list. The number of people helped never changes; who is helped can." />
+          <WhoChanges base={base.r} custom={rows[rows.length - 1]!.x.r} requests={requests} />
+        </Card>
         <Card>
           <CardHeader title="Why are urgent requests left unmatched?" description="Under the original policy, on this data." />
           <div className="space-y-2 p-4 text-base">
@@ -125,5 +131,30 @@ export default function PolicyDashboard() {
       </div>
       <p className="mt-4 text-sm text-ink-2">Synthetic demo data. These results describe this fictional waiting list only.</p>
     </>
+  );
+}
+
+function WhoChanges({ base, custom, requests }: { base: AllocationResult; custom: AllocationResult; requests: EngineRequest[] }) {
+  const d = diffAssignments(base, custom);
+  const label = (id: string) => {
+    const q = requests.find((x) => x.id === id);
+    return q ? `${id} (${['', 'routine', 'soon', 'urgent'][q.urgency]}, waiting ${q.waitingDays} days)` : id;
+  };
+  if (!d.gained.length && !d.lost.length && !d.changed.length) return <p className="p-4 text-base text-ink-2">No one is affected: this policy gives the same assignments as the original.</p>;
+  return (
+    <div className="grid gap-4 p-4 text-base sm:grid-cols-3" aria-live="polite">
+      <div>
+        <p className="font-bold text-accent">Now helped ({d.gained.length})</p>
+        <ul className="mt-1 space-y-1">{d.gained.map((id) => <li key={id}>{label(id)}</li>)}</ul>
+      </div>
+      <div>
+        <p className="font-bold text-danger">No longer helped ({d.lost.length})</p>
+        <ul className="mt-1 space-y-1">{d.lost.map((id) => <li key={id}>{label(id)}</li>)}</ul>
+      </div>
+      <div>
+        <p className="font-bold text-ink">Different item ({d.changed.length})</p>
+        <ul className="mt-1 space-y-1">{d.changed.map((c) => <li key={c.requestId}>{label(c.requestId)}: {c.from} → {c.to}</li>)}</ul>
+      </div>
+    </div>
   );
 }
