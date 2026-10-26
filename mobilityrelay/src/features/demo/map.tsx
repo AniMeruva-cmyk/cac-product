@@ -48,9 +48,9 @@ export default function DemoMap() {
       </div>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <MapView className="h-[520px]" label="Demo equipment and requests" points={points} lines={lines} />
-        <Card className="max-h-[520px] overflow-y-auto">
-          <h2 className="border-b border-line px-4 py-3 text-sm font-bold">{lines.length} matches</h2>
-          <ul className="divide-y divide-line text-sm">
+        <Card>
+          <h2 id="match-list-h" className="border-b border-line px-4 py-3 text-sm font-bold">{lines.length} matches</h2>
+          <ul tabIndex={0} aria-labelledby="match-list-h" className="max-h-[470px] divide-y divide-line overflow-y-auto text-sm">
             {pairs.map((p) => (
               <li key={p.itemId + p.requestId} className="px-4 py-2">{p.itemId} → {p.requestId} <span className="text-ink-3">· {p.miles.toFixed(1)} mi</span></li>
             ))}

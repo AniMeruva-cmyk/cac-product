@@ -4,10 +4,10 @@ import { expect, test, type Page } from '@playwright/test';
 
 
 async function freshDemo(page: Page) {
-  await page.goto('/dashboard');
+  await page.goto('/demo/dashboard');
   await page.evaluate(() => localStorage.clear());
-  await page.goto('/dashboard');
-  await expect(page.getByText('Demo mode').first()).toBeVisible();
+  await page.goto('/demo/dashboard');
+  await expect(page.getByText('Interactive demo · fictional data').first()).toBeVisible();
 }
 
 test('landing page loads and the live preview switches methods', async ({ page }) => {
@@ -19,8 +19,8 @@ test('landing page loads and the live preview switches methods', async ({ page }
   await expect(page.getByText(/5 of 6/).first()).toBeVisible();
   // README experiment computed live in the browser
   await expect(page.getByText('21.05')).toBeVisible({ timeout: 15000 });
-  await page.getByRole('link', { name: /Explore live demo/ }).first().click();
-  await expect(page).toHaveURL(/\/dashboard/);
+  await page.getByRole('link', { name: /Explore the interactive demo/ }).first().click();
+  await expect(page).toHaveURL(/\/demo$/);
 });
 
 test('demo opens with the fictional organization and computed metrics', async ({ page }) => {
@@ -32,7 +32,7 @@ test('demo opens with the fictional organization and computed metrics', async ({
 
 test('equipment can be added, starts pending, and can be approved; data persists after refresh', async ({ page }) => {
   await freshDemo(page);
-  await page.goto('/inventory');
+  await page.goto('/demo/inventory');
   await page.getByRole('button', { name: 'Add equipment' }).click();
   const dlg = page.getByRole('dialog', { name: 'Add donated equipment' });
   await dlg.getByLabel('Equipment type').selectOption('Walker');
@@ -54,7 +54,7 @@ test('equipment can be added, starts pending, and can be approved; data persists
 
 test('validation rejects bad input and identifying details', async ({ page }) => {
   await freshDemo(page);
-  await page.goto('/requests');
+  await page.goto('/demo/requests');
   await page.getByRole('button', { name: 'Add request' }).click();
   const dlg = page.getByRole('dialog', { name: 'Add recipient request' });
   await dlg.getByLabel('Initials or pseudonym').fill('John Smith');
@@ -72,7 +72,7 @@ test('validation rejects bad input and identifying details', async ({ page }) =>
 
 test('matching runs, explains a proposal, and an approved assignment completes the handoff workflow', async ({ page }) => {
   await freshDemo(page);
-  await page.goto('/matching');
+  await page.goto('/demo/matching');
   await page.getByRole('button', { name: 'Run matching' }).first().click();
   await expect(page.getByText(/RUN-1/).first()).toBeVisible();
   await expect(page.getByText(/29 proposed for 40 open requests \(first-come would fill 26\)/)).toBeVisible();
@@ -84,7 +84,7 @@ test('matching runs, explains a proposal, and an approved assignment completes t
   await page.getByRole('button', { name: 'Approve assignment' }).click();
   await expect(page.getByText(/HO-3006 created and the item is held/).first()).toBeVisible();
 
-  await page.goto('/handoffs');
+  await page.goto('/demo/handoffs');
   await expect(page.getByRole('heading', { name: 'HO-3006' })).toBeVisible();
   await page.getByRole('article').filter({ hasText: 'HO-3006' }).getByRole('button', { name: 'Reserve pickup' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Reserve' }).click();
@@ -101,7 +101,7 @@ test('matching runs, explains a proposal, and an approved assignment completes t
 
 test('impact explorer compares a manual override with the optimized plan', async ({ page }) => {
   await freshDemo(page);
-  await page.goto('/matching');
+  await page.goto('/demo/matching');
   await page.getByRole('button', { name: 'Run matching' }).first().click();
   // RQ-2001 (D.P.) waits longest; the optimizer gives the only 17"-compatible chair to urgent RQ-2002 instead.
   await page.getByRole('button', { name: /RQ-2002 L\.W\./ }).first().click();
@@ -113,7 +113,7 @@ test('impact explorer compares a manual override with the optimized plan', async
 
 test('compare page runs both methods on the same data', async ({ page }) => {
   await freshDemo(page);
-  await page.goto('/compare');
+  await page.goto('/demo/compare');
   const row = page.getByRole('row', { name: /^Requests filled/ });
   await expect(row).toContainText('26');
   await expect(row).toContainText('29');
@@ -140,7 +140,7 @@ test('evidence lab reproduces the published README experiment exactly', async ({
 
 test('reset demo restores the original dataset', async ({ page }) => {
   await freshDemo(page);
-  await page.goto('/inventory');
+  await page.goto('/demo/inventory');
   await page.getByRole('button', { name: 'Add equipment' }).click();
   const dlg = page.getByRole('dialog', { name: 'Add donated equipment' });
   await dlg.getByLabel('Equipment type').selectOption('Walker');
@@ -166,7 +166,7 @@ test('guided demo tracks real actions', async ({ page }) => {
   await expect(page.getByText('2. Approve an eligible item (done)')).toBeAttached();
 });
 
-for (const path of ['/', '/dashboard', '/inventory', '/requests', '/matching', '/compare', '/evidence', '/handoffs', '/audit', '/methodology', '/login']) {
+for (const path of ['/', '/demo', '/demo/showcase', '/demo/donor', '/demo/recipient', '/demo/map', '/demo/dashboard', '/demo/inventory', '/demo/requests', '/demo/matching', '/demo/compare', '/evidence', '/demo/handoffs', '/demo/audit', '/methodology', '/login', '/signup', '/find', '/organizations', '/donate', '/how-it-works', '/about', '/privacy', '/account', '/org/register']) {
   test(`no serious accessibility violations on ${path}`, async ({ page }) => {
     await page.goto(path);
     await page.waitForLoadState('networkidle');

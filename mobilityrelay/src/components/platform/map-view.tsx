@@ -13,6 +13,8 @@ export interface MapPoint {
 }
 
 const STYLE = 'https://tiles.openfreemap.org/styles/positron';
+/** Used when the tile server is unreachable: pins and routes still render on a plain background. */
+const FALLBACK_STYLE = { version: 8 as const, sources: {}, layers: [{ id: 'bg', type: 'background' as const, paint: { 'background-color': '#e9efec' } }] };
 const COLORS: Record<NonNullable<MapPoint['kind']>, string> = { org: '#1d4ed8', item: '#0f766e', request: '#b45309', you: '#7c3aed' };
 
 /**
@@ -44,7 +46,13 @@ export function MapView({ points, center, zoom = 8, radiusMiles, className, labe
         const c = center ?? (points[0] ? [points[0].lng, points[0].lat] : [-80.84, 35.23]);
         const map = new ml.Map({ container: ref.current, style: STYLE, center: c as [number, number], zoom, attributionControl: { compact: true }, cooperativeGestures: true });
         map.addControl(new ml.NavigationControl({ showCompass: false }), 'top-right');
-        map.on('error', (e) => { if (!map.loaded()) setFailed(e.error?.message ?? 'Map tiles could not load'); });
+        let fellBack = false;
+        map.on('error', (e) => {
+          if (fellBack || map.loaded()) return;
+          fellBack = true;
+          setFailed(e.error?.message ?? 'Map tiles could not load');
+          map.setStyle(FALLBACK_STYLE);
+        });
         map.on('load', () => setReady(true));
         mapRef.current = map;
       } catch (e) {
@@ -102,9 +110,9 @@ export function MapView({ points, center, zoom = 8, radiusMiles, className, labe
   }, [center]);
 
   return (
-    <div className={className}>
+    <div className={`relative ${className ?? ''}`}>
       <div ref={ref} role="region" aria-label={`${label} (map; the same information is listed on this page)`} className="h-full min-h-[320px] w-full overflow-hidden rounded-md border border-line bg-sunken" />
-      {failed && <p role="status" className="mt-2 text-sm text-ink-2">The map could not load ({failed}). Everything shown on the map is also in the list.</p>}
+      {failed && <p role="status" className="absolute bottom-2 left-2 right-12 rounded bg-surface/90 px-2 py-1 text-xs text-ink-2">Street map unavailable; showing pins without background tiles. Everything here is also in the list.</p>}
     </div>
   );
 }

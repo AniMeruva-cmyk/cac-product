@@ -92,26 +92,26 @@ export function SiteFooter() {
         </div>
         <nav aria-label="Product" className="space-y-1">
           <p className="font-bold text-ink">Use it</p>
-          <Link href="/find" className="block hover:text-ink">Find equipment</Link>
-          <Link href="/donate" className="block hover:text-ink">Donate equipment</Link>
-          <Link href="/organizations" className="block hover:text-ink">Participating organizations</Link>
-          <Link href="/org/register" className="block hover:text-ink">Register an organization</Link>
+          <Link href="/find" className="block py-1 hover:text-ink">Find equipment</Link>
+          <Link href="/donate" className="block py-1 hover:text-ink">Donate equipment</Link>
+          <Link href="/organizations" className="block py-1 hover:text-ink">Participating organizations</Link>
+          <Link href="/org/register" className="block py-1 hover:text-ink">Register an organization</Link>
         </nav>
         <nav aria-label="Learn" className="space-y-1">
           <p className="font-bold text-ink">Learn</p>
-          <Link href="/how-it-works" className="block hover:text-ink">How it works</Link>
-          <Link href="/methodology" className="block hover:text-ink">Methodology</Link>
-          <Link href="/evidence" className="block hover:text-ink">Evidence lab</Link>
-          <Link href="/architecture" className="block hover:text-ink">Architecture</Link>
-          <Link href="/demo" className="block hover:text-ink">Interactive demo</Link>
+          <Link href="/how-it-works" className="block py-1 hover:text-ink">How it works</Link>
+          <Link href="/methodology" className="block py-1 hover:text-ink">Methodology</Link>
+          <Link href="/evidence" className="block py-1 hover:text-ink">Evidence lab</Link>
+          <Link href="/architecture" className="block py-1 hover:text-ink">Architecture</Link>
+          <Link href="/demo" className="block py-1 hover:text-ink">Interactive demo</Link>
         </nav>
         <nav aria-label="About" className="space-y-1">
           <p className="font-bold text-ink">About</p>
-          <Link href="/about" className="block hover:text-ink">About</Link>
-          <Link href="/accessibility" className="block hover:text-ink">Accessibility</Link>
-          <Link href="/privacy" className="block hover:text-ink">Privacy</Link>
-          <Link href="/terms" className="block hover:text-ink">Terms</Link>
-          <Link href="/contact" className="block hover:text-ink">Contact</Link>
+          <Link href="/about" className="block py-1 hover:text-ink">About</Link>
+          <Link href="/accessibility" className="block py-1 hover:text-ink">Accessibility</Link>
+          <Link href="/privacy" className="block py-1 hover:text-ink">Privacy</Link>
+          <Link href="/terms" className="block py-1 hover:text-ink">Terms</Link>
+          <Link href="/contact" className="block py-1 hover:text-ink">Contact</Link>
           <ThemeToggle />
         </nav>
       </div>
