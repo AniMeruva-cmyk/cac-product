@@ -60,6 +60,9 @@ describe('organizations', () => {
   });
 });
 
+// Every item must pass its type-specific checklist before approval (0004/0007).
+const CHECKLIST = { frame: 'pass', wheels: 'pass', brakes: 'pass', folding: 'na', parts: 'pass', cleaned: 'pass', capacityLabel: 'pass' };
+
 describe('production journey', () => {
   let eq: string;
   let rq: string;
@@ -87,7 +90,7 @@ describe('production journey', () => {
   });
 
   it('coordinator inspects and approves; the donor is notified; item becomes publicly discoverable at an approximate location only', async () => {
-    await t.as(COORD, () => t.rpc('mr_inspect_equipment', [org, eq, 'approved', 'Frame and brakes checked']));
+    await t.as(COORD, () => t.rpc('mr_record_inspection', [org, eq, 'approved', 'Frame and brakes checked', CHECKLIST]));
     const n = await t.as(DONOR, () => t.rows<{ kind: string }>(`select kind from public.notifications order by id`));
     expect(n.map((x) => x.kind)).toContain('donation.approved');
     const pub = await t.as(null, () => t.rows<Record<string, unknown>>(`select * from public.mr_public_listings()`));
@@ -180,7 +183,7 @@ describe('donor and recipient self-service rules', () => {
   it('donor can edit and withdraw only before review', async () => {
     const id = (await t.as(DONOR, () => t.rpc('mr_submit_donation', [org, { ...donation, description: 'Second walker' }]))) as string;
     await t.as(DONOR, () => t.rpc('mr_update_my_donation', [org, id, { ...donation, description: 'Second walker, edited' }]));
-    await t.as(COORD, () => t.rpc('mr_inspect_equipment', [org, id, 'approved', '']));
+    await t.as(COORD, () => t.rpc('mr_record_inspection', [org, id, 'approved', '', CHECKLIST]));
     await expect(t.as(DONOR, () => t.rpc('mr_update_my_donation', [org, id, donation]))).rejects.toThrow(/already reviewed/);
     await t.as(DONOR, () => t.rpc('mr_withdraw_my_donation', [org, id, 'Moved away']));
     const d = await t.as(DONOR, () => t.rows<{ availability: string }>(`select availability from public.equipment where id = $1`, [id]));

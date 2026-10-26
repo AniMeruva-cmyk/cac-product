@@ -27,8 +27,18 @@ What protects MobilityRelay's users, where each control lives, and how it is tes
 ## Abuse limits
 
 - Database: at most 3 organizations per creator, 10 pending donations per donor, 5 open requests per requester, 30 messages per hour, 6 photos per item (tested).
-- AI routes: 10 (listing) / 20 (search) requests per minute per client, input length caps, zod-validated output. In-memory limiter: per server instance, best-effort.
+- AI routes: 10 (listing) / 20 (search) requests per minute per client, input length caps, zod-validated output.
+  - **Shared limiter (migration 0006):** counters live in PostgreSQL and are shared by every serverless instance. Only the server can call `mr_rate_hit`, because it must present `RATE_LIMIT_SECRET`, which clients never see; without that, a visitor could use up another visitor's allowance. Tested in `tests/integration/hardening.test.ts` and `tests/unit/rate-limit.test.ts`.
+  - **Fallback:** if the secret isn't configured, or the database can't be reached, the routes fall back to the per-instance limiter. Requests are still limited, not let through. `/api/health` reports which mode is active (`rateLimit: shared | per-instance`).
+  - **AI budget:** at most `AI_DAILY_BUDGET` paid model calls per UTC day across all visitors (default 500). After that, the keyword parser answers instead, and a structured `ai.budget_exhausted` warning is written to the server logs.
+  - **Client identity:** the client is identified by `x-real-ip`, falling back to `x-forwarded-for`. Vercel overwrites both at its edge, so a client can't spoof them there.
 - Uploads: Supabase Storage bucket limited to 5 MB JPEG/PNG/WebP; each user can write only under their own folder; the photo row is accepted only if its path starts with the user's id (tested).
+- **Private photos (migration 0005):** the bucket is private, and every read goes through storage RLS and a one-hour signed URL.
+  - Anyone can read a photo only while its item is publicly listed: approved, available, and at a verified organization.
+  - Otherwise only the uploader and the receiving organization's staff can read it.
+  - Pending, rejected, withdrawn, reserved and handed-off items' photos are not public.
+  - The browser re-encodes photos to strip EXIF and location data before upload.
+  - Tested against `mr_photo_readable` for anonymous visitors, other users, other organizations, the uploader, staff, and the change on approval and withdrawal. The storage policy itself only exists on Supabase, so it still has to be checked on the hosted project (see `PILOT_READINESS.md`).
 
 ## Browser hardening
 
@@ -47,7 +57,7 @@ Claude is optional and advisory. It fills **draft** form fields from the donor's
 ## Known gaps
 
 - No external penetration test or accessibility audit.
-- Rate limits for AI routes are per instance, not global.
+- Shared rate limiting is only active once `RATE_LIMIT_SECRET` is set in Vercel and in `public.rate_limit_config`.
 - Live-database behavior is verified with an embedded PostgreSQL (PGlite) plus an auth stub; it has not yet been exercised end-to-end on the hosted project at the time of writing (see `TEST_REPORT.md`).
 
 ## Added 26 Oct 2026 (migration 0004)
@@ -60,7 +70,7 @@ Claude is optional and advisory. It fills **draft** form fields from the donor's
 
 The earlier "Known gaps" item about extended requirements not being re-checked by the database is resolved. Remaining gaps: per-instance AI rate limiting; public photo bucket (random URLs, listed only for approved items; private bucket + signed URLs recommended before a pilot); no external security review.
 
-## Dependency audit (Oct 26, 2026, `npm audit`, 7 findings)
+## Dependency audit (Oct 26, 2026, `npm audit`, 7 findings) — superseded below
 
 All offered fixes are major-version upgrades; none were applied for the competition release.
 
@@ -70,3 +80,15 @@ All offered fixes are major-version upgrades; none were applied for the competit
 | zod 3.25 | high (GHSA-mrhx-c7xc-m3w5, memory exhaustion on oversized constrained collections) | client forms; `/api/ai/*` | Low: API bodies are `{ text }` strings capped at 300/600 chars with a content-length check; arrays are only parsed from the AI response, which is size-limited. | Plan zod 4 migration. |
 | postcss (inside next 15) / next | high / moderate | build time only | No: postcss only processes the app's own CSS at build time. | Upgrade with Next 16 later. |
 | vitest, @vitest/mocker, tinypool | critical / moderate | tests only (devDependency) | No: not shipped. Only matters when running the test runner with network exposure. | Upgrade vitest to 5 later. |
+
+### Remediation on the `pilot-readiness` branch (Oct 26, 2026)
+
+`npm audit` now reports **0 findings**. These were upgrades on a development branch; nothing was deployed.
+
+| Package | From → to | Changes needed | Verified by |
+|---|---|---|---|
+| next / eslint-config-next | 15.5.28 → 16.4.3 (Turbopack build) | Flat ESLint config. Two React-compiler rules were reviewed: the set-state-in-effect rule is off, because those effects read browser-only storage after hydration. Intentional full-page reloads after sign-out are annotated. | Build, 54+ browser tests |
+| postcss (inside Next) | fixed by Next 16 | none | `npm audit` |
+| zod | 3.25.76 → 4.6.7 | `invalid_type_error` replaced by `error` | Unit and integration tests, form validation tests |
+| maplibre-gl | 4.7.1 → 6.16.0 | ESM named imports. The worker file is served from `/public/vendor` because the bundler doesn't emit it (`scripts/copy-maplibre-worker.mjs`). The built-in attribution control is restored, now sanitized in 6.x, so the OpenStreetMap/OpenMapTiles credit stays. | Map pages load with no worker errors; tile rendering still needs a check on a preview deployment |
+| vitest | 3.2.7 → 5.0.5 | none | All suites |

@@ -1,3 +1,4 @@
+import { signPhotos } from '@/lib/supabase/client';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { applyCommand, buildMatchRun, DomainError, type Command, type CommandResult } from '@/lib/domain/commands';
 import type { AuditEvent, Equipment, Handoff, Inspection, MatchRun, Proposal, RecipientRequest, Snapshot, Veto } from '@/lib/domain/types';
@@ -109,9 +110,10 @@ export class SupabaseStore implements DataStore {
       this.sb.from('audit_events').select('*').eq('org_id', org).order('id', { ascending: false }).limit(800),
       photosQ,
     ]);
-    const photoBase = `${this.publicUrl}/storage/v1/object/public/equipment-photos/`;
+    // Private bucket (0005): staff read photos through short-lived signed URLs.
+    const signed = await signPhotos(this.sb, (ph.data ?? []).map((p: { path: string }) => p.path)).catch(() => ({}) as Record<string, string>);
     const photos = new Map<string, string[]>();
-    for (const p of ph.data ?? []) photos.set(p.equipment_id, [...(photos.get(p.equipment_id) ?? []), photoBase + p.path]);
+    for (const p of ph.data ?? []) if (signed[p.path]) photos.set(p.equipment_id, [...(photos.get(p.equipment_id) ?? []), signed[p.path]!]);
     for (const r of [o, eq, ins, rq, runs, props, vet, ho, au]) if (r.error) throw new DomainError(`Could not load data: ${r.error.message}`);
     const proposalsByRun = new Map<string, Proposal[]>();
     for (const p of props.data ?? []) {

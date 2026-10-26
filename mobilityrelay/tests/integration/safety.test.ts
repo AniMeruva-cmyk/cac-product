@@ -52,9 +52,9 @@ describe('inspection checklist', () => {
     expect(i.map((x) => x.outcome)).toEqual(['needs_info']);
   });
 
-  it('a rollator cannot be approved through the old command without a recorded brake check', async () => {
+  it('a rollator cannot be approved through the old command (0007: the old command cannot approve anything)', async () => {
     const id = await item({ type: 'Rollator' }, {}, null);
-    await expect(as(() => t.rpc('mr_inspect_equipment', [org, id, 'approved', '']))).rejects.toThrow(/brake check/);
+    await expect(as(() => t.rpc('mr_inspect_equipment', [org, id, 'approved', '']))).rejects.toThrow(/checklist/);
   });
 
   it('a passing checklist records the brake check', async () => {

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { aiConfigured, claudeTool } from '@/lib/ai/claude';
 import { parseListingText } from '@/lib/ai/parse';
-import { clientKey, rateLimit } from '@/lib/rate-limit';
+import { clientKey, rateLimit, withinAiBudget } from '@/lib/rate-limit';
 import { CONDITIONS } from '@/lib/domain/types';
 import { EQUIPMENT_TYPES } from '@/lib/engine/types';
 
@@ -23,7 +23,7 @@ const AiOut = z.object({
 
 /** Donation listing assistant. Suggestions only; the donor confirms every field. */
 export async function POST(req: Request) {
-  const rl = rateLimit('listing:' + clientKey(req), 10, 60_000);
+  const rl = await rateLimit('listing:' + clientKey(req), 10, 60);
   if (!rl.ok) return NextResponse.json({ error: 'Too many requests. Try again shortly.' }, { status: 429, headers: { 'retry-after': String(rl.retryAfter) } });
   const len = Number(req.headers.get('content-length') ?? 0);
   if (len > 4000) return NextResponse.json({ error: 'Request too large' }, { status: 413 });
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
   if (!parsed.success) return NextResponse.json({ error: 'Describe the item in 5 to 600 characters.' }, { status: 400 });
   const text = parsed.data.text;
   const local = parseListingText(text);
-  if (!aiConfigured()) return NextResponse.json({ ...local, source: 'parser' });
+  if (!aiConfigured() || !(await withinAiBudget())) return NextResponse.json({ ...local, source: 'parser' });
 
   const out = await claudeTool<unknown>({
     system:

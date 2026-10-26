@@ -45,6 +45,15 @@ export function useT() {
   return useCallback((key: MessageKey) => translate(lang, key), [lang]);
 }
 
+/** Translate with {name} placeholders, e.g. tf('find.count', { n: 3 }). */
+export function useTf() {
+  const { lang } = useContext(Ctx);
+  return useCallback(
+    (key: MessageKey, vars: Record<string, string | number> = {}) => translate(lang, key).replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? '')),
+    [lang],
+  );
+}
+
 export function T({ k }: { k: MessageKey }) {
   return <>{useT()(k)}</>;
 }

@@ -3,7 +3,9 @@
  * assistance and are marked for human review (see docs/LOCALIZATION.md);
  * safety-critical wording must be checked by a fluent reviewer before a pilot.
  */
-export const en = {
+import { enSearch, esSearch } from './dict-search';
+
+const enCore = {
   'nav.find': 'Find equipment',
   'nav.donate': 'Donate equipment',
   'nav.how': 'How it works',
@@ -87,9 +89,9 @@ export const en = {
   'footer.disclaimer': 'MobilityRelay is not a medical service and does not decide what equipment is medically right for anyone.',
 } as const;
 
-export type MessageKey = keyof typeof en;
+type CoreKey = keyof typeof enCore;
 
-export const es: Record<MessageKey, string> = {
+const esCore: Record<CoreKey, string> = {
   'nav.find': 'Buscar equipo',
   'nav.donate': 'Donar equipo',
   'nav.how': 'Cómo funciona',
@@ -172,3 +174,7 @@ export const es: Record<MessageKey, string> = {
 
   'footer.disclaimer': 'MobilityRelay no es un servicio médico y no decide qué equipo es médicamente adecuado para nadie.',
 };
+
+export const en = { ...enCore, ...enSearch };
+export type MessageKey = keyof typeof en;
+export const es: Record<MessageKey, string> = { ...esCore, ...esSearch };
