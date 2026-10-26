@@ -3,10 +3,14 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
+import { useDraft } from '@/lib/use-draft';
+import { ErrorSummary } from '@/components/error-summary';
+import { stripMetadata } from '@/lib/strip-metadata';
 import { ImagePlus, Sparkles, Trash2 } from 'lucide-react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { AuthGate, Breadcrumbs } from '@/components/auth-gate';
 import { Button, Card, Checkbox, Field, Input, PageHeader, Select, Skeleton, Textarea } from '@/components/ui/primitives';
+import { MeasureGuide } from '@/components/measure-guide';
 import { Stepper, numOrNull, triBool } from '@/components/stepper';
 import { useToast } from '@/components/ui/toast';
 import { publicOrganizations } from '@/lib/platform/api';
@@ -16,7 +20,7 @@ import { REGION_NAMES } from '@/lib/engine/geo';
 import { EQUIPMENT_TYPES, isSeated, type EquipmentType } from '@/lib/engine/types';
 import { CONDITIONS } from '@/lib/domain/types';
 
-const STEPS = ['Organization', 'The item', 'Measurements', 'Pickup', 'Photos', 'Review'];
+const STEPS = ['Organization', 'The item', 'Measurements', 'Pickup details', 'Photos', 'Check and send'];
 const MAX_PHOTOS = 6;
 const MAX_BYTES = 5 * 1024 * 1024;
 const OK_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -57,11 +61,18 @@ function DonationWizard({ sb, uid }: { sb: SupabaseClient; uid: string }) {
   const toast = useToast();
   const router = useRouter();
   const orgs = useAsync(() => publicOrganizations(sb), [sb]);
-  const [step, setStep] = useState(0);
-  const [d, setD] = useState<Draft>({
-    org: '', type: 'Manual wheelchair', brand: '', model: '', condition: 'Good', description: '', weightCapacity: '', seatWidth: '', seatDepth: '', overallWidth: '',
+  // Save-and-resume (text fields only; photos are never stored in the browser draft).
+  const draft = useDraft<Draft & { step: number }>('mr-draft-donation', {
+    step: 0, org: '', type: 'Manual wheelchair', brand: '', model: '', condition: 'Good', description: '', weightCapacity: '', seatWidth: '', seatDepth: '', overallWidth: '',
     foldable: '', handleMin: '', handleMax: '', wheels: '', region: 'Charlotte', pickupAddress: '', canDeliver: false, availableFrom: '', notes: '',
   });
+  const d = draft.value;
+  const setD = draft.setValue;
+  const step = d.step;
+  const setStep = (n: number | ((s: number) => number)) => {
+    setD((x) => ({ ...x, step: typeof n === 'function' ? n(x.step) : n }));
+    window.scrollTo({ top: 0 });
+  };
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
@@ -134,9 +145,14 @@ function DonationWizard({ sb, uid }: { sb: SupabaseClient; uid: string }) {
       const id = await rpc<string>(sb, 'mr_submit_donation', { p_org: d.org, p: payload });
       let uploaded = 0;
       for (const f of files) {
-        const ext = f.type === 'image/png' ? 'png' : f.type === 'image/webp' ? 'webp' : 'jpg';
-        const path = `${uid}/${crypto.randomUUID()}.${ext}`;
-        const up = await sb.storage.from('equipment-photos').upload(path, f, { contentType: f.type, upsert: false });
+        // Strip location and device metadata by re-encoding as JPEG.
+        const clean = await stripMetadata(f);
+        if (!clean) {
+          toast.error('A photo could not be read and was skipped.');
+          continue;
+        }
+        const path = `${uid}/${crypto.randomUUID()}.jpg`;
+        const up = await sb.storage.from('equipment-photos').upload(path, clean, { contentType: 'image/jpeg', upsert: false });
         if (up.error) {
           toast.error(`A photo could not be uploaded (${up.error.message}). You can add photos later.`);
           break;
@@ -145,6 +161,7 @@ function DonationWizard({ sb, uid }: { sb: SupabaseClient; uid: string }) {
         uploaded++;
       }
       toast.success(`Donation ${id} submitted${uploaded ? ` with ${uploaded} photo${uploaded === 1 ? '' : 's'}` : ''}. The organization will inspect it before it is offered to anyone.`);
+      draft.clear();
       router.push('/account/donations');
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not submit the donation');
@@ -168,6 +185,13 @@ function DonationWizard({ sb, uid }: { sb: SupabaseClient; uid: string }) {
 
   return (
     <Card className="p-5">
+      {draft.restored && step > 0 && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md bg-info-soft p-3 text-base text-info" role="status">
+          <span>We kept the answers you started earlier on this device. Photos need to be added again.</span>
+          <Button size="sm" onClick={() => { draft.clear(); setErrors({}); }}>Start over</Button>
+        </div>
+      )}
+      <ErrorSummary errors={errors} />
       <Stepper steps={STEPS} current={step} />
       <form
         noValidate
@@ -223,7 +247,8 @@ function DonationWizard({ sb, uid }: { sb: SupabaseClient; uid: string }) {
 
         {step === 2 && (
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Weight capacity (lb)" htmlFor="dn-cap" error={errors.weightCapacity}>
+            <div className="sm:col-span-2">{seated ? <MeasureGuide kind="seat" /> : <MeasureGuide kind="walker" />}</div>
+            <Field label="Weight limit (pounds)" htmlFor="dn-cap" error={errors.weightCapacity} hint="Find it on a label on the frame (often under the seat or on a leg) or in the manual. If there is no label, check the manual or the maker’s website. Staff confirm it again during inspection. Please do not guess.">
               <Input id="dn-cap" type="number" inputMode="numeric" value={d.weightCapacity} onChange={(e) => set('weightCapacity', e.target.value)} aria-invalid={!!errors.weightCapacity} />
             </Field>
             <Field label="Folds?" htmlFor="dn-fold">
@@ -290,7 +315,7 @@ function DonationWizard({ sb, uid }: { sb: SupabaseClient; uid: string }) {
 
         {step === 4 && (
           <div>
-            <p className="mb-2 text-sm text-ink-2">Add up to {MAX_PHOTOS} photos (JPEG, PNG or WebP, 5 MB each). Photos are shown on the public listing after approval, so avoid people, house numbers or personal items in the frame.</p>
+            <p className="mb-2 text-sm text-ink-2">Add up to {MAX_PHOTOS} photos (JPEG, PNG or WebP, 5 MB each). Photos are shown on the public listing only after the organization approves the item. Location and camera details are removed before upload. Please avoid people, house numbers or personal items in the frame.</p>
             <label className="inline-flex cursor-pointer items-center gap-2 rounded border border-line bg-surface px-4 py-2 text-sm font-medium hover:bg-sunken focus-within:ring-2 focus-within:ring-focus">
               <ImagePlus className="h-4 w-4" aria-hidden /> Choose photos
               <input type="file" accept={OK_TYPES.join(',')} multiple className="sr-only" onChange={(e) => addFiles(e.target.files)} disabled={files.length >= MAX_PHOTOS} />
@@ -323,11 +348,11 @@ function DonationWizard({ sb, uid }: { sb: SupabaseClient; uid: string }) {
         )}
 
         <div className="flex flex-wrap justify-between gap-2 border-t border-line pt-4">
-          <Button variant="ghost" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>
-            Back
+          <Button onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>
+            {step > 0 ? `Back to ${STEPS[step - 1]!.toLowerCase()}` : 'Back'}
           </Button>
-          <Button variant="primary" type="submit" loading={busy}>
-            {step < STEPS.length - 1 ? 'Continue' : 'Submit for inspection'}
+          <Button variant="primary" size="lg" type="submit" loading={busy}>
+            {step < STEPS.length - 1 ? `Continue to ${STEPS[step + 1]!.toLowerCase()}` : 'Send for inspection'}
           </Button>
         </div>
       </form>
