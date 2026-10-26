@@ -59,7 +59,13 @@ export function explainMatch(
   rationale.push(
     `Priority score for this request: urgency ${URGENCY_LABEL[req.urgency]} (+${c.urgencyReward}) and ${req.waitingDays} days waiting (+${c.waitingReward}).`,
   );
-  rationale.push(`Trip and fit cost: ${c.miles.toFixed(1)} mi straight-line (−${c.distancePenalty.toFixed(1)})` + (c.seatDiff ? `, ${c.seatDiff}" seat difference (−${c.fitPenalty}).` : '.'));
+  const checks = checkCompatibility(item, req, vetoed).checks;
+  const extra = checks.filter((k) => ['seatDepth', 'width', 'fold', 'handle', 'brakes', 'delivery', 'travel'].includes(k.key));
+  if (extra.length) rationale.push(`Also meets ${extra.length} stated requirement(s): ${extra.map((k) => k.detail).join('; ')}.`);
+  if (c.deadlineReward) rationale.push(`Needed soon (deadline bonus +${c.deadlineReward}).`);
+  rationale.push(`Trip and fit cost: ${c.miles.toFixed(1)} mi ${c.distanceEstimated === false ? 'by road' : 'straight-line estimate'} (−${c.distancePenalty.toFixed(1)})` + (c.seatDiff ? `, ${c.seatDiff}" seat difference (−${c.fitPenalty}).` : '.'));
+  if (c.prefsMet?.length) rationale.push(`Preferences met: ${c.prefsMet.join(', ')}.`);
+  if (c.prefsUnmet?.length) rationale.push(`Preferences not met: ${c.prefsUnmet.join(', ')} (−${c.preferencePenalty ?? 0}); preferences never block a match.`);
   const unmatchedCompetitors = competingRequests.filter((x) => x.outcome === 'unmatched');
   if (competingRequests.length === 0) {
     rationale.push('No other open request could use this item, so assigning it here cost nobody else a match.');
@@ -72,7 +78,7 @@ export function explainMatch(
     );
   }
   if (alternativeItems.length === 0) rationale.push('This was the only eligible item that fits this request.');
-  return { itemId: item.id, requestId: req.id, checks: checkCompatibility(item, req, vetoed).checks, cost: c, competingRequests, alternativeItems, rationale };
+  return { itemId: item.id, requestId: req.id, checks, cost: c, competingRequests, alternativeItems, rationale };
 }
 
 export type UnmatchedReason =

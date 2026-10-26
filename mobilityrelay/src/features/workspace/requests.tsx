@@ -13,6 +13,9 @@ import { waitingDays } from '@/lib/domain/engine-adapter';
 import { REQUEST_STATUS_LABEL, REQUEST_STATUSES, type RecipientRequest } from '@/lib/domain/types';
 import { EQUIPMENT_TYPES, type Urgency } from '@/lib/engine/types';
 import { replaceQuery, useInitialQuery } from '@/lib/use-query';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { Thread } from '@/components/platform/thread';
+import { getClient } from '@/lib/supabase/client';
 
 export default function RequestsPage() {
   const { snapshot, now } = useWorkspace();
@@ -187,7 +190,7 @@ function Filter({ id, label, value, onChange, options, noAll }: { id: string; la
 }
 
 function RequestDetail({ id, onClose }: { id: string | null; onClose: () => void }) {
-  const { snapshot, run, now } = useWorkspace();
+  const { snapshot, run, now, mode } = useWorkspace();
   const r: RecipientRequest | undefined = snapshot!.requests.find((x) => x.id === id);
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState<null | 'cancel' | 'close'>(null);
@@ -277,6 +280,7 @@ function RequestDetail({ id, onClose }: { id: string | null; onClose: () => void
             <h3 className="mb-2 text-sm font-bold">History</h3>
             <History events={events} />
           </div>
+          {mode === 'supabase' && r.recipientLinked && <CoordinatorThread orgId={snapshot!.org.id} requestId={r.id} />}
         </div>
       </Dialog>
       <RequestForm open={editing} onOpenChange={setEditing} editing={r} />
@@ -300,5 +304,20 @@ function RequestDetail({ id, onClose }: { id: string | null; onClose: () => void
         onConfirm={async (reason) => !!(await run({ type: 'request.close', id: r.id, reason }, { undo: { type: 'request.reopen', id: r.id } }))}
       />
     </>
+  );
+}
+
+/** Messages with a requester who submitted through their own account (live workspace only). */
+function CoordinatorThread({ orgId, requestId }: { orgId: string; requestId: string }) {
+  const [sb, setSb] = useState<SupabaseClient | null>(null);
+  useEffect(() => {
+    getClient().then(setSb);
+  }, []);
+  if (!sb) return null;
+  return (
+    <div className="lg:col-span-2">
+      <h3 className="mb-1 text-sm font-bold">Messages with the requester</h3>
+      <Thread sb={sb} orgId={orgId} requestId={requestId} as="coordinator" />
+    </div>
   );
 }
