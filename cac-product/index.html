@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MobilityRelay — matching donated mobility equipment to the people it fits</title>
+<meta name="description" content="MobilityRelay helps equipment-reuse organizations assign approved wheelchairs, walkers and other mobility aids across their whole waitlist at once.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&family=Atkinson+Hyperlegible+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F3F6F5; --panel:#FFFFFF; --ink:#132A35; --ink-2:#4A5F68; --rule:#D3DCDB;
+  --tag:#F4C93F; --tag-ink:#2B2309; --tag-edge:#D9AC1E;
+  --go:#1C7560; --go-soft:#DDEFE9; --wait:#A9442C; --wait-soft:#F6E4DE; --pend:#6B5A12; --pend-soft:#F8EFC9;
+  --focus:#1F5AA6; --line-fcfs:#9AA8AD; --line-opt:#1C7560;
+  --font: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Atkinson Hyperlegible Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color-scheme: light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0E1A1F; --panel:#15252C; --ink:#E4ECEE; --ink-2:#A3B4BA; --rule:#2A3D45;
+    --tag:#E9BE33; --tag-ink:#231C05; --tag-edge:#B8921A;
+    --go:#4CC3A0; --go-soft:#173A33; --wait:#F08F74; --wait-soft:#3A2420; --pend:#E9CF6A; --pend-soft:#37301A;
+    --focus:#7FB0F0; --line-fcfs:#5D6F76; --line-opt:#4CC3A0; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0E1A1F; --panel:#15252C; --ink:#E4ECEE; --ink-2:#A3B4BA; --rule:#2A3D45;
+  --tag:#E9BE33; --tag-ink:#231C05; --tag-edge:#B8921A;
+  --go:#4CC3A0; --go-soft:#173A33; --wait:#F08F74; --wait-soft:#3A2420; --pend:#E9CF6A; --pend-soft:#37301A;
+  --focus:#7FB0F0; --line-fcfs:#5D6F76; --line-opt:#4CC3A0; color-scheme: dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 72px); -webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:18px;line-height:1.55}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+img,svg{max-width:100%}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* header */
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--paper);border-bottom:1px solid var(--rule)}
+header.top .wrap{display:flex;align-items:center;gap:24px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;text-decoration:none;letter-spacing:-.01em}
+.brand svg{flex:none}
+nav.main{margin-left:auto;display:flex;gap:4px}
+nav.main a{text-decoration:none;font-size:16px;padding:8px 12px;border-radius:8px;color:var(--ink-2)}
+nav.main a:hover{color:var(--ink);background:var(--panel)}
+nav.main a{white-space:nowrap}
+@media (max-width:760px){nav.main a.opt{display:none}}
+nav.main .short{display:none}
+@media (max-width:560px){nav.main .long{display:none}nav.main .short{display:inline}}
+@media (max-width:420px){nav.main a.opt2{display:none}}
+
+/* hero */
+.hero{padding:56px 0 64px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;align-items:start}
+@media (max-width:980px){.hero .wrap{grid-template-columns:1fr}}
+h1{font-size:clamp(38px,5.2vw,62px);line-height:1.04;letter-spacing:-.025em;margin:0 0 20px;font-weight:800;max-width:14ch}
+.lede{font-size:20px;color:var(--ink-2);max-width:40ch;margin:0 0 28px}
+.btn{font:inherit;font-size:17px;font-weight:700;border-radius:10px;padding:12px 18px;border:2px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.small{font-size:15px;padding:7px 12px;border-width:1.5px;border-radius:8px}
+.btn.go{background:var(--go);border-color:var(--go);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;flex-wrap:wrap;gap:12px}
+
+/* relay board */
+.board{background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:20px 20px 16px}
+.board-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden}
+.seg button{font:inherit;font-size:15px;font-weight:700;padding:8px 14px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.tally{font-size:15px;color:var(--ink-2)}
+.tally b{font-size:28px;color:var(--ink);font-weight:800;margin-right:4px;font-variant-numeric:tabular-nums}
+.lanes{position:relative;display:grid;grid-template-columns:1fr 1fr;column-gap:64px;row-gap:0}
+.lanes svg.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.lane{display:flex;flex-direction:column;gap:10px;position:relative;z-index:1}
+.lane h3{font-size:14px;font-weight:700;color:var(--ink-2);margin:0 0 2px}
+.board-note{font-size:14px;color:var(--ink-2);margin:14px 0 0}
+@media (max-width:560px){.lanes{grid-template-columns:1fr;row-gap:18px}.board{padding:16px}}
+
+/* tag (equipment) */
+.tag{position:relative;background:var(--tag);color:var(--tag-ink);border-radius:6px 12px 12px 6px;padding:9px 12px 9px 30px;border:1px solid var(--tag-edge);line-height:1.25;min-height:58px}
+.tag::before{content:"";position:absolute;left:10px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--tag-edge)}
+.tag .id{font-family:var(--mono);font-size:13px;font-weight:700;opacity:.8}
+.tag .t{font-weight:700;font-size:15.5px;display:block}
+.tag .s{font-size:13.5px}
+.tag.idle{opacity:.55}
+.need{background:var(--panel);border:1.5px solid var(--rule);border-radius:12px;padding:9px 12px;line-height:1.25;min-height:58px}
+.need .id{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--ink-2)}
+.need .t{font-weight:700;font-size:15.5px;display:block}
+.need .s{font-size:13.5px;color:var(--ink-2)}
+.need.filled{border-color:var(--go)}
+.need.missed{border-style:dashed;border-color:var(--wait)}
+.flag{display:inline-block;font-size:12.5px;font-weight:700;border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:1px}
+.flag.u3{background:var(--wait-soft);color:var(--wait)}
+.flag.u2{background:var(--pend-soft);color:var(--pend)}
+.flag.miss{background:var(--wait-soft);color:var(--wait)}
+
+/* sections */
+section.band{padding:72px 0;border-top:1px solid var(--rule)}
+h2{font-size:clamp(30px,3.4vw,42px);line-height:1.1;letter-spacing:-.02em;margin:0 0 16px;font-weight:800}
+.intro{font-size:19px;color:var(--ink-2);max-width:62ch;margin:0 0 36px}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:48px}
+@media (max-width:860px){.cols2{grid-template-columns:1fr}}
+.prose p{max-width:60ch;margin:0 0 16px}
+.contrast{display:grid;gap:16px}
+.contrast div{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:18px 20px}
+.contrast h3{margin:0 0 6px;font-size:18px}
+.contrast p{margin:0;color:var(--ink-2);font-size:16.5px}
+
+ol.steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(5,1fr);gap:0;counter-reset:s;border-top:3px solid var(--ink)}
+ol.steps li{counter-increment:s;padding:18px 18px 0 0;position:relative}
+ol.steps li::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--paper);font-weight:800;font-size:16px;margin:-36px 0 14px}
+ol.steps li.gate::before{background:var(--go)}
+ol.steps h3{font-size:18px;margin:0 0 6px}
+ol.steps p{margin:0;font-size:16px;color:var(--ink-2)}
+@media (max-width:900px){ol.steps{grid-template-columns:1fr;border-top:0;border-left:3px solid var(--ink);padding-left:28px}ol.steps li{padding:0 0 24px}ol.steps li::before{position:absolute;left:-47px;top:-4px;margin:0}}
+
+/* console */
+.console-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:20px}
+.console-bar .spacer{flex:1}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:var(--panel);border:1px solid var(--rule);border-radius:14px;margin-bottom:20px;overflow:hidden}
+.metric{padding:16px 18px;border-left:1px solid var(--rule)}
+.metric:first-child{border-left:0}
+.metric .k{font-size:14.5px;color:var(--ink-2)}
+.metric .v{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:4px}
+.metric .v .a{font-size:15px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.metric .v .b{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+.metric .v .d{font-size:14px;font-weight:700;color:var(--go)}
+@media (max-width:860px){.metrics{grid-template-columns:1fr 1fr}.metric:nth-child(3){border-left:0}.metric:nth-child(n+3){border-top:1px solid var(--rule)}}
+.legend{font-size:14px;color:var(--ink-2);margin:-10px 0 20px}
+
+.grid3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:start}
+@media (max-width:1060px){.grid3{grid-template-columns:1fr 1fr}.grid3 .pane.matches{grid-column:1/-1}}
+@media (max-width:700px){.grid3{grid-template-columns:1fr}}
+.pane{background:var(--panel);border:1px solid var(--rule);border-radius:14px;display:flex;flex-direction:column;min-width:0}
+.pane-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px;border-bottom:1px solid var(--rule)}
+.pane-head h3{margin:0;font-size:18px}
+.pane-head .count{font-size:14px;color:var(--ink-2);font-weight:500;margin-left:6px}
+.pane-body{padding:12px;display:flex;flex-direction:column;gap:10px;max-height:620px;overflow:auto}
+.pane-body>*{flex:none}
+.row-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.chip{display:inline-block;font-size:12.5px;font-weight:700;border-radius:6px;padding:1px 7px}
+.chip.ok{background:var(--go-soft);color:var(--go)}
+.chip.pend{background:var(--pend-soft);color:var(--pend)}
+.chip.no{background:var(--wait-soft);color:var(--wait)}
+.tag .chip{background:rgba(255,255,255,.65);color:var(--tag-ink)}
+.tag.pending{background:transparent;color:var(--ink);border:1.5px dashed var(--tag-edge)}
+.tag.pending::before{background:var(--paper)}
+.tag .row-actions .btn{border-color:var(--tag-ink);color:var(--tag-ink)}
+.tag.pending .row-actions .btn{border-color:var(--ink);color:var(--ink)}
+.tag .row-actions .btn.go{background:var(--go);border-color:var(--go);color:#fff}
+.match{border:1px solid var(--rule);border-radius:12px;padding:12px;display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
+.match .pair{font-size:15.5px;line-height:1.35}
+.match .pair .id{font-family:var(--mono);font-size:13px;font-weight:700;white-space:nowrap}
+.id{white-space:nowrap}
+.match .meta{font-size:13.5px;color:var(--ink-2)}
+.match.changed{border-color:var(--go);box-shadow:0 0 0 2px var(--go-soft)}
+.empty{color:var(--ink-2);font-size:15.5px;padding:8px 4px}
+.status-line{min-height:1.5em;font-size:15px;color:var(--go);font-weight:700;margin:0 0 12px}
+
+.mapwrap{margin-top:20px;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px}
+@media (max-width:860px){.mapwrap{grid-template-columns:1fr}}
+.mapwrap .pane-body{max-height:none}
+.log li{font-size:15px;margin-bottom:8px}
+.log{padding-left:20px;margin:0}
+
+/* experiment */
+table.res{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;background:var(--panel);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+table.res th,table.res td{text-align:right;padding:12px 16px;border-bottom:1px solid var(--rule);font-size:16.5px}
+table.res th:first-child,table.res td:first-child{text-align:left}
+table.res thead th{font-size:14.5px;color:var(--ink-2);font-weight:700}
+table.res tbody tr:last-child td{border-bottom:0}
+table.res td.win{font-weight:800;color:var(--go)}
+.tablewrap{overflow-x:auto}
+.exp-controls{display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin-bottom:20px}
+.exp-controls label{display:flex;flex-direction:column;font-size:14.5px;color:var(--ink-2);gap:4px}
+.exp-controls input{font:inherit;font-size:17px;width:9ch;padding:9px 10px;border:1.5px solid var(--rule);border-radius:8px;background:var(--panel);color:var(--ink);font-variant-numeric:tabular-nums}
+.dist{margin-top:20px}
+.fine{font-size:14.5px;color:var(--ink-2);max-width:70ch}
+
+/* forms */
+dialog{border:1px solid var(--rule);border-radius:16px;padding:0;background:var(--panel);color:var(--ink);width:min(520px,calc(100vw - 32px))}
+dialog::backdrop{background:rgba(10,20,25,.5)}
+dialog form{padding:22px}
+dialog h3{margin:0 0 16px;font-size:22px}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:14px}
+.field label,.field legend{font-size:15px;font-weight:700}
+.field .hint{font-size:13.5px;color:var(--ink-2)}
+.field input,.field select{font:inherit;font-size:16px;padding:9px 10px;border:1.5px solid var(--rule);border-radius:8px;background:var(--paper);color:var(--ink)}
+fieldset.field{border:0;padding:0;margin:0 0 14px}
+.checks{display:flex;flex-wrap:wrap;gap:6px 14px}
+.checks label{font-weight:500;font-size:15.5px;display:flex;gap:6px;align-items:center}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-err{color:var(--wait);font-weight:700;font-size:15px;min-height:1.4em;margin:0 0 8px}
+
+/* safety + footer */
+.safety{display:grid;grid-template-columns:repeat(3,1fr);gap:32px}
+@media (max-width:860px){.safety{grid-template-columns:1fr}}
+.safety h3{font-size:19px;margin:0 0 6px}
+.safety p{margin:0;color:var(--ink-2);font-size:16.5px}
+footer{border-top:1px solid var(--rule);padding:32px 0 48px;font-size:15px;color:var(--ink-2)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
+.theme-toggle{font:inherit;font-size:14px;background:none;border:1.5px solid var(--rule);color:var(--ink-2);border-radius:8px;padding:6px 10px;cursor:pointer}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+.wires path{transition:opacity .35s ease}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="MobilityRelay home">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="1.5" y="6" width="17" height="18" rx="4" fill="var(--tag)" stroke="var(--tag-edge)"/><circle cx="6.5" cy="15" r="2.2" fill="var(--paper)" stroke="var(--tag-edge)"/><path d="M18.5 15h9m-3.5-3.5L27.5 15 24 18.5" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      MobilityRelay
+    </a>
+    <nav class="main" aria-label="Sections">
+      <a href="#how" class="opt">How it works</a>
+      <a href="#console"><span class="long">Coordinator console</span><span class="short">Console</span></a>
+      <a href="#evidence" class="opt2">Evidence</a>
+      <a href="#safety" class="opt">Safety</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Every donated wheelchair, matched to the person it fits.</h1>
+      <p class="lede">MobilityRelay helps equipment-reuse organizations assign approved wheelchairs, walkers and other mobility aids across their whole waitlist at once, so fewer good matches are lost to first-come, first-served.</p>
+      <div class="actions">
+        <a class="btn" href="#console">Open the coordinator console</a>
+        <a class="btn ghost" href="#evidence">See the evidence</a>
+      </div>
+    </div>
+    <div class="board" aria-labelledby="board-title">
+      <div class="board-head">
+        <div class="seg" role="group" aria-label="Allocation method">
+          <button type="button" data-hero="fcfs" aria-pressed="true">First-come, first-served</button>
+          <button type="button" data-hero="opt" aria-pressed="false">MobilityRelay</button>
+        </div>
+        <p class="tally" id="hero-tally" aria-live="polite"></p>
+      </div>
+      <h2 id="board-title" class="sr">Same five donated items, two ways of assigning them</h2>
+      <div class="lanes" id="hero-lanes">
+        <svg class="wires" id="hero-wires" aria-hidden="true"></svg>
+        <div class="lane" id="hero-items"><h3>Approved equipment</h3></div>
+        <div class="lane" id="hero-needs"><h3>Waiting list, oldest first</h3></div>
+      </div>
+      <p class="board-note">Same five items, same six people. Under first-come, first-served, the earliest requests take items that were the only fit for someone later. Fictional example.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="problem">
+  <div class="wrap cols2">
+    <div class="prose">
+      <h2>The equipment exists. The matching is the bottleneck.</h2>
+      <p>People leaving the hospital, recovering from surgery or waiting on insurance approval often need a wheelchair or walker they can't afford. Meanwhile, usable equipment sits in closets and garages.</p>
+      <p>Reuse organizations already collect, clean and give away this equipment. Deciding which approved item goes to which person is harder than it looks: seat width, weight limits, urgency and distance all matter, and the queue changes every day.</p>
+      <p>Most exchanges work like a listing board. Whoever asks first gets the item, even when someone later in line needed that exact chair and the early requester could have used something else.</p>
+    </div>
+    <div class="contrast">
+      <div><h3>A listing board asks</h3><p>Who asked first for something like this?</p></div>
+      <div><h3>MobilityRelay asks</h3><p>Given everything we have and everyone waiting, which assignment helps the most people, puts urgent needs first and keeps driving down?</p></div>
+      <div><h3>Staff still decide</h3><p>Only inspected, approved equipment is matched, and a coordinator confirms every handoff.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="intro">Five steps from a closet to someone's home. The green step is the safety gate: nothing reaches the matching engine until a person has inspected it.</p>
+    <ol class="steps">
+      <li><h3>List</h3><p>A donor describes the item: type, seat width, weight limit, condition and pickup town.</p></li>
+      <li class="gate"><h3>Inspect</h3><p>Trained staff check, clean and approve it, or reject it with a reason.</p></li>
+      <li><h3>Request</h3><p>A recipient or caseworker records what fits: acceptable types, body weight, seat width, urgency.</p></li>
+      <li><h3>Match</h3><p>The engine assigns items across the whole queue at once and recomputes whenever anything changes.</p></li>
+      <li><h3>Hand off</h3><p>A coordinator confirms the match, the handoff is logged and the outcome is recorded.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" id="console">
+  <div class="wrap">
+    <h2>Coordinator console</h2>
+    <p class="intro">A working demo with a simulated Charlotte-region queue. Approve donations, add requests, withdraw items and confirm handoffs; every change re-runs both methods so you can compare them.</p>
+
+    <div class="console-bar">
+      <div class="seg" role="group" aria-label="Method shown in proposed matches">
+        <button type="button" data-mode="opt" aria-pressed="true">MobilityRelay</button>
+        <button type="button" data-mode="fcfs" aria-pressed="false">First-come, first-served</button>
+      </div>
+      <span class="spacer"></span>
+      <button class="btn small ghost" type="button" id="add-item">Add donated item</button>
+      <button class="btn small ghost" type="button" id="add-req">Add request</button>
+      <button class="btn small ghost" type="button" id="new-scn">New random queue</button>
+      <button class="btn small ghost" type="button" id="reset">Reset demo</button>
+    </div>
+
+    <div class="metrics" id="metrics" aria-live="polite"></div>
+    <p class="legend">Each figure shows first-come, first-served in small type, then MobilityRelay.</p>
+    <p class="status-line" id="status" role="status"></p>
+
+    <div class="grid3">
+      <div class="pane">
+        <div class="pane-head"><h3>Equipment<span class="count" id="item-count"></span></h3></div>
+        <div class="pane-body" id="items"></div>
+      </div>
+      <div class="pane">
+        <div class="pane-head"><h3>Requests<span class="count" id="req-count"></span></h3></div>
+        <div class="pane-body" id="reqs"></div>
+      </div>
+      <div class="pane matches">
+        <div class="pane-head"><h3 id="match-title">Proposed matches</h3></div>
+        <div class="pane-body" id="matches"></div>
+      </div>
+    </div>
+
+    <div class="mapwrap">
+      <div class="pane">
+        <div class="pane-head"><h3>Where the equipment travels</h3></div>
+        <div class="pane-body"><svg id="map" viewBox="0 0 640 420" role="img" aria-label="Map of proposed equipment trips between Charlotte-region towns"></svg>
+        <p class="fine">Straight-line distance between town centers. The full version will use drive times.</p></div>
+      </div>
+      <div class="pane">
+        <div class="pane-head"><h3>Handoff log</h3></div>
+        <div class="pane-body"><ol class="log" id="log"></ol></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="evidence">
+  <div class="wrap">
+    <h2>Does it actually help?</h2>
+    <p class="intro">Run both methods on the same randomly generated queues. Each scenario has more requests than items, as real waiting lists do. Every number below is computed in your browser when you press the button; the same seed always gives the same result.</p>
+    <div class="exp-controls">
+      <label>Scenarios<input id="exp-runs" type="number" min="10" max="1000" step="10" value="200"></label>
+      <label>Items per scenario<input id="exp-items" type="number" min="5" max="60" value="24"></label>
+      <label>Requests per scenario<input id="exp-reqs" type="number" min="5" max="60" value="32"></label>
+      <label>Starting seed<input id="exp-seed" type="number" value="2026"></label>
+      <button class="btn" type="button" id="run-exp">Run experiment</button>
+    </div>
+    <div class="tablewrap"><table class="res" id="exp-table" aria-live="polite">
+      <thead><tr><th scope="col">Measure, average per scenario</th><th scope="col">First-come, first-served</th><th scope="col">MobilityRelay</th></tr></thead>
+      <tbody><tr><td colspan="3" class="empty" style="text-align:left">Press Run experiment to compute results.</td></tr></tbody>
+    </table></div>
+    <div class="dist" id="exp-dist"></div>
+    <p class="fine">Simulated data, not real recipients. The baseline is deliberately strong: each request, in arrival order, gets the nearest suitable item still available. MobilityRelay uses the Hungarian algorithm to find the assignment that fills the most requests, then favors urgent and longer-waiting ones, then closer fit and shorter trips.</p>
+  </div>
+</section>
+
+<section class="band" id="safety">
+  <div class="wrap">
+    <h2>Built around people, not automation</h2>
+    <p class="intro">Mobility equipment affects safety. The software organizes decisions; it does not make the ones that need trained judgment.</p>
+    <div class="safety">
+      <div><h3>Inspection before matching</h3><p>Pending items are invisible to the engine. Staff approve or reject every donation.</p></div>
+      <div><h3>No medical advice</h3><p>A caseworker or clinician decides what a person needs. MobilityRelay only finds items that meet those requirements.</p></div>
+      <div><h3>Honest data</h3><p>This demo uses fictional people and equipment, and stores only initials. Results are labeled simulated until a real pilot measures them.</p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>MobilityRelay, a 2026 Congressional App Challenge entry. Simulated data throughout.</span>
+    <button class="theme-toggle" type="button" id="theme">Switch theme</button>
+  </div>
+</footer>
+
+<dialog id="dlg-item" aria-labelledby="dlg-item-title">
+  <form method="dialog" id="form-item" novalidate>
+    <h3 id="dlg-item-title">Add donated item</h3>
+    <div class="field"><label for="fi-type">Equipment type</label><select id="fi-type" required></select></div>
+    <div class="two">
+      <div class="field" id="fi-seat-wrap"><label for="fi-seat">Seat width (in)</label><select id="fi-seat"><option>16</option><option selected>18</option><option>20</option><option>22</option></select></div>
+      <div class="field"><label for="fi-limit">Weight limit (lb)</label><input id="fi-limit" type="number" min="100" max="700" step="10" value="300" required></div>
+    </div>
+    <div class="two">
+      <div class="field"><label for="fi-cond">Condition</label><select id="fi-cond"><option>Like new</option><option selected>Good</option><option>Fair</option></select></div>
+      <div class="field"><label for="fi-town">Pickup town</label><select id="fi-town"></select></div>
+    </div>
+    <p class="field hint">New donations start as pending inspection.</p>
+    <p class="form-err" id="fi-err" role="alert"></p>
+    <div class="actions"><button class="btn" value="ok" id="fi-ok">Add item</button><button class="btn ghost" value="cancel" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-req" aria-labelledby="dlg-req-title">
+  <form method="dialog" id="form-req" novalidate>
+    <h3 id="dlg-req-title">Add request</h3>
+    <div class="field"><label for="fr-who">Recipient initials</label><input id="fr-who" maxlength="6" placeholder="e.g. J.M." required><span class="hint">Initials only. Don't enter full names or medical details.</span></div>
+    <fieldset class="field"><legend>Acceptable equipment</legend><div class="checks" id="fr-types"></div></fieldset>
+    <div class="two">
+      <div class="field"><label for="fr-weight">Body weight (lb)</label><input id="fr-weight" type="number" min="40" max="700" value="180" required></div>
+      <div class="field"><label for="fr-seat">Seat width needed (in)</label><input id="fr-seat" type="number" min="12" max="26" value="18"><span class="hint">Used for wheelchairs, within 1 inch</span></div>
+    </div>
+    <div class="two">
+      <div class="field"><label for="fr-urg">Urgency</label><select id="fr-urg"><option value="1">Routine</option><option value="2">Soon</option><option value="3">Urgent, e.g. hospital discharge</option></select></div>
+      <div class="field"><label for="fr-town">Town</label><select id="fr-town"></select></div>
+    </div>
+    <p class="form-err" id="fr-err" role="alert"></p>
+    <div class="actions"><button class="btn" value="ok" id="fr-ok">Add request</button><button class="btn ghost" value="cancel" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
+
+<script>
+/* MobilityRelay matching engine
+ * Allocates inspected, approved mobility equipment to open requests.
+ * - feasibility: hard constraints (approved, type, weight limit, seat width)
+ * - optimize(): minimum-cost assignment via the Hungarian algorithm
+ * - fcfs(): first-come, first-served baseline (nearest suitable free item)
+ * All data in the demo is simulated.
+ */
+const Engine = (() => {
+  const TOWNS = {
+    'Charlotte':    [35.2271, -80.8431],
+    'Matthews':     [35.1168, -80.7237],
+    'Mint Hill':    [35.1796, -80.6473],
+    'Monroe':       [34.9854, -80.5495],
+    'Indian Trail': [35.0768, -80.6692],
+    'Waxhaw':       [34.9246, -80.7434],
+    'Pineville':    [35.0832, -80.8923],
+    'Huntersville': [35.4107, -80.8429],
+    'Concord':      [35.4088, -80.5795],
+    'Kannapolis':   [35.4874, -80.6217],
+    'Gastonia':     [35.2621, -81.1873],
+    'Mooresville':  [35.5849, -80.8101],
+  };
+  const TOWN_NAMES = Object.keys(TOWNS);
+
+  const TYPES = ['Manual wheelchair', 'Transport chair', 'Rollator', 'Walker', 'Knee scooter', 'Shower chair'];
+  const SEATED = new Set(['Manual wheelchair', 'Transport chair']);
+  const isSeated = t => SEATED.has(t);
+
+  // Cost weights (documented in the README and build plan)
+  const W = { match: 100000, urgency: 120, waiting: 2, mile: 1, seatInch: 4 };
+  const SEAT_TOLERANCE = 1; // inches
+
+  function miles(a, b) {
+    const p = TOWNS[a], q = TOWNS[b];
+    if (!p || !q) return 0;
+    const R = 3958.8, rad = Math.PI / 180;
+    const dLat = (q[0] - p[0]) * rad, dLon = (q[1] - p[1]) * rad;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(p[0] * rad) * Math.cos(q[0] * rad) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+
+  function feasible(item, req) {
+    if (item.status !== 'approved') return false;
+    if (req.status && req.status !== 'open') return false;
+    if (!req.accepts.includes(item.type)) return false;
+    if (item.weightLimit < req.weight) return false;
+    if (isSeated(item.type)) {
+      if (req.seatWidth == null || item.seatWidth == null) return false;
+      if (Math.abs(item.seatWidth - req.seatWidth) > SEAT_TOLERANCE) return false;
+    }
+    return true;
+  }
+
+  function pairCost(item, req) {
+    const d = miles(item.town, req.town);
+    const fit = isSeated(item.type) ? Math.abs(item.seatWidth - req.seatWidth) : 0;
+    return -(W.match + W.urgency * req.urgency + W.waiting * req.waiting) + W.mile * d + W.seatInch * fit;
+  }
+
+  // Hungarian algorithm (Kuhn–Munkres with potentials), square n×n, minimisation.
+  // Returns rowToCol array. O(n^3).
+  function hungarian(a) {
+    const n = a.length;
+    const INF = Infinity;
+    const u = new Float64Array(n + 1), v = new Float64Array(n + 1);
+    const p = new Int32Array(n + 1), way = new Int32Array(n + 1);
+    for (let i = 1; i <= n; i++) {
+      p[0] = i;
+      let j0 = 0;
+      const minv = new Float64Array(n + 1).fill(INF);
+      const used = new Uint8Array(n + 1);
+      do {
+        used[j0] = 1;
+        const i0 = p[j0];
+        let delta = INF, j1 = 0;
+        for (let j = 1; j <= n; j++) {
+          if (used[j]) continue;
+          const cur = a[i0 - 1][j - 1] - u[i0] - v[j];
+          if (cur < minv[j]) { minv[j] = cur; way[j] = j0; }
+          if (minv[j] < delta) { delta = minv[j]; j1 = j; }
+        }
+        for (let j = 0; j <= n; j++) {
+          if (used[j]) { u[p[j]] += delta; v[j] -= delta; }
+          else minv[j] -= delta;
+        }
+        j0 = j1;
+      } while (p[j0] !== 0);
+      do { const j1 = way[j0]; p[j0] = p[j1]; j0 = j1; } while (j0);
+    }
+    const rowToCol = new Array(n).fill(-1);
+    for (let j = 1; j <= n; j++) if (p[j]) rowToCol[p[j] - 1] = j - 1;
+    return rowToCol;
+  }
+
+  function describe(item, req) {
+    return { itemId: item.id, requestId: req.id, miles: miles(item.town, req.town) };
+  }
+
+  // Optimised allocation. Rows = items, cols = requests, padded to square with 0 (unassigned).
+  function optimize(items, requests) {
+    const t0 = now();
+    const its = items.filter(i => i.status === 'approved');
+    const rqs = requests.filter(r => !r.status || r.status === 'open');
+    const n = Math.max(its.length, rqs.length);
+    if (n === 0) return { matches: [], ms: 0 };
+    const cost = Array.from({ length: n }, (_, i) =>
+      Array.from({ length: n }, (_, j) =>
+        (i < its.length && j < rqs.length && feasible(its[i], rqs[j])) ? pairCost(its[i], rqs[j]) : 0));
+    const asg = hungarian(cost);
+    const matches = [];
+    asg.forEach((j, i) => {
+      if (i < its.length && j >= 0 && j < rqs.length && feasible(its[i], rqs[j])) matches.push(describe(its[i], rqs[j]));
+    });
+    return { matches, ms: now() - t0 };
+  }
+
+  // Baseline: requests in arrival order (longest waiting first); each takes the nearest suitable free item.
+  function fcfs(items, requests) {
+    const t0 = now();
+    const free = items.filter(i => i.status === 'approved');
+    const taken = new Set();
+    const order = requests.filter(r => !r.status || r.status === 'open')
+      .slice().sort((a, b) => b.waiting - a.waiting || String(a.id).localeCompare(String(b.id)));
+    const matches = [];
+    for (const r of order) {
+      let best = null, bestKey = Infinity;
+      for (const it of free) {
+        if (taken.has(it.id) || !feasible(it, r)) continue;
+        const fit = isSeated(it.type) ? Math.abs(it.seatWidth - r.seatWidth) : 0;
+        const key = miles(it.town, r.town) + W.seatInch * fit;
+        if (key < bestKey) { bestKey = key; best = it; }
+      }
+      if (best) { taken.add(best.id); matches.push(describe(best, r)); }
+    }
+    return { matches, ms: now() - t0 };
+  }
+
+  function metrics(result, requests) {
+    const open = requests.filter(r => !r.status || r.status === 'open');
+    const byId = new Map(open.map(r => [r.id, r]));
+    const m = result.matches;
+    const urgentTotal = open.filter(r => r.urgency === 3).length;
+    const urgentFilled = m.filter(x => byId.get(x.requestId)?.urgency === 3).length;
+    const totalMiles = m.reduce((s, x) => s + x.miles, 0);
+    return {
+      filled: m.length, open: open.length,
+      urgentFilled, urgentTotal,
+      avgMiles: m.length ? totalMiles / m.length : 0,
+      totalMiles, ms: result.ms,
+    };
+  }
+
+  // ---- Simulation ----
+  function rng(seed) { // mulberry32
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
+  const weighted = (r, pairs) => { let x = r() * pairs.reduce((s, p) => s + p[1], 0); for (const [v, w] of pairs) { if ((x -= w) <= 0) return v; } return pairs[pairs.length - 1][0]; };
+  const INITIALS = 'ABCDEFGHJKLMNPRSTVW';
+
+  function makeItem(r, idx, pendingShare = 0) {
+    const type = weighted(r, [['Manual wheelchair', 30], ['Transport chair', 16], ['Rollator', 22], ['Walker', 18], ['Knee scooter', 7], ['Shower chair', 7]]);
+    const seatWidth = isSeated(type) ? weighted(r, [[16, 2], [18, 5], [20, 2], [22, 1]]) : null;
+    let weightLimit;
+    if (isSeated(type)) weightLimit = seatWidth >= 22 ? 450 : seatWidth >= 20 ? 350 : weighted(r, [[250, 2], [300, 3]]);
+    else if (type === 'Rollator') weightLimit = weighted(r, [[300, 5], [350, 2], [500, 1]]);
+    else if (type === 'Walker') weightLimit = weighted(r, [[300, 4], [400, 1]]);
+    else if (type === 'Knee scooter') weightLimit = 300;
+    else weightLimit = weighted(r, [[300, 3], [400, 1]]);
+    return {
+      id: 'T-' + String(101 + idx),
+      type, seatWidth, weightLimit,
+      condition: weighted(r, [['Like new', 2], ['Good', 5], ['Fair', 2]]),
+      town: pick(r, TOWN_NAMES),
+      status: r() < pendingShare ? 'pending' : 'approved',
+    };
+  }
+
+  function makeRequest(r, idx) {
+    const need = weighted(r, [['chair', 46], ['walk', 40], ['knee', 7], ['shower', 7]]);
+    let accepts, seatWidth = null;
+    if (need === 'chair') {
+      accepts = r() < 0.55 ? ['Manual wheelchair', 'Transport chair'] : ['Manual wheelchair'];
+      seatWidth = weighted(r, [[15, 1], [16, 2], [17, 3], [18, 5], [19, 2], [20, 2], [21, 1], [22, 1]]);
+    } else if (need === 'walk') {
+      accepts = r() < 0.6 ? ['Rollator', 'Walker'] : (r() < 0.5 ? ['Rollator'] : ['Walker']);
+    } else if (need === 'knee') accepts = ['Knee scooter'];
+    else accepts = ['Shower chair'];
+    const weight = Math.round(Math.min(420, Math.max(95, 175 + (r() + r() + r() - 1.5) * 110)) / 5) * 5;
+    return {
+      id: 'R-' + String(201 + idx),
+      who: pick(r, INITIALS.split('')) + '.' + pick(r, INITIALS.split('')) + '.',
+      accepts, seatWidth, weight,
+      urgency: weighted(r, [[1, 60], [2, 28], [3, 12]]),
+      waiting: Math.floor(r() * 40),
+      town: pick(r, TOWN_NAMES),
+      status: 'open',
+    };
+  }
+
+  function generate(seed, nItems = 24, nRequests = 32, pendingShare = 0) {
+    const r = rng(seed);
+    const items = Array.from({ length: nItems }, (_, i) => makeItem(r, i, pendingShare));
+    const requests = Array.from({ length: nRequests }, (_, i) => makeRequest(r, i));
+    return { items, requests };
+  }
+
+  function experiment(runs = 200, seed0 = 2026, nItems = 24, nRequests = 32) {
+    const agg = { runs, fcfs: { filled: 0, urgent: 0, urgentTotal: 0, miles: 0, ms: 0, open: 0 }, opt: { filled: 0, urgent: 0, urgentTotal: 0, miles: 0, ms: 0, open: 0 }, optMore: 0, ties: 0, fcfsMore: 0, perRun: [] };
+    for (let k = 0; k < runs; k++) {
+      const { items, requests } = generate(seed0 + k, nItems, nRequests);
+      const a = metrics(fcfs(items, requests), requests);
+      const b = metrics(optimize(items, requests), requests);
+      for (const [key, m] of [['fcfs', a], ['opt', b]]) {
+        agg[key].filled += m.filled; agg[key].urgent += m.urgentFilled; agg[key].urgentTotal += m.urgentTotal;
+        agg[key].miles += m.avgMiles; agg[key].ms += m.ms; agg[key].open += m.open;
+      }
+      if (b.filled > a.filled) agg.optMore++; else if (b.filled === a.filled) agg.ties++; else agg.fcfsMore++;
+      agg.perRun.push(b.filled - a.filled);
+    }
+    for (const key of ['fcfs', 'opt']) {
+      const s = agg[key];
+      s.meanFilled = s.filled / runs; s.meanOpen = s.open / runs;
+      s.urgentRate = s.urgentTotal ? s.urgent / s.urgentTotal : 0;
+      s.meanMiles = s.miles / runs; s.meanMs = s.ms / runs;
+    }
+    return agg;
+  }
+
+  function now() { return (typeof performance !== 'undefined' ? performance.now() : Date.now()); }
+
+  return { TOWNS, TOWN_NAMES, TYPES, isSeated, W, SEAT_TOLERANCE, miles, feasible, pairCost, hungarian, optimize, fcfs, metrics, rng, generate, experiment };
+})();
+if (typeof module !== 'undefined') module.exports = Engine;
+
+</script>
+<script>
+(() => {
+'use strict';
+const E = Engine;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mi = x => x < 10 ? x.toFixed(1) : Math.round(x).toString();
+const URG = {1:'', 2:'<span class="flag u2">Soon</span>', 3:'<span class="flag u3">Urgent</span>'};
+
+/* ---------- theme ---------- */
+const THEME_KEY = 'mr-theme';
+try { const t = localStorage.getItem(THEME_KEY); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+$('#theme').addEventListener('click', () => {
+  const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+  drawHero(); drawMap();
+});
+
+/* ---------- hero board ---------- */
+const HERO = {
+  items: [
+    {id:'T-01', type:'Manual wheelchair', seatWidth:18, weightLimit:300, town:'Matthews', status:'approved'},
+    {id:'T-02', type:'Transport chair', seatWidth:18, weightLimit:300, town:'Huntersville', status:'approved'},
+    {id:'T-03', type:'Rollator', seatWidth:null, weightLimit:350, town:'Monroe', status:'approved'},
+    {id:'T-04', type:'Walker', seatWidth:null, weightLimit:300, town:'Concord', status:'approved'},
+    {id:'T-05', type:'Manual wheelchair', seatWidth:20, weightLimit:350, town:'Gastonia', status:'approved'},
+  ],
+  requests: [
+    {id:'R-01', who:'D.P.', accepts:['Manual wheelchair','Transport chair'], seatWidth:18, weight:180, urgency:1, waiting:20, town:'Mint Hill', status:'open', note:'any chair, 18"'},
+    {id:'R-02', who:'L.W.', accepts:['Manual wheelchair'], seatWidth:17, weight:210, urgency:3, waiting:16, town:'Indian Trail', status:'open', note:'self-propel, 17"'},
+    {id:'R-03', who:'M.K.', accepts:['Walker','Rollator'], seatWidth:null, weight:200, urgency:1, waiting:14, town:'Monroe', status:'open', note:'walker or rollator'},
+    {id:'R-04', who:'G.T.', accepts:['Rollator','Walker'], seatWidth:null, weight:320, urgency:2, waiting:11, town:'Charlotte', status:'open', note:'needs 320 lb rating'},
+    {id:'R-05', who:'S.A.', accepts:['Manual wheelchair','Transport chair'], seatWidth:20, weight:260, urgency:2, waiting:9, town:'Kannapolis', status:'open', note:'any chair, 20"'},
+    {id:'R-06', who:'B.N.', accepts:['Transport chair','Manual wheelchair'], seatWidth:18, weight:150, urgency:1, waiting:3, town:'Waxhaw', status:'open', note:'any chair, 18"'},
+  ],
+};
+const heroRes = { fcfs: E.fcfs(HERO.items, HERO.requests), opt: E.optimize(HERO.items, HERO.requests) };
+let heroMode = 'fcfs';
+const itemLabel = it => it.type + (it.seatWidth ? `, ${it.seatWidth}"` : '');
+
+function renderHeroCards() {
+  const iEl = $('#hero-items'), nEl = $('#hero-needs');
+  iEl.querySelectorAll('.tag').forEach(n => n.remove());
+  nEl.querySelectorAll('.need').forEach(n => n.remove());
+  const res = heroRes[heroMode];
+  const usedI = new Set(res.matches.map(m => m.itemId)), usedR = new Map(res.matches.map(m => [m.requestId, m.itemId]));
+  for (const it of HERO.items) {
+    const d = document.createElement('div');
+    d.className = 'tag' + (usedI.has(it.id) ? '' : ' idle'); d.id = 'h-' + it.id;
+    d.innerHTML = `<span class="id">${it.id}</span> <span class="t">${esc(itemLabel(it))}</span><span class="s">up to ${it.weightLimit} lb · ${esc(it.town)}</span>`;
+    iEl.appendChild(d);
+  }
+  for (const r of HERO.requests) {
+    const got = usedR.get(r.id);
+    const d = document.createElement('div');
+    d.className = 'need ' + (got ? 'filled' : 'missed'); d.id = 'h-' + r.id;
+    d.innerHTML = `<span class="id">${r.id}</span>${URG[r.urgency]}${got ? '' : '<span class="flag miss">Not filled</span>'} <span class="t">${esc(r.who)} · ${esc(r.note)}</span><span class="s">${r.weight} lb · ${esc(r.town)} · waiting ${r.waiting} days${got ? ` · gets ${got}` : ''}</span>`;
+    nEl.appendChild(d);
+  }
+  const m = E.metrics(res, HERO.requests);
+  $('#hero-tally').innerHTML = `<b>${m.filled} of ${m.open}</b> requests filled`;
+}
+function drawHero() {
+  const box = $('#hero-lanes'), svg = $('#hero-wires');
+  const B = box.getBoundingClientRect();
+  svg.setAttribute('viewBox', `0 0 ${B.width} ${B.height}`);
+  const stacked = getComputedStyle(box).gridTemplateColumns.split(' ').length < 2;
+  const color = heroMode === 'opt' ? 'var(--line-opt)' : 'var(--line-fcfs)';
+  let html = '';
+  if (!stacked) for (const m of heroRes[heroMode].matches) {
+    const a = document.getElementById('h-' + m.itemId).getBoundingClientRect();
+    const b = document.getElementById('h-' + m.requestId).getBoundingClientRect();
+    const x1 = a.right - B.left, y1 = a.top + a.height / 2 - B.top, x2 = b.left - B.left, y2 = b.top + b.height / 2 - B.top;
+    const mx = (x1 + x2) / 2;
+    html += `<path d="M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}" fill="none" stroke="${color}" stroke-width="2.5"/><circle cx="${x1}" cy="${y1}" r="3.5" fill="${color}"/><circle cx="${x2}" cy="${y2}" r="3.5" fill="${color}"/>`;
+  }
+  svg.innerHTML = html;
+}
+document.querySelectorAll('[data-hero]').forEach(b => b.addEventListener('click', () => {
+  heroMode = b.dataset.hero;
+  document.querySelectorAll('[data-hero]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  renderHeroCards(); drawHero();
+}));
+
+/* ---------- console state ---------- */
+const STATE_KEY = 'mr-state-v2';
+const DEFAULT_SEED = 1391;
+let S, mode = 'opt', lastPairs = null;
+
+function freshState(seed) {
+  const g = E.generate(seed, 16, 20, 0.25);
+  return { seed, items: g.items, requests: g.requests, log: [], nextItem: 200, nextReq: 300 };
+}
+function load() {
+  try { const raw = localStorage.getItem(STATE_KEY); if (raw) { const s = JSON.parse(raw); if (s && Array.isArray(s.items)) return s; } } catch (e) {}
+  return freshState(DEFAULT_SEED);
+}
+function save() { try { localStorage.setItem(STATE_KEY, JSON.stringify(S)); } catch (e) {} }
+
+function compute() {
+  return { fcfs: E.fcfs(S.items, S.requests), opt: E.optimize(S.items, S.requests) };
+}
+function say(msg) { const el = $('#status'); el.textContent = msg; }
+
+function render(changeMsg) {
+  const res = compute();
+  const cur = res[mode];
+  const pairs = new Set(cur.matches.map(m => m.itemId + '>' + m.requestId));
+  let changed = new Set();
+  if (lastPairs && lastPairs.mode === mode) {
+    for (const p of pairs) if (!lastPairs.set.has(p)) changed.add(p);
+  }
+  if (changeMsg) {
+    const n = changed.size;
+    const gone = lastPairs && lastPairs.mode === mode ? [...lastPairs.set].filter(p => !pairs.has(p)).length : 0;
+    say(changeMsg + (lastPairs && lastPairs.mode === mode ? ` Recomputed: ${n} new match${n === 1 ? '' : 'es'}, ${gone} dropped.` : ''));
+  }
+  lastPairs = { mode, set: pairs };
+
+  // metrics
+  const a = E.metrics(res.fcfs, S.requests), b = E.metrics(res.opt, S.requests);
+  const diff = (x, y, better, fmt = v => v) => {
+    const d = y - x; if (Math.abs(d) < 1e-9) return '<span class="d" style="color:var(--ink-2)">same</span>';
+    const good = better === 'up' ? d > 0 : d < 0;
+    return `<span class="d" style="color:${good ? 'var(--go)' : 'var(--wait)'}">${d > 0 ? '+' : '−'}${fmt(Math.abs(d))}</span>`;
+  };
+  $('#metrics').innerHTML = `
+    <div class="metric"><div class="k">Requests filled, of ${b.open} open</div><div class="v"><span class="a">${a.filled}</span><span class="b">${b.filled}</span>${diff(a.filled, b.filled, 'up')}</div></div>
+    <div class="metric"><div class="k">Urgent filled, of ${b.urgentTotal}</div><div class="v"><span class="a">${a.urgentFilled}</span><span class="b">${b.urgentFilled}</span>${diff(a.urgentFilled, b.urgentFilled, 'up')}</div></div>
+    <div class="metric"><div class="k">Average miles per match</div><div class="v"><span class="a">${mi(a.avgMiles)}</span><span class="b">${mi(b.avgMiles)}</span>${diff(a.avgMiles, b.avgMiles, 'down', mi)}</div></div>
+    <div class="metric"><div class="k">Solve time, ms</div><div class="v"><span class="a">${a.ms.toFixed(2)}</span><span class="b">${b.ms.toFixed(2)}</span></div></div>`;
+
+  const byItem = new Map(cur.matches.map(m => [m.itemId, m])), byReq = new Map(cur.matches.map(m => [m.requestId, m]));
+  const itemsById = new Map(S.items.map(i => [i.id, i])), reqsById = new Map(S.requests.map(r => [r.id, r]));
+
+  // items
+  const visItems = S.items.filter(i => i.status === 'approved' || i.status === 'pending');
+  const order = {pending:0, approved:1};
+  visItems.sort((x, y) => order[x.status] - order[y.status] || x.id.localeCompare(y.id));
+  $('#item-count').textContent = `${S.items.filter(i => i.status === 'approved').length} approved, ${S.items.filter(i => i.status === 'pending').length} pending`;
+  $('#items').innerHTML = visItems.length ? visItems.map(it => {
+    const m = byItem.get(it.id);
+    const status = it.status === 'pending' ? '<span class="chip pend">Pending inspection</span>' : (m ? `<span class="chip">Proposed for ${m.requestId}</span>` : '<span class="chip">Unassigned</span>');
+    const acts = it.status === 'pending'
+      ? `<button class="btn small go" data-act="approve" data-id="${it.id}">Approve</button><button class="btn small ghost" data-act="reject" data-id="${it.id}">Reject</button>`
+      : `<button class="btn small ghost" data-act="withdraw" data-id="${it.id}">Withdraw</button>`;
+    return `<div class="tag ${it.status === 'pending' ? 'pending' : ''}"><span class="id">${it.id}</span> ${status}<span class="t">${esc(itemLabel(it))}</span><span class="s">up to ${it.weightLimit} lb · ${esc(it.condition)} · ${esc(it.town)}</span><div class="row-actions">${acts}</div></div>`;
+  }).join('') : '<p class="empty">No equipment in the queue. Add a donated item to start.</p>';
+
+  // requests
+  const open = S.requests.filter(r => r.status === 'open').sort((x, y) => y.waiting - x.waiting || x.id.localeCompare(y.id));
+  const filledN = open.filter(r => byReq.has(r.id)).length;
+  $('#req-count').textContent = `${open.length} open, ${open.length - filledN} waitlisted`;
+  $('#reqs').innerHTML = open.length ? open.map(r => {
+    const m = byReq.get(r.id);
+    const wants = r.accepts.join(' or ') + (r.seatWidth && r.accepts.some(E.isSeated) ? `, ${r.seatWidth}"` : '');
+    return `<div class="need ${m ? 'filled' : 'missed'}"><span class="id">${r.id}</span>${URG[r.urgency]}${m ? '' : '<span class="flag miss">Waitlisted</span>'} <span class="t">${esc(r.who)} · ${esc(wants)}</span><span class="s">${r.weight} lb · ${esc(r.town)} · waiting ${r.waiting} days${m ? ` · proposed ${m.itemId}` : ''}</span><div class="row-actions"><button class="btn small ghost" data-act="cancel-req" data-id="${r.id}">Remove</button></div></div>`;
+  }).join('') : '<p class="empty">No open requests. Add one to see the engine assign equipment.</p>';
+
+  // matches
+  $('#match-title').textContent = mode === 'opt' ? 'Proposed matches, MobilityRelay' : 'Proposed matches, first-come';
+  const ms = cur.matches.slice().sort((x, y) => (reqsById.get(y.requestId).urgency - reqsById.get(x.requestId).urgency) || x.requestId.localeCompare(y.requestId));
+  $('#matches').innerHTML = ms.length ? ms.map(m => {
+    const it = itemsById.get(m.itemId), r = reqsById.get(m.requestId);
+    const ch = changed.has(m.itemId + '>' + m.requestId);
+    return `<div class="match ${ch ? 'changed' : ''}"><div class="pair"><span class="id">${it.id}</span> ${esc(itemLabel(it))} to <span class="id">${r.id}</span> ${esc(r.who)}${URG[r.urgency]}<div class="meta">${esc(it.town)} to ${esc(r.town)}, ${mi(m.miles)} mi${ch ? ' · new after recompute' : ''}</div></div><button class="btn small go" data-act="confirm" data-item="${it.id}" data-req="${r.id}">Confirm handoff</button></div>`;
+  }).join('') : '<p class="empty">No possible matches yet. Approve equipment that fits an open request.</p>';
+
+  // log
+  $('#log').innerHTML = S.log.length ? S.log.slice().reverse().map(l => `<li>${esc(l)}</li>`).join('') : '<li class="empty" style="list-style:none;margin-left:-20px">Confirmed handoffs appear here.</li>';
+
+  drawMap(cur);
+  save();
+}
+
+/* ---------- map ---------- */
+let lastMapRes = null;
+function drawMap(res) {
+  if (res) lastMapRes = res; res = lastMapRes; if (!res) return;
+  const svg = $('#map');
+  const pts = E.TOWNS, names = E.TOWN_NAMES;
+  const lats = names.map(n => pts[n][0]), lons = names.map(n => pts[n][1]);
+  const la0 = Math.min(...lats), la1 = Math.max(...lats), lo0 = Math.min(...lons), lo1 = Math.max(...lons);
+  const P = n => [60 + (pts[n][1] - lo0) / (lo1 - lo0) * 500, 30 + (la1 - pts[n][0]) / (la1 - la0) * 350];
+  const itemsById = new Map(S.items.map(i => [i.id, i])), reqsById = new Map(S.requests.map(r => [r.id, r]));
+  const col = mode === 'opt' ? 'var(--line-opt)' : 'var(--line-fcfs)';
+  let h = `<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${col}"/></marker></defs>`;
+  const local = {};
+  for (const m of res.matches) {
+    const a = itemsById.get(m.itemId).town, b = reqsById.get(m.requestId).town;
+    if (a === b) { local[a] = (local[a] || 0) + 1; continue; }
+    const [x1, y1] = P(a), [x2, y2] = P(b);
+    const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), k = 9 / L;
+    h += `<path d="M${x1 + dx * k} ${y1 + dy * k}Q${(x1 + x2) / 2 - dy * .12} ${(y1 + y2) / 2 + dx * .12} ${x2 - dx * k} ${y2 - dy * k}" fill="none" stroke="${col}" stroke-width="2" opacity=".85" marker-end="url(#arr)"/>`;
+  }
+  for (const n of names) {
+    const [x, y] = P(n);
+    const right = x < 520;
+    h += `<circle cx="${x}" cy="${y}" r="6" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"/>`;
+    h += `<text x="${right ? x + 10 : x - 10}" y="${y + 4}" font-size="13" fill="var(--ink-2)" text-anchor="${right ? 'start' : 'end'}" font-family="inherit">${n}${local[n] ? ` (${local[n]} local)` : ''}</text>`;
+  }
+  svg.innerHTML = h;
+}
+
+/* ---------- actions ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act;
+  const item = id => S.items.find(i => i.id === id), req = id => S.requests.find(r => r.id === id);
+  if (act === 'approve') { item(b.dataset.id).status = 'approved'; render(`Approved ${b.dataset.id}.`); }
+  else if (act === 'reject') { item(b.dataset.id).status = 'rejected'; render(`Rejected ${b.dataset.id}; it will not be matched.`); }
+  else if (act === 'withdraw') { item(b.dataset.id).status = 'withdrawn'; render(`Withdrew ${b.dataset.id}.`); }
+  else if (act === 'cancel-req') { req(b.dataset.id).status = 'cancelled'; render(`Removed request ${b.dataset.id}.`); }
+  else if (act === 'confirm') {
+    const it = item(b.dataset.item), r = req(b.dataset.req);
+    it.status = 'delivered'; r.status = 'filled';
+    S.log.push(`${it.id} ${itemLabel(it)} handed off to ${r.id} (${r.who}) in ${r.town}, ${mi(E.miles(it.town, r.town))} mi.`);
+    lastPairs = null; render(`Confirmed handoff of ${it.id} to ${r.id}; logged below.`);
+  }
+});
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  render(); say(mode === 'opt' ? 'Showing MobilityRelay assignments.' : 'Showing first-come, first-served assignments.');
+}));
+$('#reset').addEventListener('click', () => { S = freshState(DEFAULT_SEED); lastPairs = null; render(); say('Demo reset to the starting queue.'); });
+$('#new-scn').addEventListener('click', () => { S = freshState(Math.floor(Math.random() * 1e6)); lastPairs = null; render(); say(`New random queue, seed ${S.seed}.`); });
+
+/* forms */
+const fillSelect = (el, arr) => { el.innerHTML = arr.map(v => `<option>${esc(v)}</option>`).join(''); };
+fillSelect($('#fi-type'), E.TYPES); fillSelect($('#fi-town'), E.TOWN_NAMES); fillSelect($('#fr-town'), E.TOWN_NAMES);
+$('#fr-types').innerHTML = E.TYPES.map((t, i) => `<label><input type="checkbox" value="${esc(t)}" ${i === 0 ? 'checked' : ''}> ${esc(t)}</label>`).join('');
+const syncSeat = () => { $('#fi-seat-wrap').style.visibility = E.isSeated($('#fi-type').value) ? 'visible' : 'hidden'; };
+$('#fi-type').addEventListener('change', syncSeat); syncSeat();
+$('#add-item').addEventListener('click', () => { $('#fi-err').textContent = ''; $('#dlg-item').showModal(); });
+$('#add-req').addEventListener('click', () => { $('#fr-err').textContent = ''; $('#dlg-req').showModal(); });
+
+$('#fi-ok').addEventListener('click', e => {
+  e.preventDefault();
+  const type = $('#fi-type').value, limit = +$('#fi-limit').value;
+  if (!(limit >= 100 && limit <= 700)) { $('#fi-err').textContent = 'Enter a weight limit between 100 and 700 lb.'; return; }
+  const id = 'T-' + (++S.nextItem);
+  S.items.push({ id, type, seatWidth: E.isSeated(type) ? +$('#fi-seat').value : null, weightLimit: limit, condition: $('#fi-cond').value, town: $('#fi-town').value, status: 'pending' });
+  $('#dlg-item').close(); render(`Added ${id}; approve it after inspection to make it matchable.`);
+});
+$('#fr-ok').addEventListener('click', e => {
+  e.preventDefault();
+  const who = $('#fr-who').value.trim();
+  const accepts = [...document.querySelectorAll('#fr-types input:checked')].map(i => i.value);
+  const weight = +$('#fr-weight').value, seat = +$('#fr-seat').value;
+  if (!who) { $('#fr-err').textContent = 'Enter the recipient’s initials.'; return; }
+  if (!accepts.length) { $('#fr-err').textContent = 'Choose at least one acceptable equipment type.'; return; }
+  if (!(weight >= 40 && weight <= 700)) { $('#fr-err').textContent = 'Enter a body weight between 40 and 700 lb.'; return; }
+  if (accepts.some(E.isSeated) && !(seat >= 12 && seat <= 26)) { $('#fr-err').textContent = 'Enter a seat width between 12 and 26 inches for wheelchair requests.'; return; }
+  const id = 'R-' + (++S.nextReq);
+  S.requests.push({ id, who: who.slice(0, 6), accepts, seatWidth: accepts.some(E.isSeated) ? seat : null, weight, urgency: +$('#fr-urg').value, waiting: 0, town: $('#fr-town').value, status: 'open' });
+  $('#dlg-req').close(); $('#fr-who').value = '';
+  render(`Added request ${id}.`);
+});
+
+/* ---------- experiment ---------- */
+$('#run-exp').addEventListener('click', () => {
+  const runs = Math.min(1000, Math.max(10, +$('#exp-runs').value || 200));
+  const ni = Math.min(60, Math.max(5, +$('#exp-items').value || 24));
+  const nr = Math.min(60, Math.max(5, +$('#exp-reqs').value || 32));
+  const seed = Math.floor(+$('#exp-seed').value || 2026);
+  const btn = $('#run-exp'); btn.disabled = true; btn.textContent = 'Running…';
+  setTimeout(() => {
+    const x = E.experiment(runs, seed, ni, nr);
+    const f = x.fcfs, o = x.opt;
+    const row = (label, a, b, fmt, better) => {
+      const none = better === 'none', aw = !none && (better === 'up' ? a > b + 1e-9 : a < b - 1e-9), bw = !none && (better === 'up' ? b > a + 1e-9 : b < a - 1e-9);
+      return `<tr><td>${label}</td><td class="${aw ? 'win' : ''}">${fmt(a)}</td><td class="${bw ? 'win' : ''}">${fmt(b)}</td></tr>`;
+    };
+    $('#exp-table tbody').innerHTML =
+      row(`Requests filled (of ${nr})`, f.meanFilled, o.meanFilled, v => v.toFixed(2), 'up') +
+      row('Urgent requests filled', f.urgentRate, o.urgentRate, v => (v * 100).toFixed(1) + '%', 'up') +
+      row('Miles per match', f.meanMiles, o.meanMiles, v => v.toFixed(1), 'down') +
+      row('Solve time, ms', f.meanMs, o.meanMs, v => v.toFixed(2), 'none');
+    const extra = o.meanFilled - f.meanFilled;
+    $('#exp-dist').innerHTML = `<p class="fine" style="color:var(--ink);font-size:17px;max-width:none"><b>${runs} scenarios, seeds ${seed} to ${seed + runs - 1}.</b> MobilityRelay filled more requests in ${x.optMore}, tied in ${x.ties}, and filled fewer in ${x.fcfsMore}. On average it filled ${extra.toFixed(2)} more requests per scenario with the same equipment.</p>`;
+    btn.disabled = false; btn.textContent = 'Run experiment';
+  }, 30);
+});
+
+/* ---------- init ---------- */
+S = load();
+renderHeroCards();
+render();
+requestAnimationFrame(drawHero);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawHero);
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(drawHero, 80); });
+})();
+</script>
+</body>
+</html>
