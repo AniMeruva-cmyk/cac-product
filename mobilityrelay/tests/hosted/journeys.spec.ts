@@ -195,3 +195,13 @@ function totp(base32: string, at = Date.now()) {
   const o = h[h.length - 1]! & 0xf;
   return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0');
 }
+
+test('public map with live data: approximate pins, list alternative, tile failure explained', async ({ page }) => {
+  await page.route('https://tiles.openfreemap.org/**', (r) => r.abort());
+  await page.goto('/map');
+  await expect(page.getByRole('heading', { level: 1, name: 'Equipment map' })).toBeVisible();
+  const region = page.getByRole('region', { name: /map; the same information is listed on this page/ }).first();
+  await expect(region.locator('canvas')).toBeAttached({ timeout: 15_000 });
+  await expect(page.getByText(/street map could not load/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('123 Private Lane')).toHaveCount(0);
+});

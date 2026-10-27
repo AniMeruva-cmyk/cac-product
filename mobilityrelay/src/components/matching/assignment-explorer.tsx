@@ -31,7 +31,7 @@ export function AssignmentExplorer() {
         const pd = pairDistance(item, r, opts);
         const miles = pd.miles;
         const rep = checkCompatibility(item, r, opts.vetoedPairs, miles, pd.estimated);
-        return { r, ok: rep.compatible, failed: rep.checks.filter((c) => !c.pass), miles, gets: plan.matches.find((m) => m.requestId === r.id)?.itemId };
+        return { r, ok: rep.compatible, failed: rep.checks.filter((c) => !c.pass), miles, estimated: pd.estimated, gets: plan.matches.find((m) => m.requestId === r.id)?.itemId };
       })
       .sort((a, b) => Number(b.ok) - Number(a.ok) || b.r.urgency - a.r.urgency);
   }, [item, requests, opts, plan]);
@@ -54,7 +54,7 @@ export function AssignmentExplorer() {
         In the optimized plan, <b>{item.id}</b> goes to {holder ? <b>{holder} ({pseud(holder)})</b> : <b>nobody</b>}. {rows.filter((x) => x.ok).length} of {rows.length} people who accept a {item.type.toLowerCase()} could use it; {notType} other open requests want a different type.
       </p>
       <ul className="grid gap-2 md:grid-cols-2" aria-label={`Requests that accept a ${item.type}`}>
-        {rows.map(({ r, ok, failed, miles, gets }) => (
+        {rows.map(({ r, ok, failed, miles, estimated, gets }) => (
           <li key={r.id} className={`rounded-md border-2 p-3 text-base ${ok ? 'border-accent/50 bg-surface' : 'border-line bg-sunken'}`}>
             <p className="flex flex-wrap items-center gap-2">
               {ok ? <CheckCircle2 className="h-5 w-5 text-accent" aria-hidden /> : <XCircle className="h-5 w-5 text-danger" aria-hidden />}
@@ -66,7 +66,7 @@ export function AssignmentExplorer() {
               {r.id === holder && <Badge tone="accent">Gets this item in the plan</Badge>}
             </p>
             <p className="mt-1 text-sm text-ink-2">
-              Waiting {r.waitingDays} days · about {miles.toFixed(1)} mi (straight line) · {gets ? (gets === item.id ? 'matched to this item' : `matched to ${gets}`) : 'not matched'}
+              Waiting {r.waitingDays} days · about {miles.toFixed(1)} mi ({estimated ? 'straight-line estimate' : 'by road'}) · {gets ? (gets === item.id ? 'matched to this item' : `matched to ${gets}`) : 'not matched'}
             </p>
             {!ok && (
               <ul className="mt-1 text-sm font-medium text-danger">

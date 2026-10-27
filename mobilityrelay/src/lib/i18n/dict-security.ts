@@ -73,6 +73,12 @@ export const enSecurity = {
   'cb.notConfigured': 'The live service is not switched on for this website.',
   'cb.confirmed': 'Your email is confirmed. Please sign in.',
   'cb.signin': 'Go to sign in',
+
+  'map.title': 'Equipment map',
+  'map.lead': 'Approximate locations of available equipment. Pick a town and distance to narrow it down. The organization shares exact pickup details only after a match is approved.',
+  'map.region': '{label} (map; the same information is listed on this page)',
+  'map.fallback': 'The street map could not load, so pins are shown without streets. Everything on the map is also in the list on this page.',
+  'map.unavailable': 'The map could not be shown on this device. Everything it would show is in the list on this page.',
 } as const;
 
 export type SecurityKey = keyof typeof enSecurity;
@@ -148,4 +154,10 @@ export const esSecurity: Record<SecurityKey, string> = {
   'cb.notConfigured': 'El servicio en vivo no está activado en este sitio web.',
   'cb.confirmed': 'Su correo está confirmado. Inicie sesión.',
   'cb.signin': 'Ir a iniciar sesión',
+
+  'map.title': 'Mapa de equipos',
+  'map.lead': 'Ubicaciones aproximadas del equipo disponible. Elija una ciudad y una distancia para acotar la búsqueda. La organización comparte los detalles exactos para recoger solo después de aprobar una asignación.',
+  'map.region': '{label} (mapa; la misma información aparece en la lista de esta página)',
+  'map.fallback': 'No se pudo cargar el mapa de calles, así que los puntos se muestran sin calles. Todo lo del mapa también está en la lista de esta página.',
+  'map.unavailable': 'No se pudo mostrar el mapa en este dispositivo. Todo lo que mostraría está en la lista de esta página.',
 };

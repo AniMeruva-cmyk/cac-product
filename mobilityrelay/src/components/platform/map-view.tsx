@@ -1,5 +1,7 @@
 'use client';
 
+import { useTf } from '@/lib/i18n';
+
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState } from 'react';
 
@@ -34,7 +36,9 @@ export function MapView({ points, center, zoom = 8, radiusMiles, className, labe
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import('maplibre-gl').Map | null>(null);
   const markers = useRef<import('maplibre-gl').Marker[]>([]);
-  const [failed, setFailed] = useState<string | null>(null);
+  const tf = useTf();
+  /** 'tiles' = background map failed (pins still shown); 'map' = the map itself could not start. */
+  const [failed, setFailed] = useState<'tiles' | 'map' | null>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -49,16 +53,16 @@ export function MapView({ points, center, zoom = 8, radiusMiles, className, labe
         const map = new ml.Map({ container: ref.current, style: STYLE, center: c as [number, number], zoom, attributionControl: { compact: true }, cooperativeGestures: true });
         map.addControl(new ml.NavigationControl({ showCompass: false }), 'top-right');
         let fellBack = false;
-        map.on('error', (e) => {
+        map.on('error', () => {
           if (fellBack || map.loaded()) return;
           fellBack = true;
-          setFailed(e.error?.message ?? 'Map tiles could not load');
+          setFailed('tiles');
           map.setStyle(FALLBACK_STYLE);
         });
         map.on('load', () => setReady(true));
         mapRef.current = map;
-      } catch (e) {
-        setFailed(e instanceof Error ? e.message : 'Map unavailable');
+      } catch {
+        setFailed('map'); // e.g. no WebGL, worker blocked, or the script failed to load
       }
     })();
     return () => {
@@ -120,15 +124,19 @@ export function MapView({ points, center, zoom = 8, radiusMiles, className, labe
 
   return (
     <div className={`relative ${className ?? ''}`}>
-      <div ref={ref} role="region" aria-label={`${label} (map; the same information is listed on this page)`} className="h-full min-h-[320px] w-full overflow-hidden rounded-md border border-line bg-sunken" />
-      {failed && <p role="status" className="absolute bottom-2 left-2 right-12 rounded bg-surface/90 px-2 py-1 text-xs text-ink-2">Street map unavailable; showing pins without background tiles. Everything here is also in the list.</p>}
+      <div ref={ref} role="region" aria-label={tf('map.region', { label })} className="h-full min-h-[320px] w-full overflow-hidden rounded-md border border-line bg-sunken" />
+      {failed && (
+        <p role="status" className="absolute bottom-2 left-2 right-12 border-l-4 border-warn bg-surface px-3 py-2 text-base text-ink shadow">
+          {tf(failed === 'tiles' ? 'map.fallback' : 'map.unavailable')}
+        </p>
+      )}
     </div>
   );
 }
 
 function popupNode(p: MapPoint): HTMLElement {
   const d = document.createElement('div');
-  d.style.cssText = 'font: 13px system-ui; color:#111; max-width:220px';
+  d.style.cssText = 'font: 16px/1.4 system-ui; color:#111; max-width:240px';
   const b = document.createElement('strong');
   b.textContent = p.label;
   d.appendChild(b);
