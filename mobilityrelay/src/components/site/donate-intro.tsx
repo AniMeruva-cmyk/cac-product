@@ -12,7 +12,7 @@ export function DonateIntro() {
       <p className="mt-4 max-w-2xl text-xl leading-relaxed text-ink-2">{t('donate.lead')}</p>
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
         <Link href="/account/donations/new" className="btn-primary">{t('donate.start')}</Link>
-        <Link href="/demo/donor" className="btn-secondary">{t('donate.demo')}</Link>
+        <Link href="/demo/donor" prefetch={false} className="btn-secondary">{t('donate.demo')}</Link>
       </div>
       <ol className="mt-14 grid gap-x-10 gap-y-8 md:grid-cols-2">
         {[1, 2, 3, 4].map((i) => (

@@ -7,11 +7,7 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
  * available as text or a table next to it (screen readers skip the SVG).
  * Two series colors only: muted grey for first-come, accent for MobilityRelay.
  */
-export const SERIES = {
-  fcfs: 'rgb(var(--ink-3))',
-  opt: 'rgb(var(--accent))',
-  demand: 'rgb(var(--info))',
-};
+export { SERIES } from './chart-series';
 
 const axis = { fontSize: 12, fill: 'rgb(var(--ink-2))' };
 

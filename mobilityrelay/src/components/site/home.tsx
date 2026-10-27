@@ -31,7 +31,7 @@ export function Home() {
               {t('home.cta.donate')}
             </Link>
           </div>
-          <Link href="/demo/showcase" className="link mt-6 inline-flex min-h-12 items-center gap-1.5 text-lg">
+          <Link href="/demo/showcase" prefetch={false} className="link mt-6 inline-flex min-h-12 items-center gap-1.5 text-lg">
             {t('home.cta.demo')}
             <ArrowRight className="h-5 w-5" aria-hidden />
           </Link>

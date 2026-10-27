@@ -59,7 +59,7 @@ export function SiteHeader() {
             <LanguageSwitch />
             <AccountLink />
           </div>
-          <Link href="/demo" className="hidden min-h-11 items-center whitespace-nowrap rounded border-2 border-accent px-3 text-base font-bold text-accent hover:bg-accent-soft sm:inline-flex">
+          <Link href="/demo" prefetch={false} className="hidden min-h-11 items-center whitespace-nowrap rounded border-2 border-accent px-3 text-base font-bold text-accent hover:bg-accent-soft sm:inline-flex">
             {t('nav.demo')}
           </Link>
           <button
@@ -103,7 +103,7 @@ export function SiteHeader() {
               </li>
             ))}
             <li>
-              <Link href="/demo" className="flex min-h-12 items-center rounded px-3 text-lg font-medium text-accent hover:bg-sunken">
+              <Link href="/demo" prefetch={false} className="flex min-h-12 items-center rounded px-3 text-lg font-medium text-accent hover:bg-sunken">
                 {t('nav.demo')}
               </Link>
             </li>
@@ -123,7 +123,7 @@ export function SiteHeader() {
 
 function L({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="flex min-h-11 items-center text-ink-2 underline-offset-2 hover:text-ink hover:underline">
+    <Link href={href} prefetch={href.startsWith("/demo") ? false : undefined} className="flex min-h-11 items-center text-ink-2 underline-offset-2 hover:text-ink hover:underline">
       {children}
     </Link>
   );

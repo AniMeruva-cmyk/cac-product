@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useMemo } from 'react';
 import { ArrowRight, ClipboardCheck, PlayCircle, ShieldCheck, Timer, UserCheck } from 'lucide-react';
 import { Card, CardHeader, PageHeader, Stat } from '@/components/ui/primitives';
-import { GroupedBars, SERIES } from '@/components/charts';
+import { GroupedBars, SERIES } from '@/components/charts-lazy';
 import { fmtDateTime, fmtMiles, pct, UrgencyBadge } from '@/components/status';
 import { useWorkspace } from '@/lib/data/workspace';
 import { engineInput } from '@/lib/domain/engine-adapter';

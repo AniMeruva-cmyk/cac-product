@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { Badge, Card, CardHeader, PageHeader, Segmented } from '@/components/ui/primitives';
-import { GroupedBars, SERIES } from '@/components/charts';
+import { GroupedBars, SERIES } from '@/components/charts-lazy';
 import { fmtMiles, pct, UrgencyBadge } from '@/components/status';
 import { useWorkspace } from '@/lib/data/workspace';
 import { engineInput } from '@/lib/domain/engine-adapter';
