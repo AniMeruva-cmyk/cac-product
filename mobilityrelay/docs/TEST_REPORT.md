@@ -2,6 +2,64 @@
 
 Phase 1 executed on 25 October 2026; phase 2 (production platform) re-run on 26 October 2026, ~1:45 am (America/New_York), in the build environment: Linux, Node 22.23, Intel Xeon 2.8 GHz with 2 vCPU, Chromium from Playwright 1.63. Every result below comes from an actual run. Re-run them with the commands shown.
 
+## 27 Oct 2026, branch `release-candidate` (not deployed)
+
+Build environment: Linux, Node 22.23, 2 vCPU, Playwright 1.63 Chromium. Every number here comes from a run on this date.
+
+### Core suites
+
+| Check | Command | Result |
+| --- | --- | --- |
+| TypeScript | `npm run typecheck` | Pass |
+| ESLint | `npm run lint` | Pass, 0 warnings |
+| Unit + integration + security (PGlite, migrations 0001–0010) | `npm test` | **212 / 212** (18 files) |
+| Original prototype tests | `npm run test:legacy` | **10 / 10** |
+| README experiment | `npm run experiment` | **Exact match:** 20.60 / 21.05 filled; 64.8% / 91.8% urgent; 13.5 / 12.2 mi; 77 / 123 / 0 |
+| Production build | `npm run build` | Pass |
+| End-to-end + axe (Chromium desktop + mobile) | `npm run test:e2e` | **74 / 74** |
+| Dependencies | `npm audit` | **0 findings** |
+
+### Against real Supabase servers (local stack; not hosted)
+
+See `STAGING.md`.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Auth, Storage, RLS, rate limiter, MFA, organization workflow | `npm run test:stack` (fresh 0001–0010 database) | **48 passed**, 5 skipped by design (upgrade phases; routing contract without `ROUTING_URL`) |
+| Upgrade from a populated 0004 database, backup, restore | `scripts/local-stack/upgrade-test.sh` | Pass. The dump restores with the same row counts. |
+| Rollback 0010 → 0005, then forward | `scripts/local-stack/rollback-test.sh` | Pass. The public schema, storage policies, bucket and function privileges are identical to a fresh 0004 database. |
+| Browser journeys + axe on signed-in pages (app built against the stack) | `playwright -c playwright.hosted.config.ts` | **8 / 8** |
+| App health against the stack | `GET /api/health` | `status: ok`, rate limiter `functioning: true` |
+| Shared limit through the app | 22 searches in one minute | 19 × 200, then 429. The counter is in PostgreSQL. Without trusted proxy headers, all clients share one key. |
+| AI route without a key | `POST /api/ai/search` | Parser answer (`source: parser`) |
+
+### Lighthouse 12
+
+Mobile emulation, local production build, one run per page. Scores vary by a few points between runs on this machine.
+
+| Page | Performance | Accessibility | Best Practices | TBT | LCP |
+| --- | --- | --- | --- | --- | --- |
+| `/` | 93 | 100 | 100 | 50 ms | 3.1 s |
+| `/find` | 94 | 100 | 100 | 172 ms | 2.5 s |
+| `/donate` | 99 | 100 | 100 | 55 ms | 2.0 s |
+| `/help` | 97 | 100 | 100 | 63 ms | 2.6 s |
+| `/login` | 99 | 100 | 100 | 111 ms | 1.5 s |
+| `/demo/showcase` | 83 | 100 | 100 | 262 ms | 3.9 s |
+| `/demo/dashboard` | 79 | 100 | 100 | 387 ms | 3.8 s |
+| `/demo/matching` | 83 | 100 | 100 | 286 ms | 3.8 s |
+| `/demo/policy` | 82 | 100 | 100 | 324 ms | 3.7 s |
+
+The demo workspace stays below 90. Its content renders only after the in-browser demo data loads (`ISSUE_INVENTORY.md` #53).
+
+### Not run
+
+- **Firefox and WebKit.** Playwright's browser download is refused by the network policy, from this environment and from the linked computer.
+- **Hosted Supabase staging and Vercel preview.** They don't exist yet; `STAGING.md` part B gives the steps.
+- **Real map tiles and a real routing service.** The hosts are unreachable from here.
+- **Manual screen-reader testing.** `ACCESSIBILITY_TEST_PLAN.md`.
+- **Usability sessions.**
+- **External security review.**
+
 ## 26 Oct 2026, branch `pilot-readiness` (not deployed)
 
 Run in the build environment (Linux, Node 22.23, 2 vCPU, Playwright Chromium). Every number below comes from an actual run.

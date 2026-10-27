@@ -70,7 +70,7 @@ These are tested in this repository against an embedded PostgreSQL (PGlite) and,
 
 These ran against the local real-server stack, **not** hosted staging. Each test reads its configuration from environment variables, so the same command runs against a hosted staging project (`docs/STAGING.md`).
 
-- `npm run test:stack`: 41 tests (6 files). The upgrade test runs separately.
+- `npm run test:stack`: 48 tests (6 files) pass; 5 skipped by design (the 2-phase upgrade test, run by its own script, and the routing-service contract test, which needs `ROUTING_URL`).
   - **Auth (10):** signup and confirmation, no enumeration, sign-out revokes the refresh token, refresh-token reuse refused, password reset (single use), magic link, expired and forged JWTs refused, account deletion.
   - **Storage (10):** see `docs/STAGING.md`.
   - **RLS and RPC tampering (10).**
