@@ -159,7 +159,7 @@ export function optimize(items: EngineItem[], requests: EngineRequest[], opts: E
       const d = pairDistance(it, rq, { ...opts, mode });
       est[i]![j] = d.estimated;
       // Transportation is a hard rule: beyond the recipient's travel limit (and not deliverable) = infeasible.
-      if (!travelOk(it, rq, d.miles)) feas[i]![j] = false;
+      if (!travelOk(it, rq, d.miles, d.estimated)) feas[i]![j] = false;
       return d.miles;
     }),
   );
@@ -237,8 +237,9 @@ export function firstComeFirstServed(items: EngineItem[], requests: EngineReques
     for (const it of free) {
       if (taken.has(it.id) || !isCompatible(it, r, vetoed)) continue;
       const fit = isSeated(it.type) && it.seatWidth != null && r.seatWidth != null ? Math.abs(it.seatWidth - r.seatWidth) : 0;
-      const m = pairDistance(it, r, { ...opts, mode }).miles;
-      if (!travelOk(it, r, m)) continue;
+      const pd = pairDistance(it, r, { ...opts, mode });
+      const m = pd.miles;
+      if (!travelOk(it, r, m, pd.estimated)) continue;
       const key = m + w.seatInch * fit;
       if (key < bestKey) {
         bestKey = key;
@@ -279,8 +280,8 @@ export function nearestGreedy(items: EngineItem[], requests: EngineRequest[], op
   for (const it of its)
     for (const rq of rqs) {
       if (!isCompatible(it, rq, opts.vetoedPairs)) continue;
-      const m = pairDistance(it, rq, { ...opts, mode }).miles;
-      if (travelOk(it, rq, m)) pairs.push({ it, rq, miles: m });
+      const pd = pairDistance(it, rq, { ...opts, mode });
+      if (travelOk(it, rq, pd.miles, pd.estimated)) pairs.push({ it, rq, miles: pd.miles });
     }
   pairs.sort((a, b) => a.miles - b.miles || byId(a.it, b.it) || byId(a.rq, b.rq));
   const ui = new Set<string>();

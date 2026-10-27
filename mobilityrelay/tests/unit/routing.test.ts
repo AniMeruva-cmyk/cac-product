@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { cachedDistance, osrmProvider, plausible, prefetchRoutes, RouteCache, type RoutingProvider } from '@/lib/routing';
 import { haversineMiles, REGIONS } from '@/lib/engine/geo';
-import { optimize } from '@/lib/engine';
+import { explainMatch, firstComeFirstServed, optimize } from '@/lib/engine';
 import type { EngineItem, EngineRequest } from '@/lib/engine/types';
 
 const item = (p: Partial<EngineItem>): EngineItem => ({ id: 'I', type: 'Walker', seatWidth: null, weightLimit: 300, region: 'Charlotte', eligible: true, ...p });
@@ -53,7 +53,7 @@ describe('routing provider and cache', () => {
 
   it('enforces the travel limit on road distance when it is available (stricter than straight line)', async () => {
     const straight = haversineMiles(REGIONS.Concord!, REGIONS.Charlotte!);
-    const limit = Math.ceil(straight) + 1; // straight-line fits, road (×1.6) does not
+    const limit = Math.ceil(straight * 1.4) + 1; // the conservative estimate fits, the real road (×1.6) does not
     const cache = new RouteCache();
     const items = [item({ id: 'FAR_BY_ROAD', region: 'Concord' })];
     const requests = [req({ id: 'R', region: 'Charlotte', maxTravelMiles: limit })];
@@ -63,6 +63,27 @@ describe('routing provider and cache', () => {
     expect(routed.matches).toHaveLength(0);
     // Delivery waives the travel limit either way.
     expect(optimize([{ ...items[0]!, canDeliver: true }], requests, { distance: cachedDistance(cache) }).matches).toHaveLength(1);
+  });
+
+  it('a straight-line estimate is never taken as proof that a travel limit is met', async () => {
+    const straight = haversineMiles(REGIONS.Concord!, REGIONS.Charlotte!);
+    const limit = Math.ceil(straight) + 1; // straight line is under the limit, straight × 1.4 is over it
+    expect(straight * 1.4).toBeGreaterThan(limit);
+    const items = [item({ id: 'E', region: 'Concord' })];
+    const requests = [req({ id: 'R', region: 'Charlotte', maxTravelMiles: limit })];
+    expect(optimize(items, requests).matches).toHaveLength(0); // no routing: refused
+    expect(firstComeFirstServed(items, requests).matches).toHaveLength(0);
+    const cache = new RouteCache();
+    await prefetchRoutes(fake(1.05), cache, items, requests); // routed road distance just over the straight line
+    const routed = optimize(items, requests, { distance: cachedDistance(cache) });
+    expect(routed.matches).toHaveLength(1);
+    const exp = explainMatch(routed.matches[0]!, items, requests, routed, { distance: cachedDistance(cache) });
+    expect(exp.confirmBeforeHandoff.join(' ')).not.toMatch(/straight-line estimate/);
+    // with a generous limit, an estimated pair is allowed but flagged for the coordinator to confirm
+    const wide = [req({ id: 'R', region: 'Charlotte', maxTravelMiles: Math.ceil(straight * 1.4) + 1 })];
+    const est = optimize(items, wide);
+    expect(est.matches).toHaveLength(1);
+    expect(explainMatch(est.matches[0]!, items, wide, est, {}).confirmBeforeHandoff.join(' ')).toMatch(/straight-line estimate/);
   });
 
   it('builds a correct OSRM table request and converts meters to miles', async () => {

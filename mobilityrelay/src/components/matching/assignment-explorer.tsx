@@ -28,8 +28,9 @@ export function AssignmentExplorer() {
     return requests
       .filter((r) => r.open && r.accepts.includes(item.type))
       .map((r) => {
-        const miles = pairDistance(item, r, opts).miles;
-        const rep = checkCompatibility(item, r, opts.vetoedPairs, miles);
+        const pd = pairDistance(item, r, opts);
+        const miles = pd.miles;
+        const rep = checkCompatibility(item, r, opts.vetoedPairs, miles, pd.estimated);
         return { r, ok: rep.compatible, failed: rep.checks.filter((c) => !c.pass), miles, gets: plan.matches.find((m) => m.requestId === r.id)?.itemId };
       })
       .sort((a, b) => Number(b.ok) - Number(a.ok) || b.r.urgency - a.r.urgency);

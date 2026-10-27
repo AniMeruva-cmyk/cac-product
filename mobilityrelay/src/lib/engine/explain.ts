@@ -1,5 +1,5 @@
 import { firstComeFirstServed, optimize } from './allocate';
-import { checkCompatibility, isCompatible, type CheckResult } from './compatibility';
+import { checkCompatibility, isCompatible, ROAD_DETOUR_FACTOR, type CheckResult } from './compatibility';
 import { computeMetrics, type AllocationMetrics } from './metrics';
 import { pairKey, URGENCY_LABEL, type AllocationResult, type CostBreakdown, type EngineItem, type EngineOptions, type EngineRequest, type MatchRecord } from './types';
 
@@ -83,7 +83,7 @@ export function explainMatch(
   rationale.push(
     `Priority score for this request: urgency ${URGENCY_LABEL[req.urgency]} (+${c.urgencyReward}) and ${req.waitingDays} days waiting (+${c.waitingReward}).`,
   );
-  const checks = checkCompatibility(item, req, vetoed).checks;
+  const checks = checkCompatibility(item, req, vetoed, c.miles, c.distanceEstimated !== false).checks;
   const extra = checks.filter((k) => ['seatDepth', 'width', 'fold', 'handle', 'brakes', 'delivery', 'travel'].includes(k.key));
   if (extra.length) rationale.push(`Also meets ${extra.length} stated requirement(s): ${extra.map((k) => k.detail).join('; ')}.`);
   if (c.deadlineReward) rationale.push(`Needed soon (deadline bonus +${c.deadlineReward}).`);
@@ -109,6 +109,9 @@ export function explainMatch(
     ...(item.type === 'Rollator' ? ['Test the brakes again at handoff.'] : []),
     `Confirm the person’s weight is within the item’s limit (needs ${req.weight} lb; label recorded at inspection: ${item.weightLimit} lb).`,
     req.needsDelivery || item.canDeliver ? 'Arrange delivery details.' : 'Agree a pickup time and place.',
+    ...(req.maxTravelMiles != null && !item.canDeliver && c.distanceEstimated !== false
+      ? [`Confirm the trip: the ${req.maxTravelMiles}-mile travel limit was checked with a straight-line estimate (allowing for roads ${Math.round((ROAD_DETOUR_FACTOR - 1) * 100)}% longer), not a routed distance.`]
+      : []),
   ];
   return { itemId: item.id, requestId: req.id, checks, cost: c, competingRequests, alternativeItems, rationale, notChecked, confirmBeforeHandoff };
 }

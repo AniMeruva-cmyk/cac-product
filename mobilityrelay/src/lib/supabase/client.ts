@@ -64,7 +64,15 @@ export function friendly(msg: string): string {
  * tick are batched into one request.
  */
 const PHOTO_BUCKET = 'equipment-photos';
-const SIGN_SECONDS = 3600;
+/**
+ * Signed-URL lifetime. A signed URL is a bearer token: Supabase Storage checks
+ * only its signature and expiry, not the photo's current visibility (verified
+ * against the real Storage API in tests/stack/storage.test.ts). Withdrawing or
+ * rejecting an item therefore stops NEW links at once, while a link already
+ * issued keeps working until it expires. 10 minutes bounds that window; pages
+ * re-sign automatically before expiry.
+ */
+export const SIGN_SECONDS = 600;
 const photoCache = new Map<string, { url: string | null; exp: number }>();
 let batch: { sb: SupabaseClient; paths: Set<string>; waiters: (() => void)[] } | null = null;
 

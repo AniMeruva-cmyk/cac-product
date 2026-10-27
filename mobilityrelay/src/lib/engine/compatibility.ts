@@ -34,6 +34,8 @@ export function checkCompatibility(
   req: EngineRequest,
   vetoed?: ReadonlySet<string>,
   miles?: number,
+  /** true when `miles` is a straight-line estimate rather than a routed road distance */
+  estimated = true,
 ): CompatibilityReport {
   const checks: CheckResult[] = [];
   checks.push({
@@ -74,7 +76,7 @@ export function checkCompatibility(
     }
     checks.push({ key: 'seat', pass: seatOk, label: 'Seat width within 1 inch', detail });
   }
-  for (const c of extendedChecks(item, req, miles)) checks.push(c);
+  for (const c of extendedChecks(item, req, miles, estimated)) checks.push(c);
   if (vetoed && vetoed.size) {
     const v = vetoed.has(pairKey(item.id, req.id));
     checks.push({
@@ -124,7 +126,7 @@ function hasExtended(item: EngineItem, req: EngineRequest): boolean {
  * The travel-distance rule is evaluated separately by the optimizer (it needs
  * the distance), and only reported here when `miles` is supplied.
  */
-export function extendedChecks(item: EngineItem, req: EngineRequest, miles: number | undefined): CheckResult[] {
+export function extendedChecks(item: EngineItem, req: EngineRequest, miles: number | undefined, estimated = true): CheckResult[] {
   const out: CheckResult[] = [];
   // Safety-critical and conservative: a rollator is matchable only when its
   // brakes were explicitly recorded as passing inspection. "Not recorded" is
@@ -156,13 +158,35 @@ export function extendedChecks(item: EngineItem, req: EngineRequest, miles: numb
     out.push({ key: 'delivery', pass: item.canDeliver === true, label: 'Can be delivered', detail: item.canDeliver ? 'Delivery available' : 'Pickup only; recipient needs delivery' });
   }
   if (miles !== undefined && req.maxTravelMiles != null && !item.canDeliver) {
-    const ok = miles <= req.maxTravelMiles;
-    out.push({ key: 'travel', pass: ok, label: 'Within travel range', detail: `${miles.toFixed(1)} mi vs recipient limit ${req.maxTravelMiles} mi` });
+    const ok = travelOk(item, req, miles, estimated);
+    out.push({
+      key: 'travel',
+      pass: ok,
+      label: 'Within travel range',
+      detail: estimated
+        ? `${miles.toFixed(1)} mi in a straight line; counted as up to ${(miles * ROAD_DETOUR_FACTOR).toFixed(1)} mi by road vs recipient limit ${req.maxTravelMiles} mi`
+        : `${miles.toFixed(1)} mi by road vs recipient limit ${req.maxTravelMiles} mi`,
+    });
   }
   return out;
 }
 
-/** Travel rule: recipient's maximum pickup distance (waived when the item can be delivered). */
-export function travelOk(item: EngineItem, req: EngineRequest, miles: number): boolean {
-  return req.maxTravelMiles == null || !!item.canDeliver || miles <= req.maxTravelMiles;
+/**
+ * Roads are longer than the straight line. When no routed road distance is
+ * available, the straight-line estimate is multiplied by this factor before it
+ * is compared with a recipient's travel LIMIT, so an estimate is never taken as
+ * proof that a limit is met. 1.4 is at the high end of typical road-network
+ * circuity in the U.S.; a pair that only passes with a routed distance is
+ * flagged for the coordinator to confirm. Preferences and costs still use the
+ * unscaled estimate (the published benchmark has no travel limits).
+ */
+export const ROAD_DETOUR_FACTOR = 1.4;
+
+/**
+ * Travel rule: recipient's maximum pickup distance (waived when the item can be
+ * delivered). `estimated` = the distance is a straight-line estimate.
+ */
+export function travelOk(item: EngineItem, req: EngineRequest, miles: number, estimated = false): boolean {
+  if (req.maxTravelMiles == null || item.canDeliver) return true;
+  return (estimated ? miles * ROAD_DETOUR_FACTOR : miles) <= req.maxTravelMiles;
 }

@@ -25,7 +25,6 @@ import {
   type EngineRequest,
   type Weights,
 } from '@/lib/engine';
-import { travelOk } from '@/lib/engine/compatibility';
 import { REGION_NAMES } from '@/lib/engine/geo';
 import type { EquipmentType } from '@/lib/engine/types';
 
@@ -81,7 +80,10 @@ function problem(seed: number, nI: number, nR: number) {
   return { items, requests };
 }
 
-const feasible = (it: EngineItem, rq: EngineRequest, vetoed?: ReadonlySet<string>) => isCompatible(it, rq, vetoed) && travelOk(it, rq, pairMiles(it, rq, 'v2'));
+// Specification of the travel rule, written out independently: without a routed
+// distance, the straight-line estimate × 1.4 must be within the recipient's limit.
+const travelSpec = (it: EngineItem, rq: EngineRequest) => rq.maxTravelMiles == null || it.canDeliver === true || pairMiles(it, rq, 'v2') * 1.4 <= rq.maxTravelMiles;
+const feasible = (it: EngineItem, rq: EngineRequest, vetoed?: ReadonlySet<string>) => isCompatible(it, rq, vetoed) && travelSpec(it, rq);
 
 function bruteForce(items: EngineItem[], requests: EngineRequest[], w: Weights, forced?: [string, string], vetoed?: ReadonlySet<string>) {
   const its = items.filter((i) => i.eligible);
