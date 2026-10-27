@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/components/ui/primitives';
 import { useT } from '@/lib/i18n';
+import { getClient } from '@/lib/supabase/client';
 import type { MessageKey } from '@/lib/i18n/dict';
 
 const ITEMS: { href: string; label: MessageKey }[] = [
@@ -32,6 +33,21 @@ export function AccountNav() {
             </li>
           );
         })}
+        <li className="shrink-0 lg:mt-3 lg:border-t lg:border-line lg:pt-3">
+          <button
+            type="button"
+            className="flex min-h-11 w-full items-center whitespace-nowrap rounded border-l-4 border-transparent px-3 text-left text-base text-ink-2 hover:bg-sunken hover:text-ink"
+            onClick={async () => {
+              const sb = await getClient();
+              await sb?.auth.signOut();
+              // Full page load on purpose: clears every in-memory session and cached record (shared computers).
+              // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+              window.location.assign('/');
+            }}
+          >
+            {t('acct.nav.signOut')}
+          </button>
+        </li>
       </ul>
     </nav>
   );

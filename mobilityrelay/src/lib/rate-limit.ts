@@ -49,7 +49,7 @@ export function sharedLimiterConfigured(): boolean {
   return sharedConfig() !== null;
 }
 
-type HitResult = { ok: true; remaining: number } | { ok: false; reason: 'not-configured' | 'unreachable' | 'rejected' | 'bad-response' };
+type HitResult = { ok: true; remaining: number } | { ok: false; reason: 'not-configured' | 'unreachable' | 'rejected' | 'bad-response'; status?: number };
 
 /** One counted hit in the shared database window. Never throws. */
 async function sharedHit(key: string, limit: number, windowSec: number, timeoutMs = 2500): Promise<HitResult> {
@@ -65,11 +65,15 @@ async function sharedHit(key: string, limit: number, windowSec: number, timeoutM
       signal: ctrl.signal,
       cache: 'no-store',
     });
-    if (!r.ok) return { ok: false, reason: r.status === 401 || r.status === 403 ? 'rejected' : 'unreachable' };
+    if (!r.ok) {
+      // 401/403: secret or key refused. 5xx: database or gateway down. Other 4xx: answered but refused the call.
+      const reason = r.status === 401 || r.status === 403 ? 'rejected' : r.status >= 500 ? 'unreachable' : 'bad-response';
+      return { ok: false, reason, status: r.status };
+    }
     const remaining = Number(await r.json());
     return Number.isFinite(remaining) ? { ok: true, remaining } : { ok: false, reason: 'bad-response' };
-  } catch {
-    return { ok: false, reason: 'unreachable' };
+  } catch (e) {
+    return { ok: false, reason: 'unreachable', status: e instanceof Error && e.name === 'AbortError' ? -1 : 0 };
   } finally {
     clearTimeout(timer);
   }
@@ -82,7 +86,7 @@ export async function rateLimit(key: string, limit: number, windowSec: number): 
     const retryAfter = windowSec - (Math.floor(Date.now() / 1000) % windowSec);
     return { ok: h.remaining >= 0, retryAfter, mode: 'shared' };
   }
-  if (h.reason !== 'not-configured') log.warn('rate_limit.degraded', { reason: h.reason, scope: key.split(':')[0] });
+  if (h.reason !== 'not-configured') log.warn('rate_limit.degraded', { reason: h.reason, status: h.status, scope: key.split(':')[0] });
   const l = localRateLimit(key, limit, windowSec * 1000);
   return { ...l, mode: 'per-instance' };
 }
@@ -107,7 +111,7 @@ export async function aiBudget(): Promise<AiBudgetDecision> {
   const budget = aiDailyBudget();
   const h = await sharedHit('ai-budget:day', budget, 86400);
   if (!h.ok) {
-    log.warn('ai.budget_unverifiable', { reason: h.reason });
+    log.warn('ai.budget_unverifiable', { reason: h.reason, status: h.ok ? undefined : h.status });
     return { allowed: false, reason: 'unverifiable' };
   }
   if (h.remaining < 0) {
@@ -148,10 +152,11 @@ export async function sharedLimiterStatus(now = Date.now()): Promise<LimiterStat
   let reachable = false;
   let functioning = false;
   if (configured) {
-    const h = await sharedHit('health:probe', 1_000_000, 60, 2000);
+    // mr_rate_hit accepts limits up to 100000 (migration 0006)
+    const h = await sharedHit('health:probe', 100_000, 60, 2000);
     reachable = h.ok || h.reason === 'rejected' || h.reason === 'bad-response';
     functioning = h.ok;
-    if (!h.ok) log.warn('rate_limit.health_failed', { reason: h.reason });
+    if (!h.ok) log.warn('rate_limit.health_failed', { reason: h.reason, status: h.status });
   }
   const value: LimiterStatus = { configured, reachable, functioning, mode: functioning ? 'shared' : 'per-instance', checkedAt: new Date(now).toISOString() };
   statusCache = { at: now, value };

@@ -12,6 +12,8 @@ export const enAccount = {
   'acct.nav.notifications': 'Notifications',
   'acct.nav.settings': 'Profile and settings',
   'acct.nav.org': 'Organization',
+  'acct.nav.signOut': 'Sign out',
+  'dons.photoAlt': '{item}, your photo {n}',
 
   'acct.title': 'Your account',
   'acct.signedInAs': 'Signed in as {email}.',
@@ -167,6 +169,8 @@ export const esAccount: Record<AccountKey, string> = {
   'acct.nav.notifications': 'Notificaciones',
   'acct.nav.settings': 'Perfil y configuración',
   'acct.nav.org': 'Organización',
+  'acct.nav.signOut': 'Cerrar sesión',
+  'dons.photoAlt': '{item}, su foto {n}',
 
   'acct.title': 'Su cuenta',
   'acct.signedInAs': 'Inició sesión como {email}.',

@@ -12,13 +12,26 @@ const routing = (() => {
     return '';
   }
 })();
+// Supabase: only the configured project's origin (tighter than *.supabase.co,
+// and works for a custom domain or a local test stack).
+const supabase = (() => {
+  try {
+    const u = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '');
+    if (u.protocol !== 'https:' && !(u.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(u.hostname))) return null;
+    return { http: u.origin, ws: u.origin.replace(/^http/, 'ws') };
+  } catch {
+    return null;
+  }
+})();
+const sbHttp = supabase ? ' ' + supabase.http : '';
+const sbWs = supabase ? ' ' + supabase.ws : '';
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
-  "img-src 'self' data: blob: https://*.supabase.co https://tiles.openfreemap.org",
-  `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://tiles.openfreemap.org${routing}`,
+  `img-src 'self' data: blob:${sbHttp} https://tiles.openfreemap.org`,
+  `connect-src 'self'${sbHttp}${sbWs} https://tiles.openfreemap.org${routing}`,
   "worker-src 'self' blob:",
   "child-src 'self' blob:",
   "frame-ancestors 'none'",

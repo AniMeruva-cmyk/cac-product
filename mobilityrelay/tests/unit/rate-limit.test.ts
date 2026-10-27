@@ -19,8 +19,10 @@ function fakeDb(opts: { down?: () => boolean; status?: number } = {}) {
   const f = vi.fn(async (_url: string, init: RequestInit) => {
     if (opts.down?.()) throw new Error('ECONNREFUSED');
     if (opts.status) return new Response('{"message":"x"}', { status: opts.status });
-    const b = JSON.parse(String(init.body)) as { p_key: string; p_limit: number };
+    const b = JSON.parse(String(init.body)) as { p_key: string; p_limit: number; p_window_seconds: number };
     calls.push(b);
+    // same parameter checks as mr_rate_hit (migration 0006)
+    if (b.p_window_seconds < 1 || b.p_window_seconds > 86400 || b.p_limit < 1 || b.p_limit > 100000) return new Response('{"message":"Invalid rate limit parameters"}', { status: 400 });
     const n = (hits.get(b.p_key) ?? 0) + 1;
     hits.set(b.p_key, n);
     await new Promise((r) => setTimeout(r, Math.random() * 5)); // interleave concurrent requests

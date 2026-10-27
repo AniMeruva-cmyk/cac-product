@@ -68,6 +68,11 @@ export const enSecurity = {
   'inv.error': 'This invitation could not be answered. It may have expired.',
   'role.coordinator': 'a coordinator',
   'role.admin': 'an administrator',
+
+  'cb.confirming': 'Confirming your email…',
+  'cb.notConfigured': 'The live service is not switched on for this website.',
+  'cb.confirmed': 'Your email is confirmed. Please sign in.',
+  'cb.signin': 'Go to sign in',
 } as const;
 
 export type SecurityKey = keyof typeof enSecurity;
@@ -138,4 +143,9 @@ export const esSecurity: Record<SecurityKey, string> = {
   'inv.error': 'No se pudo responder esta invitación. Es posible que haya vencido.',
   'role.coordinator': 'coordinador',
   'role.admin': 'administrador',
+
+  'cb.confirming': 'Confirmando su correo…',
+  'cb.notConfigured': 'El servicio en vivo no está activado en este sitio web.',
+  'cb.confirmed': 'Su correo está confirmado. Inicie sesión.',
+  'cb.signin': 'Ir a iniciar sesión',
 };

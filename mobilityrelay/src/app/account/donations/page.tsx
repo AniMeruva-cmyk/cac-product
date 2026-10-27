@@ -12,6 +12,7 @@ import { LoadError } from '@/components/load-error';
 import { myDonations, type MyDonation } from '@/lib/platform/api';
 import { rpc } from '@/lib/supabase/client';
 import { useAsync } from '@/lib/use-async';
+import { usePhotoSrc } from '@/lib/use-photo';
 import { useDates, useT, useTf } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/i18n/dict';
 
@@ -52,6 +53,13 @@ function List({ sb }: { sb: SupabaseClient }) {
   const tf = useTf();
   const toast = useToast();
   const { data, loading, error, reload } = useAsync(() => myDonations(sb), [sb]);
+  // The donor's own photos (row policy: uploaded_by = auth.uid()); shown through short-lived signed URLs.
+  const photos = useAsync(async () => {
+    const { data: rows } = await sb.from('equipment_photos').select('org_id, equipment_id, path').order('created_at');
+    const m = new Map<string, string[]>();
+    for (const r of rows ?? []) m.set(r.org_id + r.equipment_id, [...(m.get(r.org_id + r.equipment_id) ?? []), r.path]);
+    return m;
+  }, [sb]);
   const [withdraw, setWithdraw] = useState<MyDonation | null>(null);
   if (loading && !data) return <Skeleton className="h-48" />;
   if (error) return <LoadError onRetry={reload} />;
@@ -83,6 +91,7 @@ function List({ sb }: { sb: SupabaseClient }) {
               </div>
               <Badge tone={s.tone} className="text-base">{t(s.key)}</Badge>
             </div>
+            <DonationPhotos paths={photos.data?.get(d.org_id + d.id) ?? []} alt={(n) => tf('dons.photoAlt', { item: t(('eq.' + d.type) as MessageKey), n })} />
             {!closed && (
               <ol className="mt-4 grid grid-cols-5 gap-1" aria-label={t('reqs.progress')}>
                 {[0, 1, 2, 3, 4].map((i) => (
@@ -128,5 +137,24 @@ function List({ sb }: { sb: SupabaseClient }) {
         }}
       />
     </div>
+  );
+}
+
+function DonationPhotos({ paths, alt }: { paths: string[]; alt: (n: number) => string }) {
+  if (!paths.length) return null;
+  return (
+    <ul className="mt-3 flex flex-wrap gap-2">
+      {paths.slice(0, 6).map((p, i) => <Thumb key={p} path={p} alt={alt(i + 1)} />)}
+    </ul>
+  );
+}
+
+function Thumb({ path, alt }: { path: string; alt: string }) {
+  const src = usePhotoSrc(path);
+  return (
+    <li className="h-20 w-20 overflow-hidden border border-line bg-sunken">
+      {/* eslint-disable-next-line @next/next/no-img-element -- signed URL from private storage */}
+      {src && <img src={src} alt={alt} className="h-full w-full object-cover" />}
+    </li>
   );
 }
