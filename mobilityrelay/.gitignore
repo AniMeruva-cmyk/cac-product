@@ -12,3 +12,6 @@ next-env.d.ts
 .vercel
 .DS_Store
 public/vendor/
+
+# Python bytecode (scripts/validate_documentation.py)
+__pycache__/

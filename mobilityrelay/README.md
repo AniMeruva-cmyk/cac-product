@@ -6,7 +6,7 @@ MobilityRelay helps equipment-reuse organizations allocate inspected, approved m
 
 A 2026 Congressional App Challenge entry. **All demo data is synthetic. "Charlotte Mobility Exchange" is a fictional demo organization. Results are simulated, not measured real-world impact.**
 
-This folder is the full application. The original single-file prototype remains unchanged in `../cac-product/`. Its engine is preserved verbatim in `legacy/engine.js` and reproduced exactly by the new engine's legacy mode.
+This folder is the full application. The [repository README](../README.md) is the complete project overview. The original single-file prototype remains unchanged in `../cac-product/`. Its engine is preserved verbatim in `legacy/engine.js` and reproduced exactly by the new engine's legacy mode.
 
 ## Quick start
 
@@ -21,11 +21,12 @@ Requires Node.js 20+.
 | --- | --- |
 | `npm run dev` | Development server |
 | `npm run build && npm start` | Production build and server |
-| `npm test` | 129 unit, integration (incl. real-Postgres migration tests) and security tests |
+| `npm test` | Unit, integration (incl. real-Postgres migration tests) and security tests (189 on `pilot-readiness`; see [TEST_REPORT.md](docs/TEST_REPORT.md)) |
 | `npm run test:legacy` | The original prototype's 10 tests, run unchanged in Node |
-| `npm run test:e2e` | 46 Playwright end-to-end and accessibility tests (run `npx playwright install chromium` once) |
+| `npm run test:e2e` | Playwright end-to-end and accessibility tests, 64 on `pilot-readiness` (run `npx playwright install chromium` once) |
 | `npm run experiment` | Reproduces the README experiment and benchmarks the solver |
 | `npm run check` | typecheck + lint + tests + legacy tests + build |
+| `python3 scripts/validate_documentation.py` | Checks that relative links in the README files resolve (Python 3.10+, standard library; development utility only) |
 
 ## What's in the app
 
