@@ -2,7 +2,7 @@
 
 import * as D from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Button, Field, Textarea, cn } from './primitives';
 import { useT } from '@/lib/i18n';
 
@@ -25,6 +25,9 @@ export function Dialog({
   wide?: boolean;
 }) {
   const t = useT();
+  // Opened from state rather than a Radix Trigger, so remember the opener ourselves
+  // and give focus back to it on close (WCAG 2.4.3).
+  const opener = useRef<HTMLElement | null>(null);
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
       <D.Portal>
@@ -35,6 +38,24 @@ export function Dialog({
             wide ? 'max-w-3xl' : 'max-w-lg',
           )}
           aria-describedby={description ? undefined : undefined}
+          onOpenAutoFocus={(e) => {
+            // Still the element that opened the dialog at this point.
+            opener.current = document.activeElement as HTMLElement | null;
+            // Start on the first field of a form, not on the Close button.
+            const first = (e.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>('[data-dialog-body] :is(input:not([type=hidden]), select, textarea):not([disabled])');
+            if (first) {
+              e.preventDefault();
+              first.focus();
+            }
+          }}
+          onCloseAutoFocus={(e) => {
+            const el = opener.current;
+            opener.current = null;
+            if (el && el.isConnected && el !== document.body) {
+              e.preventDefault();
+              el.focus();
+            }
+          }}
         >
           <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
             <div>
@@ -48,7 +69,7 @@ export function Dialog({
               </button>
             </D.Close>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
+          <div data-dialog-body className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
           {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
         </D.Content>
       </D.Portal>
