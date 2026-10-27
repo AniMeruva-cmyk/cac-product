@@ -1,0 +1,7 @@
+{
+  "name": "mobilityrelay-local-stack",
+  "private": true,
+  "description": "Test-only helpers for the local Supabase-equivalent stack. Not part of the app bundle.",
+  "type": "module",
+  "dependencies": { "smtp-server": "3.21.1" }
+}

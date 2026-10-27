@@ -12,6 +12,7 @@
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:stack": "vitest run -c vitest.stack.config.mts",
     "test:legacy": "node legacy/run-legacy-tests.cjs",
     "test:e2e": "playwright test",
     "experiment": "tsx scripts/reproduce-readme-experiment.ts",
