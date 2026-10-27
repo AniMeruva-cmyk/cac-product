@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useToast } from '@/components/ui/toast';
 import type { Command, CommandResult } from '@/lib/domain/commands';
 import type { Snapshot } from '@/lib/domain/types';
@@ -72,7 +72,10 @@ export function WorkspaceProvider({ children, mode: requestedMode }: { children:
         }
         storeRef.current = store;
         const s = await store.load();
-        if (!cancelled) setSnapshot(s);
+        // Render the whole workspace as a transition: React then renders it in
+        // small slices and keeps the page responsive, instead of one long task
+        // (the loading view stays up until it is ready).
+        if (!cancelled) startTransition(() => setSnapshot(s));
         unsub = store.subscribe?.(async () => {
           const fresh = await store!.load();
           setSnapshot(fresh);
