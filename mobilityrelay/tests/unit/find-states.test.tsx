@@ -11,6 +11,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/lib/supabase/config', () => ({ getSupabaseConfig: () => ({ url: 'https://x.supabase.co', anonKey: 'k' }) }));
 vi.mock('@/lib/supabase/client', () => ({
   getClient: async () => ({}),
+  getPublicClient: async () => ({}),
   useSession: () => ({ session: null, sb: null }),
   signPhotos: async () => ({}),
 }));
@@ -65,3 +66,15 @@ describe('equipment search states', () => {
     expect(screen.getByRole('link', { name: 'Ask an organization for equipment' }).getAttribute('href')).toBe('/account/requests/new');
   });
 });
+
+describe('search URL parameters are untrusted', () => {
+  it('drops unknown or out-of-range values instead of sending them to the database', async () => {
+    const { readParams } = await import('@/components/platform/find');
+    const p = readParams(new URLSearchParams('type=<script>&near=Atlantis&radius=-5&cap=99999&seat=abc&cond=Mint&sort=drop table&page=999999&org=x&q=' + 'a'.repeat(500)));
+    expect(p).toMatchObject({ type: '', near: '', radius: undefined, minCapacity: undefined, seatWidth: undefined, minCondition: '', sort: 'recent', page: 1, org: '' });
+    expect(p.q).toHaveLength(100);
+    const ok = readParams(new URLSearchParams('type=Walker&near=Concord&radius=25&cap=300&cond=Good&sort=distance&page=2'));
+    expect(ok).toMatchObject({ type: 'Walker', near: 'Concord', radius: 25, minCapacity: 300, minCondition: 'Good', sort: 'distance', page: 2 });
+  });
+});
+

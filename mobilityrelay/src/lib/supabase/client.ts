@@ -17,6 +17,23 @@ export async function getClient(): Promise<SupabaseClient | null> {
   return client;
 }
 
+let publicClient: SupabaseClient | null = null;
+
+/**
+ * Anonymous client for public reads (equipment search). It never carries the
+ * user's session, so an expired or revoked sign-in can never break public
+ * search; it sees exactly what any visitor sees.
+ */
+export async function getPublicClient(): Promise<SupabaseClient | null> {
+  const cfg = getSupabaseConfig();
+  if (!cfg) return null;
+  if (!publicClient) {
+    const { createClient } = await import('@supabase/supabase-js');
+    publicClient = createClient(cfg.url, cfg.anonKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'mr-public' } });
+  }
+  return publicClient;
+}
+
 export interface SessionState {
   configured: boolean;
   loading: boolean;

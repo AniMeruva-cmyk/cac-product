@@ -10,32 +10,42 @@ import { Button, Checkbox, Field, Input, Segmented, Select, Skeleton } from '@/c
 import { ListingCard } from '@/components/platform/listing-card';
 import { MapView } from '@/components/platform/map-view';
 import { mySaved, searchListings, type Listing, type ListingFilters } from '@/lib/platform/api';
-import { getClient, useSession } from '@/lib/supabase/client';
+import { getPublicClient, useSession } from '@/lib/supabase/client';
 import { getSupabaseConfig } from '@/lib/supabase/config';
 import { useT, useTf } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/i18n/dict';
 import { AlertTriangle } from 'lucide-react';
 import { REGIONS, REGION_NAMES } from '@/lib/engine/geo';
 import { EQUIPMENT_TYPES } from '@/lib/engine/types';
+import { CONDITIONS } from '@/lib/domain/types';
 
 const PAGE = 12;
 
 /** Search state lives in the URL so results are shareable and survive reloads. */
-function readParams(sp: URLSearchParams) {
-  const n = (k: string) => (sp.get(k) && !Number.isNaN(Number(sp.get(k))) ? Number(sp.get(k)) : undefined);
+// Anything in the URL is untrusted: unknown or out-of-range values are dropped
+// rather than sent to the database (where they would surface as a confusing error).
+const SORTS = ['recent', 'distance', 'available', 'capacity'] as const;
+export function readParams(sp: URLSearchParams) {
+  const n = (k: string, min: number, max: number) => {
+    const v = sp.get(k);
+    if (!v || !/^\d{1,4}$/.test(v)) return undefined;
+    const x = Number(v);
+    return x >= min && x <= max ? x : undefined;
+  };
+  const pick = <T extends string>(v: string | null, allowed: readonly T[]): T | '' => (v && (allowed as readonly string[]).includes(v) ? (v as T) : '');
   return {
-    type: sp.get('type') ?? '',
-    near: sp.get('near') ?? '',
-    radius: n('radius'),
-    minCapacity: n('cap'),
-    seatWidth: n('seat'),
-    minCondition: sp.get('cond') ?? '',
+    type: pick(sp.get('type'), EQUIPMENT_TYPES),
+    near: sp.get('near') && REGIONS[sp.get('near')!] ? sp.get('near')! : '',
+    radius: n('radius', 1, 200),
+    minCapacity: n('cap', 40, 700),
+    seatWidth: n('seat', 12, 30),
+    minCondition: pick(sp.get('cond'), CONDITIONS),
     foldable: sp.get('fold') === '1',
     delivery: sp.get('deliver') === '1',
-    q: sp.get('q') ?? '',
-    org: sp.get('org') ?? '',
-    sort: (sp.get('sort') as ListingFilters['sort']) ?? 'recent',
-    page: Math.max(1, n('page') ?? 1),
+    q: (sp.get('q') ?? '').slice(0, 100),
+    org: /^[0-9a-f-]{36}$/i.test(sp.get('org') ?? '') ? sp.get('org')! : '',
+    sort: (pick(sp.get('sort'), SORTS) || 'recent') as ListingFilters['sort'],
+    page: n('page', 1, 1000) ?? 1,
     view: sp.get('view') === 'map' ? 'map' : 'list',
   };
 }
@@ -65,7 +75,7 @@ export function FindEquipment({ initialView = 'list' }: { initialView?: 'list' |
 
   useEffect(() => {
     if (sb) return;
-    getClient()
+    getPublicClient()
       .then(setSb)
       .catch(() => setErr('offline'));
   }, [attempt, sb]);
@@ -92,7 +102,10 @@ export function FindEquipment({ initialView = 'list' }: { initialView?: 'list' |
     setRows(null);
     setErr(null);
     // A failed or hung request must never look like "0 items" or load forever.
-    const timeout = new Promise<never>((_, rej) => setTimeout(() => rej(new Error('timeout')), 15000));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, rej) => {
+      timer = setTimeout(() => rej(new Error('timeout')), 15000);
+    });
     Promise.race([searchListings(sb, {
       type: p.type || undefined,
       lat: center?.lat,
@@ -110,9 +123,11 @@ export function FindEquipment({ initialView = 'list' }: { initialView?: 'list' |
       offset: p.view === 'map' ? 0 : (p.page - 1) * PAGE,
     }), timeout])
       .then((r) => !off && setRows(r))
-      .catch((e) => !off && setErr(e instanceof Error && e.message === 'timeout' ? 'timeout' : 'offline'));
+      .catch((e) => !off && setErr(e instanceof Error && e.message === 'timeout' ? 'timeout' : 'offline'))
+      .finally(() => clearTimeout(timer));
     return () => {
       off = true;
+      clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sb, sp.toString(), attempt]);
