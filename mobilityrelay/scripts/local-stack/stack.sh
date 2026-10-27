@@ -20,7 +20,7 @@ JWT_SECRET=local-stack-jwt-secret-not-for-production-0123456789
 LOG=$SB/logs
 mkdir -p "$LOG" && chmod 777 "$LOG"
 
-pg() { psql -v ON_ERROR_STOP=1 -q -h 127.0.0.1 -p 54322 -U postgres -d postgres "$@"; }
+pg() { PGOPTIONS="-c client_min_messages=warning" psql -v ON_ERROR_STOP=1 -q -h 127.0.0.1 -p 54322 -U postgres -d postgres "$@"; }
 
 stop() {
   # stop by port: the services run in background subshells

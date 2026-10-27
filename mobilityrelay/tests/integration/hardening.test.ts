@@ -268,11 +268,11 @@ describe('0010 staff invitations', () => {
   });
 });
 
-describe('0010 organization website', () => {
-  it('only http(s) addresses are stored, whichever client sends them', async () => {
-    for (const bad of ['javascript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'https://ok.example/<script>', 'ftp://x.example', 'https://']) {
-      await expect(as(COORD, () => t.rpc('mr_update_org_settings', [org, { website: bad }]))).rejects.toThrow(/https:\/\//);
-      await expect(as(OTHER, () => t.rpc('mr_register_organization', [{ name: 'Bad Site Org', website: bad }]))).rejects.toThrow(/https:\/\//);
+describe('0003 + 0010 organization website', () => {
+  it('only well-formed https addresses are stored, whichever client sends them', async () => {
+    for (const bad of ['javascript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'https://ok.example/<script>', 'ftp://x.example', 'https://', 'http://plain.example', 'https://localhost']) {
+      await expect(as(COORD, () => t.rpc('mr_update_org_settings', [org, { website: bad }]))).rejects.toThrow(/https:\/\/|website_check/);
+      await expect(as(OTHER, () => t.rpc('mr_register_organization', [{ name: 'Bad Site Org', website: bad }]))).rejects.toThrow(/https:\/\/|website_check/);
     }
     await as(COORD, () => t.rpc('mr_update_org_settings', [org, { website: 'https://loancloset.example.org/about' }]));
     await as(COORD, () => t.rpc('mr_update_org_settings', [org, { website: '' }]));

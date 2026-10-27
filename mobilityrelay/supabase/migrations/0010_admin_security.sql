@@ -29,9 +29,12 @@
 --      * an existing member's role can still be changed directly;
 --      * the last administrator cannot be removed or demoted.
 --
--- 3. Organization websites must be http(s) URLs (checked on insert/update of
---    the column). Existing values are NOT modified; the app also refuses to
---    render a non-http(s) website as a link.
+-- 3. Organization websites: 0003 already requires the value to start with
+--    https:// (so javascript: and data: addresses were never accepted). This
+--    adds a stricter shape check on insert/update of the column: a host name
+--    is required and characters such as < > " ' ` and spaces are refused.
+--    Existing values are NOT modified; the app also renders only http(s)
+--    addresses as links (src/lib/safe-url.ts).
 --
 -- 4. Pilot metrics report how many handoffs are excluded from the median
 --    because a date is missing, instead of silently dropping them.
@@ -222,11 +225,11 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- 3. Website must be an http(s) URL
+-- 3. Website shape (in addition to 0003's https:// check)
 -- ---------------------------------------------------------------------------
 create or replace function public._mr_valid_url(p text) returns boolean
 language sql immutable as $$
-  select p is null or p = '' or (char_length(p) <= 300 and p ~* '^https?://[a-z0-9.-]+(:[0-9]+)?(/[^\s<>"''`]*)?$');
+  select p is null or p = '' or (char_length(p) <= 300 and p ~* '^https://[a-z0-9-]+(\.[a-z0-9-]+)+(:[0-9]+)?(/[^\s<>"''`]*)?$');
 $$;
 
 create or replace function public._mr_tg_org_website() returns trigger
