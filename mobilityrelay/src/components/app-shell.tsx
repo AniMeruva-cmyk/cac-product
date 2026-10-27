@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { EnglishOnlyNote } from '@/components/site/bilingual';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
@@ -236,6 +237,7 @@ function ShellInner({ children }: { children: ReactNode }) {
           </div>
         </header>
         <main id="main" className="px-4 py-6 lg:px-6 lg:py-7" tabIndex={-1}>
+          <EnglishOnlyNote />
           {error ? (
             <WorkspaceError error={error} />
           ) : ready ? (

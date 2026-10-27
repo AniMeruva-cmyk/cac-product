@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { README_EXPERIMENT, runExperimentAsync, type ExperimentSummary } from '@/lib/engine/experiment';
 import { compareMethods } from '@/lib/engine';
 import { EXAMPLE_ITEMS, EXAMPLE_REQUESTS } from '@/lib/domain/example';
+import { useT, useTf } from '@/lib/i18n';
 
 /**
  * Runs the published 200-scenario experiment in the visitor's browser, but only
@@ -11,6 +12,8 @@ import { EXAMPLE_ITEMS, EXAMPLE_REQUESTS } from '@/lib/domain/example';
  * it never competes with the first screen on slower phones.
  */
 export function EvidencePreview() {
+  const t = useT();
+  const tf = useTf();
   const [x, setX] = useState<ExperimentSummary | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -40,21 +43,21 @@ export function EvidencePreview() {
   }, []);
   const rows: [string, string, string][] = x
     ? [
-        ['Requests filled per scenario (of 32)', x.fcfs.meanFilled.toFixed(2), x.opt.meanFilled.toFixed(2)],
-        ['Urgent requests filled', (x.fcfs.urgentRate * 100).toFixed(1) + '%', (x.opt.urgentRate * 100).toFixed(1) + '%'],
-        ['Average miles per match', x.fcfs.meanMiles.toFixed(1), x.opt.meanMiles.toFixed(1)],
+        [t('ev.filled'), x.fcfs.meanFilled.toFixed(2), x.opt.meanFilled.toFixed(2)],
+        [t('ev.urgent'), (x.fcfs.urgentRate * 100).toFixed(1) + '%', (x.opt.urgentRate * 100).toFixed(1) + '%'],
+        [t('ev.miles'), x.fcfs.meanMiles.toFixed(1), x.opt.meanMiles.toFixed(1)],
       ]
     : [];
   return (
-    <div ref={ref} className="overflow-x-auto rounded border border-line bg-surface" tabIndex={0} role="region" aria-label="Evidence summary">
-      <table className="w-full text-sm tabular">
-        <caption className="border-b border-line px-4 py-3 text-left text-sm text-ink-2">
-          200 simulated scenarios, 24 items and 32 requests each, seeds 2026–2225. Computed in your browser just now{x ? '' : '…'}
+    <div ref={ref} className="overflow-x-auto rounded border border-line bg-surface" tabIndex={0} role="region" aria-label={t('ev.region')}>
+      <table className="w-full text-base tabular">
+        <caption className="border-b border-line px-4 py-3 text-left text-base text-ink-2">
+          {t('ev.caption')}{x ? '' : '…'}
         </caption>
         <thead>
-          <tr className="border-b border-line text-left text-sm text-ink-2">
-            <th scope="col" className="px-4 py-2 font-medium">Average</th>
-            <th scope="col" className="px-4 py-2 text-right font-medium">First-come</th>
+          <tr className="border-b border-line text-left text-base text-ink-2">
+            <th scope="col" className="px-4 py-2 font-medium">{t('ev.average')}</th>
+            <th scope="col" className="px-4 py-2 text-right font-medium">{t('ev.fcfs')}</th>
             <th scope="col" className="px-4 py-2 text-right font-medium">MobilityRelay</th>
           </tr>
         </thead>
@@ -77,8 +80,8 @@ export function EvidencePreview() {
         </tbody>
       </table>
       {x && (
-        <p className="border-t border-line px-4 py-3 text-sm text-ink">
-          MobilityRelay filled more requests in {x.optMore} scenarios, tied in {x.ties} and never filled fewer ({x.fcfsMore}). <span className="text-ink-2">Simulated data, not verified real-world impact.</span>
+        <p className="border-t border-line px-4 py-3 text-base text-ink">
+          {tf('ev.summary', { more: x.optMore, ties: x.ties, fewer: x.fcfsMore })} <span className="text-ink-2">{t('ev.simulated')}</span>
         </p>
       )}
     </div>

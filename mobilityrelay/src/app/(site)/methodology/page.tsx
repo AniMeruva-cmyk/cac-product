@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { EnglishOnlyNote } from '@/components/site/bilingual';
 import Link from 'next/link';
 
 export const metadata: Metadata = { title: 'Methodology' };
@@ -6,6 +7,7 @@ export const metadata: Metadata = { title: 'Methodology' };
 export default function MethodologyPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+      <EnglishOnlyNote />
       <p className="text-sm font-bold uppercase tracking-wide text-accent">Methodology</p>
       <h1 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight">How MobilityRelay allocates equipment, and what it cannot do</h1>
       <nav aria-label="On this page" className="mt-6 rounded-md border border-line bg-surface p-4 text-sm">
