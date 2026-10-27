@@ -47,3 +47,56 @@ The Spanish strings were drafted with AI assistance and **have not been reviewed
 3. Add it to the Language options in `display-settings.tsx`.
 
 The completeness test covers it automatically.
+
+## Translation review checklist (for a fluent Spanish reviewer)
+
+**Status:** not reviewed by anyone fluent. The AI-drafted Spanish is labelled as such in the code (`src/lib/i18n/dict-*.ts`) and on the Privacy and Terms pages.
+
+**How to review:**
+
+- Switch to Español with the "Text size & display" button.
+- Go through each item below on a phone and on a computer.
+- Mark each one **OK**, **Change** (write the new wording), or **Unclear** (explain why).
+
+| # | Area | Where | What to check |
+|---|---|---|---|
+| 1 | Homepage | `/` | Headline, the "Por orden de llegada" vs MobilityRelay comparison, evidence table |
+| 2 | Navigation and footer | every page | Menu names, "Pantalla" (display), language switch, skip link |
+| 3 | Search | `/find`, `/map` | Filters, equipment type names, result counts, "no results" and connection-error messages |
+| 4 | Donation form | `/account/donations/new` | Every step, measurement guide, photo instructions, confirmation screen |
+| 5 | Request form | `/account/requests/new` | Pseudonym warning, medical-details warning, travel and doorway questions, confirmation |
+| 6 | Sign-in and sign-up | `/login`, `/signup` | Labels, password rules, "check your email" |
+| 7 | Password recovery | `/reset-password`, `/update-password`, `/auth/callback` | |
+| 8 | Account | `/account`, settings, donations, requests, notifications | Status names and timelines; notification titles (details stay English and are labelled so) |
+| 9 | Two-step verification | Account → Settings | Clear for someone who has never used an authenticator app? |
+| 10 | Errors and confirmations | all forms | Error summary, inline errors, success messages, dialogs |
+| 11 | Help, How it works, About, Contact | static pages | Plain language, no jargon |
+| 12 | Privacy notice and Terms | `/privacy`, `/terms` | Meaning matches English; legal review if the partner requires it |
+| 13 | Accessibility statement | `/accessibility` | |
+| 14 | **Safety wording** | request form, help, terms, match explanations shown to the public | "No es consejo médico", weight limits, brakes, "confirme el ajuste": must be unambiguous |
+| 15 | Terminology consistency | everywhere | One word per concept, using the glossary below |
+
+**Glossary to confirm** (the current choices):
+
+| English | Spanish |
+|---|---|
+| walker | andadera |
+| rollator | andadera con ruedas y asiento |
+| transport chair | silla de traslado |
+| knee scooter | scooter de rodilla |
+| shower chair | silla de ducha |
+| match | asignación |
+| inspection | inspección |
+| handoff | entrega |
+| organization | organización |
+| request | solicitud |
+
+Also check that a regional reader (Mexican, Caribbean, Central American) would understand the terms.
+
+**Also verify:**
+
+- The language choice persists after closing the browser.
+- Typed form answers survive switching language mid-form.
+- No text overflows at 320 px or at the largest text size. Automated checks cover overflow, but not readability.
+
+**Record the result:** add a dated note here saying who reviewed which items. Do not mark the translation as reviewed until this is done.

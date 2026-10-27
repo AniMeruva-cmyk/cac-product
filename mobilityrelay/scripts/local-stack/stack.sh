@@ -42,7 +42,8 @@ start() {
     echo "max_connections = 200" >> "$DATA/postgresql.conf"
     FRESH=1
   fi
-  su postgres -c "$PGBIN/pg_ctl -D $DATA -l $LOG/postgres.log start" >/dev/null
+  # idempotent: reuse a server that is already accepting connections
+  pg -c 'select 1' >/dev/null 2>&1 || su postgres -c "$PGBIN/pg_ctl -D $DATA -l $LOG/postgres.log start" >/dev/null
   for _ in $(seq 1 30); do pg -c 'select 1' >/dev/null 2>&1 && break; sleep 0.3; done
   [ "${FRESH:-}" = 1 ] && pg -f "$HERE/roles.sql"
 
@@ -91,7 +92,7 @@ ENV
     n=$(basename "$f" | cut -c1-4)
     [ "$((10#$n))" -gt "$upto" ] && continue
     done=$(pg -tAc "select 1 from pg_catalog.pg_tables where tablename='mr_local_migrations'" || true)
-    [ "$done" = 1 ] || pg -c "create table public.mr_local_migrations(name text primary key, sha256 text not null, applied_at timestamptz default now()); revoke all on public.mr_local_migrations from anon, authenticated;"
+    [ "$done" = 1 ] || pg -c "create table public.mr_local_migrations(name text primary key, sha256 text not null, applied_at timestamptz default now()); revoke all on public.mr_local_migrations from anon, authenticated; alter table public.mr_local_migrations enable row level security;"
     if [ -z "$(pg -tAc "select 1 from public.mr_local_migrations where name='$(basename "$f")'")" ]; then
       pg -f "$f" && pg -c "insert into public.mr_local_migrations(name, sha256) values ('$(basename "$f")', '$(sha256sum "$f" | cut -c1-64)')"
       echo "applied $(basename "$f")"

@@ -1,101 +1,147 @@
-# Security and privacy controls
+# Security and privacy
 
-What protects MobilityRelay's users, where each control lives, and how it is tested. "Tested" means an automated test in this repository exercises it; see `TEST_REPORT.md`.
+**Last updated:** 27 October 2026.
 
-## Identity and access
+This document separates what is running in production from what exists only on the development branch. Earlier versions mixed the two; that text is kept unchanged in `docs/history/SECURITY_2026-10-26.md`.
 
-| Control | Where | Tested |
-| --- | --- | --- |
-| Email + password accounts with email confirmation; non-enumerating password reset | Supabase Auth; `/signup`, `/reset-password`, `/auth/callback` | Manually on a live project only (needs Supabase) |
-| Optional TOTP multi-factor authentication | `/account/settings` (Supabase MFA) | Not automated |
-| Open-redirect guard on `next=` parameters | `src/lib/safe-next.ts` | Unit-level by construction; reviewed |
-| Roles: donor/requester (any account), organization coordinator/admin (membership), platform administrator (`platform_admins` table) | migrations 0001–0003 | `tests/integration/platform.test.ts` |
-| Only platform administrators can verify an organization; nobody can mark themselves verified | `mr_review_verification` | Yes |
-| Row-level security on every table; owners see only their own donations, requests, messages, notifications and saved listings | migrations | Yes (cross-user isolation tests) |
-| All writes through `SECURITY DEFINER` functions that re-check membership and validate input inside one transaction | `mr_*` functions | Yes |
-| Double booking impossible: partial unique indexes plus row locks | 0001, 0002 | Yes (concurrent-style test) |
-| Approval re-checks inspection, type, capacity and seat width server-side | `mr_approve_*` | Yes |
+**Terms used:**
 
-## Privacy
+- **Production:** https://mobilityrelay.vercel.app, GitHub `main` 946180e, Supabase migrations 0001–0004.
+- **Development branch:** `release-candidate`, built on `pilot-readiness`. Migrations 0005–0010 are not applied anywhere except test databases.
+- **Local real-server stack:** Supabase's own open-source servers, run locally by `scripts/local-stack`:
+  - PostgreSQL 16
+  - Supabase Auth (GoTrue) v2.189.0
+  - PostgREST 12
+  - Supabase Storage v1.84.25
 
-- Public listings come only from verified organizations, only approved and available items, and coordinates are rounded to a 0.02° grid (~1 mile) **inside the database** before they leave it. Donor identity and pickup address are never returned publicly (tested).
-- Requests store initials or a pseudonym; forms warn against medical details.
-- Messages are visible only to the requester and that organization's staff (tested).
-- Account deletion cancels open requests, withdraws un-inspected donations, unlinks the user from records an organization must keep, and deletes notifications, saved listings and memberships (tested).
-- The demo (`/demo`) keeps synthetic data in the browser and makes **no** requests to Supabase (Playwright test watches network traffic).
+  It is **not** the hosted Supabase service. Hosted-only settings (email provider, rate limits, project configuration) can differ.
 
-## Abuse limits
+No external security review or penetration test has been done.
 
-- Database: at most 3 organizations per creator, 10 pending donations per donor, 5 open requests per requester, 30 messages per hour, 6 photos per item (tested).
-- AI routes: 10 (listing) / 20 (search) requests per minute per client, input length caps, zod-validated output.
-  - **Shared limiter (migration 0006):** counters live in PostgreSQL and are shared by every serverless instance. Only the server can call `mr_rate_hit`, because it must present `RATE_LIMIT_SECRET`, which clients never see; without that, a visitor could use up another visitor's allowance. Tested in `tests/integration/hardening.test.ts` and `tests/unit/rate-limit.test.ts`.
-  - **Fallback:** if the secret isn't configured, or the database can't be reached, the routes fall back to the per-instance limiter. Requests are still limited, not let through. `/api/health` reports which mode is active (`rateLimit: shared | per-instance`).
-  - **AI budget:** at most `AI_DAILY_BUDGET` paid model calls per UTC day across all visitors (default 500). After that, the keyword parser answers instead, and a structured `ai.budget_exhausted` warning is written to the server logs.
-  - **Client identity:** the client is identified by `x-real-ip`, falling back to `x-forwarded-for`. Vercel overwrites both at its edge, so a client can't spoof them there.
-- Uploads: Supabase Storage bucket limited to 5 MB JPEG/PNG/WebP; each user can write only under their own folder; the photo row is accepted only if its path starts with the user's id (tested).
-- **Private photos (migration 0005):** the bucket is private, and every read goes through storage RLS and a one-hour signed URL.
-  - Anyone can read a photo only while its item is publicly listed: approved, available, and at a verified organization.
-  - Otherwise only the uploader and the receiving organization's staff can read it.
-  - Pending, rejected, withdrawn, reserved and handed-off items' photos are not public.
-  - The browser re-encodes photos to strip EXIF and location data before upload.
-  - Tested against `mr_photo_readable` for anonymous visitors, other users, other organizations, the uploader, staff, and the change on approval and withdrawal. The storage policy itself only exists on Supabase, so it still has to be checked on the hosted project (see `PILOT_READINESS.md`).
+## 1. Protections currently deployed (production)
 
-## Browser hardening
+These are tested in this repository against an embedded PostgreSQL (PGlite) and, since 27 Oct, also against the local real-server stack.
 
-`next.config.mjs` sends Content-Security-Policy (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`, connect/img limited to Supabase and the map tile host), HSTS, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, a strict referrer policy and a Permissions-Policy. Script-src includes `'unsafe-inline'` because the App Router emits inline bootstrap scripts and the app has no nonce middleware; this is a known limitation. User text is rendered as text (React escaping; map popups use `textContent`).
+| Protection | Where |
+|---|---|
+| Row-level security on every table. Clients have SELECT only; every write goes through SECURITY DEFINER functions that check membership and enforce state machines. | 0001–0003 |
+| Hard safety rules re-checked by the database on every approval and override: type, capacity, seat width and depth, doorway width, folding, handle height, delivery, travel distance, rollator brakes, vetoes. | 0004 `_mr_incompatibility` |
+| Inspection checklist; stale proposals refused | 0004 |
+| Only platform administrators verify organizations | 0003 |
+| Public listings: verified organizations only; coordinates rounded in the database; no donor identity or pickup address | 0003 |
+| Pseudonyms only; forms warn about medical details | 0003, UI |
+| Security headers: CSP (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`), HSTS, nosniff, `X-Frame-Options: DENY`, Referrer-Policy, Permissions-Policy | `next.config.mjs` |
+| Secrets: the browser receives only the Supabase URL and anon key | secrets test |
+| AI is advisory only. User text is passed as data and the output is validated; the AI never touches records or decisions. | `src/app/api/ai/*` |
 
-## Secrets
+**Weaknesses still present in production** (fixed only on the development branch, section 2):
 
-- The browser receives only the Supabase URL and anon key, which are public by design.
-- `ANTHROPIC_API_KEY` is read only in `src/lib/ai/claude.ts`, which imports `server-only`; a test fails if any non-public variable is read elsewhere.
-- A test scans source, migrations and docs for service-role keys, JWTs, private keys and tokens.
+- The photo bucket is public, so a pending or withdrawn item's photo is readable by anyone who has its path.
+- Rate limits are counted per serverless instance.
+- The AI budget is per instance.
+- The legacy one-click inspection approval still exists.
+- Staff can be added without consent, and the "no user with that email" error reveals whether an account exists.
+- There is no two-step verification requirement for administrators.
+- Dependencies have 7 `npm audit` findings (history file).
 
-## AI safety boundaries
+## 2. Protections implemented only on the development branch
 
-Claude is optional and advisory. It fills **draft** form fields from the donor's own sentence (numbers must literally appear in that sentence) and turns a search sentence into filters that are then run as a normal database query, so it cannot invent listings, approve equipment, judge medical suitability or make allocation decisions. User text is passed inside delimiters with an instruction to treat it as data.
+| Protection | Where | Automated evidence |
+|---|---|---|
+| **Private photos.** Readable by anyone only while the item is approved, available and at a verified organization; otherwise only the uploader and that organization's staff. Signed URLs last 10 minutes. | 0005; `src/lib/supabase/client.ts` | PGlite `hardening.test.ts`; real Storage `tests/stack/storage.test.ts` |
+| **Upload limits:** own folder only, JPEG/PNG/WebP, 5 MB; metadata stripped by re-encoding in the browser | 0003 bucket and policies; `strip-metadata.ts` | real Storage tests (folder, type, size); the hosted browser test uploads a real image |
+| **Shared rate limiter.** Counters in PostgreSQL; only the server can call it, using `RATE_LIMIT_SECRET`. Atomic counting. | 0006; `src/lib/rate-limit.ts` | real database: 100 concurrent hits against a limit of 30 allow exactly 30; a wrong secret counts nothing |
+| **Paid AI fails closed.** A model call happens only when the global daily budget is verified in the database. Otherwise the free parser answers. Retries consume budget too. | `rate-limit.ts`, `api/ai/*` | unit: outage, recovery, rejected secret, 50 concurrent requests against a budget of 10 |
+| **Ordinary limits.** Documented per-instance fallback during a database outage (degraded, not open; logged). | `rate-limit.ts` | unit |
+| **Client identity.** `x-real-ip` / `x-forwarded-for` trusted only on Vercel (`VERCEL=1`) or with `TRUST_PROXY_HEADERS=1`; otherwise one shared bucket. | `rate-limit.ts` | unit. **Not yet observed on a real Vercel deployment.** |
+| **Health checks.** `/api/health` reports whether the limiter is configured, reachable and functioning, the AI mode and `ok`/`degraded`. It never reports values. | `api/health` | unit; the local stack showed `functioning: true` after a real probe bug was fixed |
+| Approval only through the checklist; triggers mark proposals stale on any relevant change; reviewer recorded | 0007 | PGlite, real-stack workflow |
+| Organizations choose accepted equipment types; the database enforces them | 0009 | PGlite, real stack |
+| **Two-step verification (TOTP) required for:** verifying organizations, the verification queue, adding or inviting staff, removing staff, changing roles. The database checks the token's `aal` claim. There is an emergency owner switch; a missing settings row fails closed. | 0010 | PGlite (aal1/aal2); real Auth: enrolment, step-up after a fresh sign-in, wrong code refused, forged `aal2` claim refused, removing a factor needs aal2 |
+| **Staff invitations.** Identical response for known and unknown emails (no account enumeration); single-use, expire after 14 days, can be revoked; last administrator protected. | 0010 | PGlite, real stack |
+| **Organization website.** Must be a well-formed https address in the database (0003 already required `https://`); links are also built only from http(s) URLs. | 0003, 0010; `src/lib/safe-url.ts` | PGlite, unit |
+| **Content Security Policy.** Supabase limited to the configured project origin (not `*.supabase.co`); fonts self-hosted; Zod in jitless mode; geolocation disabled | `next.config.mjs` | Lighthouse Best Practices 100; e2e checks the map worker under CSP |
+| **Public search** uses an anonymous client, so an expired sign-in can't break it; URL filters are validated | `find.tsx` | unit |
+| **Customer sign-out** in the account menu | `account-nav.tsx` | hosted browser test |
+| **Structured logs** with sensitive-field redaction | `src/lib/log.ts` | unit (no secret in logs) |
+| **Dependencies:** `npm audit` 0 findings | `package.json` | `npm audit` |
 
-## Known gaps
+## 3. Protections verified against real Supabase servers
 
-- No external penetration test or accessibility audit.
-- Shared rate limiting is only active once `RATE_LIMIT_SECRET` is set in Vercel and in `public.rate_limit_config`.
-- Live-database behavior is verified with an embedded PostgreSQL (PGlite) plus an auth stub; it has not yet been exercised end-to-end on the hosted project at the time of writing (see `TEST_REPORT.md`).
+These ran against the local real-server stack, **not** hosted staging. Each test reads its configuration from environment variables, so the same command runs against a hosted staging project (`docs/STAGING.md`).
 
-## Added 26 Oct 2026 (migration 0004)
+- `npm run test:stack`: 41 tests (6 files). The upgrade test runs separately.
+  - **Auth (10):** signup and confirmation, no enumeration, sign-out revokes the refresh token, refresh-token reuse refused, password reset (single use), magic link, expired and forged JWTs refused, account deletion.
+  - **Storage (10):** see `docs/STAGING.md`.
+  - **RLS and RPC tampering (10).**
+  - **Rate limiter (5).**
+  - **MFA (3).**
+  - **Organization workflow (10).**
+- `tests/hosted` (Playwright, Chromium), app built against the stack:
+  - signup → email link → account; sign out / in; password reset by email
+  - donation with a real image → private → inspected → publicly findable with photo and without the pickup address
+  - Spanish carry-through on account pages
+  - MFA enrolment from the written key and the sign-in code step
+  - public map with live data
+  - axe on 13 signed-in pages in English and Spanish
+- **Upgrade, backup, restore and rollback** (`scripts/local-stack/upgrade-test.sh`, `rollback-test.sh`).
 
-- `_mr_incompatibility` now enforces every hard rule the engine enforces, for optimizer approvals and manual overrides alike; `tests/integration/safety.test.ts` calls the RPCs directly to try to approve unsafe pairs (too wide, unknown width, seat depth, folding, handle height, delivery, travel distance, rollator brakes not recorded, client-crafted proposals, stale proposals) and confirms each is refused.
-- Inspections go through `mr_record_inspection` with a type-specific checklist; approval is refused unless every check is answered and passes; rollators require a passing brake check; "needs more information" keeps the item out of matching and notifies the donor.
-- Coordinators are notified when proposals go stale.
-- Photos are re-encoded in the browser before upload, removing EXIF/GPS metadata.
-- Assisted requests record staff confirmation of the person's consent; no one gains access to another person's account.
+## 4. Protections still unverified
 
-The earlier "Known gaps" item about extended requirements not being re-checked by the database is resolved. Remaining gaps: per-instance AI rate limiting; public photo bucket (random URLs, listed only for approved items; private bucket + signed URLs recommended before a pilot); no external security review.
+- Everything in sections 2–3 on **hosted** Supabase staging and a **Vercel preview**. In particular:
+  - the hosted email provider and redirect URLs
+  - hosted Auth rate limits
+  - `x-real-ip` behaviour at Vercel's edge
+  - MapLibre tile rendering with real tiles (tile hosts are unreachable from the build environment)
+- Firefox and WebKit. Their browser downloads are blocked in the build environment.
+- Road routing against a real OSRM service (no service reachable; contract test ready).
+- Manual accessibility testing with assistive technology (`ACCESSIBILITY_TEST_PLAN.md`).
+- External security review or penetration test (`THREAT_MODEL.md`).
+- Backups and monitoring on the production services (`OPERATIONS.md`).
 
-## Dependency audit (Oct 26, 2026, `npm audit`, 7 findings) — superseded below
+## 5. Known risks (accepted for now, documented)
 
-All offered fixes are major-version upgrades; none were applied for the competition release.
+| Risk | Why it remains | Mitigation |
+|---|---|---|
+| **`script-src 'unsafe-inline'`** | A nonce CSP in Next 16 needs a per-request proxy (`proxy.ts`) that makes every page dynamically rendered: slower first load for the people this site serves, and higher hosting cost. Not attempted on this branch. | React escaping; no `dangerouslySetInnerHTML` with user data; `default-src 'self'`; no third-party scripts. Revisit before handling more sensitive data. |
+| **`style-src 'unsafe-inline'`** | Inline style attributes (charts, map) | Styles cannot run script |
+| **An issued signed photo URL keeps working until it expires** (10 min), even after withdrawal. Verified on the real Storage API. | Supabase signed URLs are bearer tokens | Short lifetime. New URLs are refused immediately. Immediate revocation would need an app proxy route. |
+| **Metadata stripping happens in the browser.** A modified client could upload a photo with its own location data. | Storage has no server-side transform here | Affects only the uploader's own privacy. Staff see photos before anything is public. |
+| **Storage serves bytes with the declared image content type**, not a sniffed one | Supabase Storage behaviour | Only image types are allowed. Storage is a separate origin with no app cookies. Images render as `<img>`. |
+| **Lost authenticator** | TOTP only | The owner deletes the factor in the Supabase dashboard after confirming identity (`OPERATIONS.md`) |
+| Restoring the 0005 rollback script makes all photos public again | It is a rollback | Labelled as a privacy regression in the file |
 
-| Package | Severity | Used in | Reachable in production? | Action |
-|---|---|---|---|---|
-| maplibre-gl 4.7.1 | critical (GHSA-jrc7-96c5-q579, sanitizer bypass) | `/map`, `/find` map view | 4.7.1 has no sanitizer: its attribution control writes the remote style's attribution HTML with `innerHTML`. Popups use `setDOMContent` (not HTML). | Turned the built-in attribution control off and render a static text credit in React, removing the only path where remote HTML reached the page. Upgrade to 6.x after the competition. |
-| zod 3.25 | high (GHSA-mrhx-c7xc-m3w5, memory exhaustion on oversized constrained collections) | client forms; `/api/ai/*` | Low: API bodies are `{ text }` strings capped at 300/600 chars with a content-length check; arrays are only parsed from the AI response, which is size-limited. | Plan zod 4 migration. |
-| postcss (inside next 15) / next | high / moderate | build time only | No: postcss only processes the app's own CSS at build time. | Upgrade with Next 16 later. |
-| vitest, @vitest/mocker, tinypool | critical / moderate | tests only (devDependency) | No: not shipped. Only matters when running the test runner with network exposure. | Upgrade vitest to 5 later. |
+## 6. Required production configuration
 
-### Remediation on the `pilot-readiness` branch (Oct 26, 2026)
+**Vercel:**
 
-`npm audit` now reports **0 findings**. These were upgrades on a development branch; nothing was deployed.
+| Variable | Notes |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | |
+| `RATE_LIMIT_SECRET` | 24+ random characters, server-only. Must match `rate_limit_config`. |
+| `AI_DAILY_BUDGET` | |
+| `ANTHROPIC_API_KEY` | Optional. Without a verified budget no paid call is made. |
+| `NEXT_PUBLIC_ROUTING_URL` | Optional, https only |
+| `TRUST_PROXY_HEADERS` | Only if not on Vercel |
 
-| Package | From → to | Changes needed | Verified by |
-|---|---|---|---|
-| next / eslint-config-next | 15.5.28 → 16.4.3 (Turbopack build) | Flat ESLint config. Two React-compiler rules were reviewed: the set-state-in-effect rule is off, because those effects read browser-only storage after hydration. Intentional full-page reloads after sign-out are annotated. | Build, 54+ browser tests |
-| postcss (inside Next) | fixed by Next 16 | none | `npm audit` |
-| zod | 3.25.76 → 4.6.7 | `invalid_type_error` replaced by `error` | Unit and integration tests, form validation tests |
-| maplibre-gl | 4.7.1 → 6.16.0 | ESM named imports. The worker file is served from `/public/vendor` because the bundler doesn't emit it (`scripts/copy-maplibre-worker.mjs`). The built-in attribution control is restored, now sanitized in 6.x, so the OpenStreetMap/OpenMapTiles credit stays. | Map pages load with no worker errors; tile rendering still needs a check on a preview deployment |
-| vitest | 3.2.7 → 5.0.5 | none | All suites |
+Never set a service-role key in Vercel.
 
-### Browser hardening on `pilot-readiness`
+**Supabase:**
 
-- Fonts are self-hosted (`@fontsource`), so the CSP's `style-src` and `font-src` are `'self'` only and no visitor IP reaches Google Fonts.
-- Zod is configured `jitless` (`src/lib/zod.ts`); it no longer attempts `new Function()`, which the CSP refused and Lighthouse reported.
-- An optional routing service origin (`NEXT_PUBLIC_ROUTING_URL`) is added to `connect-src` only when set.
-- `script-src 'unsafe-inline'` remains (see `THREAT_MODEL.md`, known limitations).
+- Apply migrations 0005–0010 in order (`docs/MIGRATIONS.md`).
+- Insert the rate-limit secret.
+- Auth settings:
+  - email confirmation on
+  - site URL and redirect URLs restricted to the production domain
+  - MFA (TOTP) enabled
+  - Auth rate limits on
+- Set a spend limit on the Anthropic account.
+- Confirm backups on the plan in use.
+
+## 7. Future improvements
+
+- Nonce-based CSP once a dynamic-rendering cost is acceptable, or when Next supports hashes for static pages.
+- An app-side photo proxy for immediate revocation, if organizations need it.
+- WebAuthn passkeys as a second factor (more accessible than TOTP for some users).
+- An external penetration test using the plan in `THREAT_MODEL.md`.
+- Error monitoring with a privacy review (`OPERATIONS.md`).

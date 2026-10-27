@@ -1,6 +1,6 @@
 # Pilot readiness
 
-**Status (26 Oct 2026):**
+**Status (27 Oct 2026):**
 
 - No organization has piloted MobilityRelay.
 - No real handoff has been completed.
@@ -12,9 +12,9 @@ This document holds what a supervised pilot with **one** real equipment-reuse or
 
 | Need | How | Evidence |
 |---|---|---|
-| **Organization registration** | `/org/register`. The creator becomes the organization's admin. | `platform.test.ts` |
+| **Organization registration** | `/org/register`. The creator becomes the organization's admin. | `platform.test.ts`; real stack `workflow.test.ts` |
 | **Identity verification** | The admin submits evidence. Only a platform admin (`platform_admins`) can verify or reject, and the decision notifies the organization's staff. | `platform.test.ts` |
-| **Staff** | Admins add existing accounts by email as coordinator or admin, and can remove them. Coordinators cannot change settings. | `platform.test.ts`, `database.test.ts` |
+| **Staff** | Admins invite people by email as coordinator or admin. The person accepts or declines from their account; invitations expire after 14 days and can be withdrawn. Admins change roles and remove staff; the last administrator is protected. Coordinators cannot change settings. Staff changes require two-step verification (0010). | `hardening.test.ts`, `tests/stack/rls.test.ts`, `mfa.test.ts` |
 | **Service area** | Service regions, public address and website | org settings |
 | **Equipment categories accepted** | Admins choose types; the database refuses donations and requests for other types (migration 0009). | `hardening.test.ts` |
 | **Operational policies** | Reservation hold days; matching priority weights within safe ranges. Hard rules cannot be weighted away. | settings, `engine-verification.test.ts` |
@@ -40,8 +40,16 @@ This document holds what a supervised pilot with **one** real equipment-reuse or
    - a local legal review, if the organization requires one
 3. **Inspection procedure.** The organization adapts the checklist to its own procedure and to manufacturers' instructions. The software checklist is a record-keeping aid, **not a safety certification**.
 4. **Translation review.** A fluent reviewer checks the Spanish (see `LOCALIZATION.md`).
-5. **Hosted account flows.** Test signup, email confirmation, sign-in links, password reset, account deletion, role changes and MFA (not built yet) on the hosted Supabase project, with test accounts the owner creates. These have **not** been run end to end on the live project.
-6. **Platform admin.** Choose and record who the platform administrator is (`supabase/bootstrap.sql`).
+5. **Hosted staging.** Create the staging project and preview (`STAGING.md` part B) and run the same suites there.
+   - These flows already pass against Supabase's own servers on a local stack: signup, confirmation, sign-in links, reset, deletion, invitations, role changes and MFA.
+   - **Not yet on hosted Supabase.**
+6. **Two-step verification.** Every organization administrator and the platform administrator enrols before migration 0010 is applied (`MIGRATIONS.md`).
+7. **Cross-browser and assistive-technology checks.**
+   - Firefox and Safari: manual checks (`STAGING.md` step 9).
+   - Screen readers: `ACCESSIBILITY_TEST_PLAN.md`.
+8. **Usability sessions** with older adults and coordinators (`USABILITY_TEST_PROTOCOL.md`). None have been run.
+9. **Safety review.** The partner's inspection lead reviews the checklists and the travel-distance rule (an estimated distance counts as 1.4× for hard limits).
+10. **Platform admin.** Choose and record who the platform administrator is (`supabase/bootstrap.sql`).
 
 ## 3. Staff onboarding (training outline: 60 minutes)
 
@@ -103,7 +111,7 @@ This document holds what a supervised pilot with **one** real equipment-reuse or
 
 | Week | Activity |
 |---|---|
-| 0 | **Setup:** agreements and privacy review; create accounts; verify the organization; set accepted equipment and service regions; apply migrations 0001–0009; set the environment variables (`DEPLOYMENT.md`) |
+| 0 | **Setup:** agreements and privacy review; create accounts; verify the organization; set accepted equipment and service regions; apply migrations 0001–0010 (`MIGRATIONS.md`); set the environment variables (`DEPLOYMENT.md`) |
 | 1 | **Training:** staff training (section 3); practise on the demo; dry run with test records clearly named `TEST-`, deleted afterwards |
 | 2–7 | **Live:** live use for a defined subset of intake (for example one equipment type or one town), with the existing process kept running in parallel as a fallback |
 | 8 | **Review:** feedback interviews with staff and willing recipients; compare with the organization's previous process |
@@ -142,7 +150,9 @@ All measures come from `/org/pilot` and staff time logs; none are simulated.
 
 ## 6. Readiness checklist before go-live
 
-- [ ] Migrations 0001–0009 applied to the hosted project; `supabase migration list` or manual checksums recorded
+- [ ] Hosted staging passes `npm run test:stack` and the manual checks in `STAGING.md`
+- [ ] Administrators enrolled in two-step verification; then migration 0010 applied
+- [ ] Migrations 0001–0010 applied to the hosted project (`MIGRATIONS.md`), with checksums and before/after counts recorded
 - [ ] Storage bucket `equipment-photos` shows **private**; an anonymous request to a pending photo returns an error (manual check)
 - [ ] `RATE_LIMIT_SECRET` set in Vercel and `rate_limit_config`; `/api/health` reports `rateLimit: "shared"`
 - [ ] Backups confirmed on the Supabase plan in use (see `OPERATIONS.md`)

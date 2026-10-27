@@ -9,15 +9,37 @@
 
 | What | How | Status |
 |---|---|---|
-| **Liveness** | `GET /api/health` returns `ok`, whether the database is configured, the rate-limit mode (`shared` / `per-instance`) and whether AI is configured. It reveals no secrets. | Endpoint exists. External uptime check **not configured** (suggest a free uptime monitor every 5 min). |
-| **Server errors** | Vercel function logs. API routes log structured JSON warnings (`rate_limit.shared_unavailable`, `ai.budget_exhausted`). | Logs exist on Vercel. Alerting **not configured**. |
+| **Liveness and degradation** | `GET /api/health` returns `status` (`ok` / `degraded`), `rateLimit.{configured, reachable, functioning, mode}` from a real database probe (cached 30 s), and `ai` (`enabled` / `parser-only` / `not-configured`). States only, never values. Alert when `status` is `degraded` or the request fails. | Endpoint on the branch; verified against the local stack. External uptime check **not configured**. |
+| **Server errors and events** | Structured JSON logs (`src/lib/log.ts`, sensitive field names redacted). Events: `rate_limit.degraded` (shared limiter not used: reason, HTTP status), `rate_limit.health_failed`, `ai.budget_unverifiable` (no paid calls), `ai.budget_exhausted` (once per instance per day), `ai.call_failed`. Search Vercel logs for `"event":"`. | Logs exist on Vercel. **Alerting not configured.** Suggested: a log drain or Vercel log alert on `ai.budget_unverifiable` and `rate_limit.degraded`. |
+| **AI spending** | `AI_DAILY_BUDGET` caps paid calls per UTC day across all instances; set a hard monthly spend limit in the Anthropic console as the backstop. | Budget code on the branch. Anthropic limit: **owner to set**. |
+| **Authentication errors** | Supabase dashboard → Auth logs (failed sign-ins, rate-limit hits). | Owner to review weekly. |
+| **Storage failures** | Supabase dashboard → Storage logs; donors see "photos could not be sent" and can retry. | Owner to review. |
+| **Failed approvals** | Refused approvals return a reason to the coordinator and are not recorded as decisions; the audit trail records every approval, override and cancellation. Database errors appear in Supabase API logs. | Available. |
 | **Database** | Supabase dashboard: API errors, slow queries, auth logs. | Owner to review weekly during a pilot. |
 | **Client errors** | None collected, which avoids third-party scripts and personal data. If needed, add a self-hosted collector after a privacy review. | Deliberately absent. |
 | **Audit review** | The coordinator workspace audit trail plus CSV export. The organization lead reviews overrides and cancellations weekly. | Available. |
 
+## Two-step verification recovery (lost phone)
+
+1. Confirm the person's identity outside the app, for example a call to a number on file with the organization.
+2. Supabase dashboard → Authentication → Users → the user → **MFA factors** → delete the factor.
+3. Ask them to sign in and enrol again in Account → Settings.
+4. Note it in your incident log. Never disable the requirement globally for one person. The emergency switch in `docs/MIGRATIONS.md` is for a rollout problem only.
+
+## Photo retention
+
+`scripts/ops/purge-photos.mjs` deletes stored photos of items withdrawn or rejected more than `RETENTION_DAYS` days ago (default 90). It is a dry run unless `--apply` is given.
+
+- Run it monthly from a trusted machine with the service-role key in your shell only.
+- Tested on the local stack. **Not scheduled anywhere yet.**
+
 ## Database migrations
 
-1. Migrations are numbered and **never edited after they are applied**; changes go in a new file. Applied to the live project so far: 0001–0004 (verified 26 Oct 2026). New on this branch: 0005–0009.
+1. Migrations are numbered and **never edited after they are applied**; changes go in a new file.
+   - Applied to the live project so far: 0001–0004 (verified 26 Oct 2026).
+   - New on this branch: 0005–0010.
+   - Rollout, verification queries and rollback: `docs/MIGRATIONS.md`.
+   - Tested rollback scripts: `supabase/rollback/`.
 2. **Before applying:**
    - Run `npm test`. The integration tests apply every migration to an embedded PostgreSQL.
    - Take a backup (below).
@@ -29,10 +51,13 @@
 
 - **Supabase:** daily backups are included on paid plans. Point-in-time recovery is an add-on. **The free plan has no automatic backups you can restore yourself.**
   - Status for this project: **unverified**. The owner must check the plan in Supabase → Database → Backups.
+- **Photos are not in a database dump.** Storage objects live separately. Copy the bucket as well, or accept that photos can be lost; the records still list them.
 - **Minimum for a pilot on any plan:** a weekly `pg_dump` by the owner, stored encrypted outside Supabase:
   - Command: `pg_dump --no-owner --format=custom "$DB_URL" > mr-YYYY-MM-DD.dump`
   - Plus the CSV exports from the audit page.
 - **Restore test:** restore the latest dump into a scratch Supabase project once before the pilot starts, and once a month.
+  - The procedure was rehearsed on the local stack (`scripts/local-stack/upgrade-test.sh`): the dump restores with the same row counts.
+  - **No restore has been done on the hosted project.**
 
 ## Incident response
 
