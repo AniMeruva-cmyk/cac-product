@@ -9,7 +9,7 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
  */
 export { SERIES } from './chart-series';
 
-const axis = { fontSize: 12, fill: 'rgb(var(--ink-2))' };
+const axis = { fontSize: 14, fill: 'rgb(var(--ink-2))' };
 
 export function GroupedBars({
   data,
@@ -42,10 +42,10 @@ export function GroupedBars({
           )}
           <Tooltip
             cursor={{ fill: 'rgb(var(--sunken))' }}
-            contentStyle={{ background: 'rgb(var(--surface))', border: '1px solid rgb(var(--line))', borderRadius: 6, fontSize: 13, color: 'rgb(var(--ink))' }}
+            contentStyle={{ background: 'rgb(var(--surface))', border: '1px solid rgb(var(--line))', borderRadius: 6, fontSize: 15, color: 'rgb(var(--ink))' }}
             labelStyle={{ color: 'rgb(var(--ink))', fontWeight: 700 }}
           />
-          <Legend wrapperStyle={{ fontSize: 12, color: 'rgb(var(--ink-2))' }} iconType="square" />
+          <Legend wrapperStyle={{ fontSize: 15, color: 'rgb(var(--ink-2))' }} iconType="square" />
           {keys.map((k) => (
             <Bar key={k.key} dataKey={k.key} name={k.name} fill={k.color} radius={[2, 2, 0, 0]} isAnimationActive={false} />
           ))}

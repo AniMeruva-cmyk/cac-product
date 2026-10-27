@@ -2,9 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useToast } from '@/components/ui/toast';
-import { DomainError, type Command, type CommandResult } from '@/lib/domain/commands';
+import type { Command, CommandResult } from '@/lib/domain/commands';
 import type { Snapshot } from '@/lib/domain/types';
-import { DemoStore } from './demo-store';
 import type { DataStore } from './store';
 import { getSupabaseConfig } from '@/lib/supabase/config';
 
@@ -66,6 +65,9 @@ export function WorkspaceProvider({ children, mode: requestedMode }: { children:
           signOutRef.current = conn.signOut;
         } else {
           // Judge demo: fictional data in this browser only. Never touches Supabase.
+          // Loaded on demand: the command layer (validation schemas) is large and
+          // is not needed to paint the page shell.
+          const { DemoStore } = await import('./demo-store');
           store = new DemoStore(window.localStorage);
         }
         storeRef.current = store;
@@ -115,7 +117,7 @@ export function WorkspaceProvider({ children, mode: requestedMode }: { children:
         }
         return res;
       } catch (e) {
-        const msg = e instanceof DomainError || e instanceof Error ? e.message : 'Something went wrong';
+        const msg = e instanceof Error ? e.message : 'Something went wrong'; // DomainError extends Error
         toast.error(msg);
         // Re-sync in case another tab or coordinator changed the data.
         try {

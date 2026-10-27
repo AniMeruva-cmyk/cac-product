@@ -18,7 +18,7 @@ export function Brand({ href = '/' }: { href?: string }) {
   return (
     <Link href={href} className="flex items-center gap-2 rounded text-lg font-extrabold tracking-tight text-ink" aria-label="MobilityRelay home">
       <Logo />
-      <span className="text-xl">MobilityRelay</span>
+      <span className="text-lg min-[360px]:text-xl">MobilityRelay</span>
     </Link>
   );
 }

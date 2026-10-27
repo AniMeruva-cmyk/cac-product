@@ -102,7 +102,9 @@ export function GuidedTour() {
   return (
     <div className="relative">
       <Button size="sm" variant={st.startedAt ? 'subtle' : 'secondary'} icon={<Compass className="h-3.5 w-3.5" aria-hidden />} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="tour-panel">
-        Guided demo{st.startedAt ? ` ${doneCount}/8` : ''}
+        {/* Short visible label on phones; the accessible name stays "Guided demo". */}
+        Guided<span className="max-sm:sr-only"> demo</span>
+        {st.startedAt ? ` ${doneCount}/8` : ''}
       </Button>
       {open && (
         <div id="tour-panel" ref={panelRef} role="region" aria-label="Guided demo" className="absolute right-0 top-10 z-40 w-[min(360px,calc(100vw-24px))] rounded-md border border-line bg-surface p-4 shadow-pop">

@@ -55,7 +55,7 @@ export default function DashboardPage() {
             {actions.map((x, i) => (
               <li key={x.text} className={`flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line py-4 ${i === 0 ? 'bg-accent-soft/40 -mx-3 px-3' : ''}`}>
                 <x.icon className={`h-6 w-6 shrink-0 ${i === 0 ? 'text-accent' : 'text-ink-2'}`} aria-hidden />
-                <span className="min-w-0 flex-1 text-lg text-ink">
+                <span className="min-w-[12rem] flex-1 text-lg text-ink">
                   {i === 0 && <span className="mr-2 font-bold text-accent">Start here:</span>}
                   {x.text}
                 </span>

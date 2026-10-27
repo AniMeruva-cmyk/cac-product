@@ -151,7 +151,8 @@ function ModeBanner() {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base">
       <Badge tone="warn">Interactive demo · fictional data</Badge>
-      <span className="text-ink-2">
+      {/* On phones the badge says it all; the full sentence would push the page down by a third of the screen. */}
+      <span className="hidden text-ink-2 sm:inline">
         <span className="font-medium text-ink">Charlotte Mobility Exchange</span> is fictional. Changes stay in this browser.
       </span>
       <Button size="sm" variant="ghost" icon={<RotateCcw className="h-3.5 w-3.5" aria-hidden />} onClick={() => setConfirm(true)}>

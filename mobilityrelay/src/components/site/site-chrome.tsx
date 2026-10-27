@@ -70,7 +70,8 @@ export function SiteHeader() {
             aria-controls="site-menu"
           >
             {open ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
-            {open ? t('nav.menu.close') : t('nav.menu.open')}
+            {/* On the narrowest phones the icon carries the label visually so brand and menu fit one row. */}
+            <span className="max-[359px]:sr-only">{open ? t('nav.menu.close') : t('nav.menu.open')}</span>
           </button>
         </div>
       </div>
