@@ -12,7 +12,7 @@
  * Never point these at production.
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 
 export const URL_ = process.env.STACK_URL ?? '';
 export const ANON = process.env.STACK_ANON_KEY ?? '';
@@ -79,3 +79,25 @@ export const rpc = async <T = unknown>(sb: SupabaseClient, fn: string, args: Rec
   if (error) throw new Error(`${fn}: ${error.message}`);
   return data as T;
 };
+
+/** RFC 6238 TOTP (SHA-1, 30 s, 6 digits), as authenticator apps compute it. */
+export function totp(base32: string, at = Date.now()): string {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+  for (const c of base32.replace(/=+$/, '').toUpperCase()) bits += alphabet.indexOf(c).toString(2).padStart(5, '0');
+  const key = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(at / 1000 / 30)));
+  const h = createHmac('sha1', key).update(counter).digest();
+  const o = h[h.length - 1]! & 0xf;
+  return String((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000).padStart(6, '0');
+}
+
+/** Enrol a TOTP factor and upgrade the session to aal2. Returns the factor id and secret. */
+export async function enrollMfa(sb: SupabaseClient): Promise<{ factorId: string; secret: string }> {
+  const e = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: `stack-${runId}-${Math.random().toString(36).slice(2, 6)}` });
+  if (e.error) throw e.error;
+  const v = await sb.auth.mfa.challengeAndVerify({ factorId: e.data.id, code: totp(e.data.totp.secret) });
+  if (v.error) throw v.error;
+  return { factorId: e.data.id, secret: e.data.totp.secret };
+}

@@ -4,15 +4,15 @@ import { useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Button, Field, Textarea } from '@/components/ui/primitives';
 import { useToast } from '@/components/ui/toast';
-import { fmtDateTime } from '@/components/status';
 import { messages } from '@/lib/platform/api';
 import { rpc } from '@/lib/supabase/client';
 import { useAsync } from '@/lib/use-async';
-import { useT } from '@/lib/i18n';
+import { useDates, useT } from '@/lib/i18n';
 
 /** Private thread between the requester and the organization's coordinators. */
 export function Thread({ sb, orgId, requestId, as = 'recipient' }: { sb: SupabaseClient; orgId: string; requestId: string; as?: 'recipient' | 'coordinator' }) {
   const t = useT();
+  const { dateTime: fmtDateTime } = useDates();
   const toast = useToast();
   const { data, reload } = useAsync(() => messages(sb, orgId, requestId), [sb, orgId, requestId]);
   const [body, setBody] = useState('');

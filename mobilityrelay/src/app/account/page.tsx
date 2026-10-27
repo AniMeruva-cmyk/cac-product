@@ -5,9 +5,9 @@ import { ArrowRight, Bell, Building2, ShieldCheck } from 'lucide-react';
 import { AuthGate } from '@/components/auth-gate';
 import { Badge, PageHeader, Skeleton, Stat } from '@/components/ui/primitives';
 import { LoadError } from '@/components/load-error';
-import { useT, useTf } from '@/lib/i18n';
+import { MyInvitations } from '@/components/account/invitations';
+import { useDates, useT, useTf } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/i18n/dict';
-import { fmtDate } from '@/components/status';
 import { myDonations, myMemberships, myNotifications, myRequests } from '@/lib/platform/api';
 import { rpc } from '@/lib/supabase/client';
 import { useAsync } from '@/lib/use-async';
@@ -19,6 +19,7 @@ export default function AccountPage() {
 
 function Overview({ sb, email }: { sb: SupabaseClient; email: string }) {
   const t = useT();
+  const { date: fmtDate } = useDates();
   const tf = useTf();
   const { data, loading, error, reload } = useAsync(async () => {
     const [donations, requests, notifications, memberships, isAdmin] = await Promise.all([myDonations(sb), myRequests(sb), myNotifications(sb, 20), myMemberships(sb), rpc<boolean>(sb, 'mr_is_platform_admin')]);
@@ -41,6 +42,7 @@ function Overview({ sb, email }: { sb: SupabaseClient; email: string }) {
   return (
     <>
       <PageHeader title={t('acct.title')} description={tf('acct.signedInAs', { email })} />
+      <MyInvitations sb={sb} onChange={reload} />
       <div className="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4">
         <Stat label={t('acct.stat.activeDon')} value={activeDon.length} sub={tf('acct.stat.activeDon.sub', { n: pendingDon.length })} href="/account/donations" />
         <Stat label={t('acct.stat.handedOff')} value={handedOff.length} tone={handedOff.length ? 'accent' : undefined} href="/account/donations" />

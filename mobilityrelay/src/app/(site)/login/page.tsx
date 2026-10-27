@@ -6,6 +6,7 @@ import { Button, Field, Input } from '@/components/ui/primitives';
 import { PasswordInput } from '@/components/password-input';
 import { NotConfigured } from '@/components/auth-gate';
 import { AuthShell } from '@/components/auth-shell';
+import { CodeForm } from '@/components/account/mfa';
 import { getClient, useSession } from '@/lib/supabase/client';
 import { safeNext } from '@/lib/safe-next';
 import { useT, useTf } from '@/lib/i18n';
@@ -21,6 +22,8 @@ export default function LoginPage() {
   const [err, setErr] = useState<MessageKey | null>(null);
   const [next, setNext] = useState('/account');
   const [linkSent, setLinkSent] = useState(false);
+  /** Set when the account has two-step verification: the code step comes before redirecting. */
+  const [mfaFactor, setMfaFactor] = useState<string | null>(null);
   useEffect(() => setNext(safeNext(new URLSearchParams(window.location.search).get('next'))), []);
 
   const sendLink = async () => {
@@ -43,9 +46,18 @@ export default function LoginPage() {
     setBusy(true);
     setErr(null);
     const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
-    setBusy(false);
-    if (error) setErr(/confirm/i.test(error.message) ? 'login.err.confirm' : 'login.err.failed');
-    else window.location.assign(next);
+    if (error) {
+      setBusy(false);
+      return setErr(/confirm/i.test(error.message) ? 'login.err.confirm' : 'login.err.failed');
+    }
+    const { data: lvl } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (lvl?.nextLevel === 'aal2' && lvl.currentLevel !== 'aal2') {
+      const { data: f } = await sb.auth.mfa.listFactors();
+      const factor = f?.totp?.find((x) => x.status === 'verified');
+      setBusy(false);
+      if (factor) return setMfaFactor(factor.id);
+    }
+    window.location.assign(next);
   };
 
   return (
@@ -62,6 +74,8 @@ export default function LoginPage() {
     >
       {!configured ? (
         <NotConfigured />
+      ) : mfaFactor ? (
+        <MfaStep factorId={mfaFactor} next={next} />
       ) : session ? (
         <div className="space-y-4">
           <p className="text-lg">{tf('login.signedIn', { email: session.user.email ?? '' })}</p>
@@ -101,5 +115,21 @@ export default function LoginPage() {
         </form>
       )}
     </AuthShell>
+  );
+}
+
+function MfaStep({ factorId, next }: { factorId: string; next: string }) {
+  const t = useT();
+  const [sb, setSb] = useState<Awaited<ReturnType<typeof getClient>>>(null);
+  useEffect(() => {
+    getClient().then(setSb);
+  }, []);
+  if (!sb) return null;
+  return (
+    <div className="space-y-4">
+      <h2 className="text-2xl font-bold">{t('login.mfa.title')}</h2>
+      <p className="text-lg">{t('login.mfa.lead')}</p>
+      <CodeForm sb={sb} factorId={factorId} submitLabel={t('login.mfa.submit')} onDone={() => window.location.assign(next)} />
+    </div>
   );
 }

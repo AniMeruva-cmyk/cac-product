@@ -5,8 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { AuthGate, Breadcrumbs } from '@/components/auth-gate';
 import { Button, PageHeader, Skeleton } from '@/components/ui/primitives';
 import { LoadError } from '@/components/load-error';
-import { useT, useTf } from '@/lib/i18n';
-import { fmtDateTime } from '@/components/status';
+import { useDates, useT, useTf } from '@/lib/i18n';
 import { myNotifications } from '@/lib/platform/api';
 import { rpc } from '@/lib/supabase/client';
 import { useAsync } from '@/lib/use-async';
@@ -24,6 +23,7 @@ export default function NotificationsPage() {
 
 function List({ sb }: { sb: SupabaseClient }) {
   const t = useT();
+  const { dateTime: fmtDateTime } = useDates();
   const tf = useTf();
   const { data, loading, error, reload } = useAsync(() => myNotifications(sb, 100), [sb]);
   if (loading && !data) return <Skeleton className="h-48" />;

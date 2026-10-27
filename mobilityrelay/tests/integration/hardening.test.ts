@@ -174,3 +174,127 @@ describe('0009 accepted equipment', () => {
     await as(COORD, () => t.rpc('mr_set_accepted_equipment', [org, ['Manual wheelchair', 'Transport chair', 'Rollator', 'Walker', 'Knee scooter', 'Shower chair']]));
   });
 });
+
+describe('0010 two-step verification for privileged actions', () => {
+  const ADMIN2 = uid(41);
+  const NEWBIE = uid(42);
+  const PLATFORM = uid(43);
+  beforeAll(async () => {
+    for (const [u, e] of [[ADMIN2, 'admin2@h.test'], [NEWBIE, 'newbie@h.test'], [PLATFORM, 'platform@h.test']] as const) await t.addUser(u, e);
+    await t.db.query(`insert into public.platform_admins (user_id) values ($1)`, [PLATFORM]);
+  });
+
+  it('platform verification needs aal2', async () => {
+    const o = (await as(ADMIN2, () => t.rpc('mr_register_organization', [{ name: 'MFA Org' }]))) as string;
+    const req = await as(ADMIN2, () => t.rpc('mr_request_verification', [o, 'We run a loan closet at the community center.']));
+    await expect(t.as(PLATFORM, () => t.rpc('mr_pending_verifications', []), 'aal1')).rejects.toThrow(/Two-step verification is required/);
+    await expect(t.as(PLATFORM, () => t.rpc('mr_review_verification', [req, 'approved', '']), 'aal1')).rejects.toThrow(/Two-step verification/);
+    await t.as(PLATFORM, () => t.rpc('mr_review_verification', [req, 'approved', '']), 'aal2');
+  });
+
+  it('staff changes need aal2; ordinary coordinator work does not', async () => {
+    await expect(t.as(COORD, () => t.rpc('mr_add_member', [org, 'newbie@h.test', 'coordinator']), 'aal1')).rejects.toThrow(/Two-step/);
+    await expect(t.as(COORD, () => t.rpc('mr_remove_member', [org, NEWBIE]), 'aal1')).rejects.toThrow(/Two-step/);
+    expect(await t.as(COORD, () => t.rpc('mr_create_equipment', [org, { type: 'Walker', description: 'Folding walker', condition: 'Good', weightCapacity: 300, seatWidth: null, region: 'Charlotte', notes: '' }]), 'aal1')).toMatch(/^EQ-/);
+  });
+
+  it('the owner can switch the organization-admin requirement off in an emergency (platform stays on)', async () => {
+    await t.db.query(`update public.security_settings set require_mfa_org_admin = false where id = 1`);
+    await t.as(COORD, () => t.rows(`select * from public.mr_org_invitations($1)`, [org]), 'aal1');
+    await t.db.query(`update public.security_settings set require_mfa_org_admin = true where id = 1`);
+    await t.db.query(`delete from public.security_settings`);
+    await expect(t.as(COORD, () => t.rows(`select * from public.mr_org_invitations($1)`, [org]), 'aal1')).rejects.toThrow(/Two-step/); // missing row = required
+    await t.db.query(`insert into public.security_settings (id) values (1)`);
+  });
+
+  it('clients cannot read or change the security settings', async () => {
+    await expect(as(COORD, () => t.rows(`select * from public.security_settings`))).rejects.toThrow(/permission denied/);
+    await expect(as(COORD, () => t.db.query(`update public.security_settings set require_mfa_org_admin = false`))).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe('0010 staff invitations', () => {
+  const INVITEE = uid(51);
+  const STRANGER = uid(52);
+  beforeAll(async () => {
+    await t.addUser(INVITEE, 'Invitee@H.test');
+    await t.addUser(STRANGER, 'stranger@h.test');
+  });
+  const members = async () => (await t.rows<{ user_id: string; role: string }>(`select user_id, role from public.memberships where org_id = $1`, [org])).map((r) => `${r.user_id}:${r.role}`);
+
+  it('inviting does not add anyone until they accept, and known and unknown emails get the same result', async () => {
+    const before = await members();
+    const known = await as(COORD, () => t.rpc('mr_add_member_by_email', [org, 'invitee@h.test', 'coordinator']));
+    const unknown = await as(COORD, () => t.rpc('mr_add_member_by_email', [org, 'nobody-has-this@h.test', 'coordinator']));
+    expect(known).toEqual(unknown);
+    expect(await members()).toEqual(before);
+    const pending = await as(COORD, () => t.rows<{ email: string }>(`select * from public.mr_org_invitations($1)`, [org]));
+    expect(pending.map((p) => p.email).sort()).toEqual(['invitee@h.test', 'nobody-has-this@h.test']);
+  });
+
+  it('only the invited account can see and accept the invitation', async () => {
+    const mine = (await as(INVITEE, () => t.rows<{ id: number; org_name: string; role: string }>(`select * from public.mr_my_invitations()`)));
+    expect(mine).toHaveLength(1);
+    expect(mine[0]!.role).toBe('coordinator');
+    expect(await as(STRANGER, () => t.rows(`select * from public.mr_my_invitations()`))).toEqual([]);
+    await expect(as(STRANGER, () => t.rpc('mr_respond_invitation', [mine[0]!.id, true]))).rejects.toThrow(/no longer valid/);
+    await as(INVITEE, () => t.rpc('mr_respond_invitation', [mine[0]!.id, true]));
+    expect(await members()).toContain(`${INVITEE}:coordinator`);
+    await expect(as(INVITEE, () => t.rpc('mr_respond_invitation', [mine[0]!.id, true]))).rejects.toThrow(/no longer valid/); // single use
+  });
+
+  it('expired, declined and revoked invitations cannot be accepted', async () => {
+    await as(COORD, () => t.rpc('mr_add_member_by_email', [org, 'stranger@h.test', 'admin']));
+    const [inv] = await as(STRANGER, () => t.rows<{ id: number }>(`select id from public.mr_my_invitations()`));
+    await t.db.query(`update public.org_invitations set expires_at = now() - interval '1 minute' where id = $1`, [inv!.id]);
+    await expect(as(STRANGER, () => t.rpc('mr_respond_invitation', [inv!.id, true]))).rejects.toThrow(/no longer valid/);
+    await as(COORD, () => t.rpc('mr_add_member_by_email', [org, 'stranger@h.test', 'admin'])); // new invitation
+    const [inv2] = await as(STRANGER, () => t.rows<{ id: number }>(`select id from public.mr_my_invitations()`));
+    await as(COORD, () => t.rpc('mr_revoke_invitation', [org, inv2!.id]));
+    await expect(as(STRANGER, () => t.rpc('mr_respond_invitation', [inv2!.id, true]))).rejects.toThrow(/no longer valid/);
+    expect(await members()).not.toContain(`${STRANGER}:admin`);
+  });
+
+  it('an existing member’s role changes directly; the last administrator cannot be removed or demoted', async () => {
+    await as(COORD, () => t.rpc('mr_add_member_by_email', [org, 'invitee@h.test', 'admin']));
+    expect(await members()).toContain(`${INVITEE}:admin`);
+    await as(COORD, () => t.rpc('mr_remove_member', [org, INVITEE]));
+    await expect(as(COORD, () => t.rpc('mr_remove_member', [org, COORD]))).rejects.toThrow(/at least one administrator/);
+    await expect(as(COORD, () => t.rpc('mr_add_member_by_email', [org, 'c@h.test', 'coordinator']))).rejects.toThrow(/at least one administrator/);
+  });
+
+  it('invitations are not readable from the table directly', async () => {
+    await expect(as(INVITEE, () => t.rows(`select * from public.org_invitations`))).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe('0010 organization website', () => {
+  it('only http(s) addresses are stored, whichever client sends them', async () => {
+    for (const bad of ['javascript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'https://ok.example/<script>', 'ftp://x.example', 'https://']) {
+      await expect(as(COORD, () => t.rpc('mr_update_org_settings', [org, { website: bad }]))).rejects.toThrow(/https:\/\//);
+      await expect(as(OTHER, () => t.rpc('mr_register_organization', [{ name: 'Bad Site Org', website: bad }]))).rejects.toThrow(/https:\/\//);
+    }
+    await as(COORD, () => t.rpc('mr_update_org_settings', [org, { website: 'https://loancloset.example.org/about' }]));
+    await as(COORD, () => t.rpc('mr_update_org_settings', [org, { website: '' }]));
+  });
+});
+
+describe('0010 pilot metrics completeness', () => {
+  it('reports the median sample size and handoffs excluded for missing dates', async () => {
+    const m = (await as(COORD, () => t.rpc('mr_pilot_metrics', [org, null]))) as Record<string, number>;
+    expect(m).toHaveProperty('median_days_sample');
+    expect(m).toHaveProperty('handoffs_missing_dates');
+    expect(m.handoffs_missing_dates).toBe(0);
+  });
+});
+
+describe('function privileges (whole schema)', () => {
+  it('no internal helper is callable by clients, and visitors can call only the public read functions', async () => {
+    const rows = await t.rows<{ proname: string; anon: boolean; authd: boolean }>(`
+      select p.proname, has_function_privilege('anon', p.oid, 'execute') as anon, has_function_privilege('authenticated', p.oid, 'execute') as authd
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and (p.proname like 'mr\\_%' or p.proname like '\\_mr\\_%')`);
+    expect(rows.filter((r) => r.proname.startsWith('_mr_') && (r.anon || r.authd)).map((r) => r.proname)).toEqual([]);
+    expect(rows.filter((r) => r.anon).map((r) => r.proname).sort()).toEqual(['mr_photo_is_public', 'mr_photo_readable', 'mr_public_listings', 'mr_public_organizations', 'mr_public_stats', 'mr_rate_hit']);
+    expect(rows.find((r) => r.proname === 'mr_bootstrap_organization')!.authd).toBe(false);
+  });
+});

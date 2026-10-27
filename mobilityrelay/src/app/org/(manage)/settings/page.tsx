@@ -9,6 +9,7 @@ import { Badge, Button, Card, CardHeader, Checkbox, EmptyState, Field, Input, Pa
 import { useToast } from '@/components/ui/toast';
 import { fmtDate } from '@/components/status';
 import { myMemberships } from '@/lib/platform/api';
+import { isMfaRequired, StepUp } from '@/components/account/mfa';
 import { rpc } from '@/lib/supabase/client';
 import { useAsync } from '@/lib/use-async';
 import { DEFAULT_DEADLINE_REWARD, DEFAULT_PREFERENCE_PENALTY, LEGACY_WEIGHTS } from '@/lib/engine/types';
@@ -191,37 +192,65 @@ function OrgEditor({ sb, orgId }: { sb: SupabaseClient; orgId: string }) {
 
 function Members({ sb, orgId }: { sb: SupabaseClient; orgId: string }) {
   const toast = useToast();
+  const [verified, setVerified] = useState(0);
   const list = useAsync(() => rpc<{ user_id: string; email: string; role: string; added_at: string }[]>(sb, 'mr_org_members', { p_org: orgId }), [sb, orgId]);
+  const invites = useAsync(
+    () => rpc<{ id: number; email: string; role: string; expires_at: string }[]>(sb, 'mr_org_invitations', { p_org: orgId }).catch(() => null),
+    [sb, orgId, verified],
+  );
   const [email, setEmail] = useState('');
   const [role, setRole] = useState('coordinator');
+  const act = async (fn: () => Promise<unknown>, ok: string) => {
+    try {
+      await fn();
+      toast.success(ok);
+      list.reload();
+      invites.reload();
+      return true;
+    } catch (e) {
+      toast.error(isMfaRequired(e) ? 'Confirm it is you with your authenticator code first (above).' : e instanceof Error ? e.message : 'Could not save');
+      return false;
+    }
+  };
   return (
     <Card aria-labelledby="mem-h">
-      <CardHeader id="mem-h" title="Staff" description="Coordinators manage inventory, verify requests and run matching. People must create an account before you add them." />
+      <CardHeader id="mem-h" title="Staff" description="Coordinators inspect equipment, verify requests and run matching. Administrators also manage settings and staff. Changing staff needs two-step verification." />
+      <div className="px-4 pt-4"><StepUp sb={sb} onVerified={() => setVerified((n) => n + 1)} /></div>
       <ul className="divide-y divide-line">
         {(list.data ?? []).map((m) => (
-          <li key={m.user_id} className="flex flex-wrap items-center gap-2 px-4 py-2.5 text-sm">
-            <span className="font-medium">{m.email}</span><Badge tone="outline">{m.role}</Badge><span className="text-ink-3">since {fmtDate(m.added_at)}</span>
-            <Button size="sm" variant="ghost" className="ml-auto" onClick={async () => { try { await rpc(sb, 'mr_remove_member', { p_org: orgId, p_user: m.user_id }); list.reload(); } catch (e) { toast.error(e instanceof Error ? e.message : 'Could not remove'); } }}>Remove</Button>
+          <li key={m.user_id} className="flex flex-wrap items-center gap-2 px-4 py-2.5 text-base">
+            <span className="font-medium">{m.email}</span><Badge tone="outline">{m.role}</Badge><span className="text-ink-2">since {fmtDate(m.added_at)}</span>
+            <Button size="sm" variant="ghost" className="ml-auto" onClick={() => act(() => rpc(sb, 'mr_remove_member', { p_org: orgId, p_user: m.user_id }), 'Removed from staff.')}>Remove</Button>
           </li>
         ))}
       </ul>
+      {!!invites.data?.length && (
+        <div className="border-t border-line px-4 py-3">
+          <h3 className="text-base font-bold">Invitations waiting for an answer</h3>
+          <ul className="mt-1 divide-y divide-line">
+            {invites.data.map((i) => (
+              <li key={i.id} className="flex flex-wrap items-center gap-2 py-2 text-base">
+                <span>{i.email}</span><Badge tone="outline">{i.role}</Badge><span className="text-ink-2">expires {fmtDate(i.expires_at)}</span>
+                <Button size="sm" variant="ghost" className="ml-auto" onClick={() => act(() => rpc(sb, 'mr_revoke_invitation', { p_org: orgId, p_id: i.id }), 'Invitation withdrawn.')}>Withdraw</Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <form
         className="flex flex-wrap items-end gap-3 border-t border-line px-4 py-4"
         onSubmit={async (e) => {
           e.preventDefault();
-          try {
-            await rpc(sb, 'mr_add_member_by_email', { p_org: orgId, p_email: email.trim(), p_role: role });
-            setEmail('');
-            toast.success('Member added.');
-            list.reload();
-          } catch (err) {
-            toast.error(err instanceof Error ? err.message : 'Could not add');
-          }
+          const ok = await act(
+            () => rpc(sb, 'mr_add_member_by_email', { p_org: orgId, p_email: email.trim(), p_role: role }),
+            'Done. Someone new receives an invitation to accept from their account (they need a MobilityRelay account with this email). An existing member’s role is changed straight away.',
+          );
+          if (ok) setEmail('');
         }}
       >
         <Field label="Email" htmlFor="m-e"><Input id="m-e" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         <Field label="Role" htmlFor="m-r"><Select id="m-r" value={role} onChange={(e) => setRole(e.target.value)}><option value="coordinator">Coordinator</option><option value="admin">Administrator</option></Select></Field>
-        <Button type="submit">Add</Button>
+        <Button type="submit">Invite or change role</Button>
       </form>
     </Card>
   );

@@ -57,3 +57,13 @@ export function useTf() {
 export function T({ k }: { k: MessageKey }) {
   return <>{useT()(k)}</>;
 }
+
+/** Dates in the reader's language (month names in Spanish for Spanish readers). */
+export function useDates() {
+  const { lang } = useContext(Ctx);
+  const locale = lang === 'es' ? 'es-US' : 'en-US';
+  return {
+    date: useCallback((iso: string) => new Date(iso).toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' }), [locale]),
+    dateTime: useCallback((iso: string) => new Date(iso).toLocaleString(locale, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }), [locale]),
+  };
+}

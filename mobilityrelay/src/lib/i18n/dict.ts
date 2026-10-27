@@ -7,6 +7,7 @@ import { enSearch, esSearch } from './dict-search';
 import { enAuth, esAuth } from './dict-auth';
 import { enForms, esForms } from './dict-forms';
 import { enAccount, esAccount } from './dict-account';
+import { enSecurity, esSecurity } from './dict-security';
 
 const enCore = {
   'nav.find': 'Find equipment',
@@ -178,6 +179,6 @@ const esCore: Record<CoreKey, string> = {
   'footer.disclaimer': 'MobilityRelay no es un servicio médico y no decide qué equipo es médicamente adecuado para nadie.',
 };
 
-export const en = { ...enCore, ...enSearch, ...enAuth, ...enForms, ...enAccount };
+export const en = { ...enCore, ...enSearch, ...enAuth, ...enForms, ...enAccount, ...enSecurity };
 export type MessageKey = keyof typeof en;
-export const es: Record<MessageKey, string> = { ...esCore, ...esSearch, ...esAuth, ...esForms, ...esAccount };
+export const es: Record<MessageKey, string> = { ...esCore, ...esSearch, ...esAuth, ...esForms, ...esAccount, ...esSecurity };

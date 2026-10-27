@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { safeHttpUrl } from '@/lib/safe-url';
 import { ExternalLink, MapPin } from 'lucide-react';
 import { NotConfigured } from '@/components/auth-gate';
 import { Badge, Card, EmptyState, Skeleton } from '@/components/ui/primitives';
@@ -50,8 +51,8 @@ export function OrgDirectory() {
                     <MapPin className="h-4 w-4" aria-hidden /> {o.public_address}
                   </a>
                 )}
-                {o.website && (
-                  <a className="inline-flex items-center gap-1 text-accent hover:underline" href={o.website} target="_blank" rel="noreferrer noopener">
+                {safeHttpUrl(o.website) && (
+                  <a className="inline-flex items-center gap-1 text-accent hover:underline" href={safeHttpUrl(o.website)!} target="_blank" rel="noreferrer noopener">
                     <ExternalLink className="h-4 w-4" aria-hidden /> Website
                   </a>
                 )}

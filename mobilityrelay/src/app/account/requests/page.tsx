@@ -8,12 +8,11 @@ import { AuthGate, Breadcrumbs } from '@/components/auth-gate';
 import { Badge, Button, PageHeader, Skeleton } from '@/components/ui/primitives';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
-import { fmtDate, fmtDateTime } from '@/components/status';
 import { myRequests, type MyRequest } from '@/lib/platform/api';
 import { Thread } from '@/components/platform/thread';
 import { rpc } from '@/lib/supabase/client';
 import { useAsync } from '@/lib/use-async';
-import { useT, useTf } from '@/lib/i18n';
+import { useDates, useT, useTf } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/i18n/dict';
 import { LoadError } from '@/components/load-error';
 
@@ -47,6 +46,7 @@ const typeList = (t: (k: MessageKey) => string, types: string[]) => types.map((x
 
 function List({ sb }: { sb: SupabaseClient }) {
   const t = useT();
+  const { date: fmtDate, dateTime: fmtDateTime } = useDates();
   const tf = useTf();
   const toast = useToast();
   const { data, loading, error, reload } = useAsync(() => myRequests(sb), [sb]);

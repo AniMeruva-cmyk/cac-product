@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 
-export async function createDb(migrations = ['0001_schema.sql', '0002_functions.sql', '0003_platform.sql', '0004_safety.sql', '0005_private_photos.sql', '0006_rate_limits.sql', '0007_safety_hardening.sql', '0008_pilot_metrics.sql', '0009_org_accepted_equipment.sql']) {
+export async function createDb(migrations = ['0001_schema.sql', '0002_functions.sql', '0003_platform.sql', '0004_safety.sql', '0005_private_photos.sql', '0006_rate_limits.sql', '0007_safety_hardening.sql', '0008_pilot_metrics.sql', '0009_org_accepted_equipment.sql', '0010_admin_security.sql']) {
   const db = new PGlite();
   await db.exec(`
     create schema auth;
@@ -16,8 +16,10 @@ export async function createDb(migrations = ['0001_schema.sql', '0002_functions.
     grant execute on function auth.uid() to anon, authenticated;
   `);
   for (const f of migrations) await db.exec(readFileSync(path.join(__dirname, '../../supabase/migrations', f), 'utf8'));
-  const as = async <T>(uid: string | null, fn: () => Promise<T>): Promise<T> => {
+  /** Act as a user. `aal` is the session's assurance level from the access token (aal2 = signed in with two-step verification). */
+  const as = async <T>(uid: string | null, fn: () => Promise<T>, aal: 'aal1' | 'aal2' = 'aal2'): Promise<T> => {
     await db.exec(`select set_config('request.jwt.claim.sub', '${uid ?? ''}', false)`);
+    await db.exec(`select set_config('request.jwt.claims', '${uid ? JSON.stringify({ sub: uid, role: 'authenticated', aal }) : ''}', false)`);
     await db.exec(uid ? 'set role authenticated' : 'set role anon');
     try {
       return await fn();
