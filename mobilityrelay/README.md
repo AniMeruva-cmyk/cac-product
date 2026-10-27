@@ -21,9 +21,10 @@ Requires Node.js 20+.
 | --- | --- |
 | `npm run dev` | Development server |
 | `npm run build && npm start` | Production build and server |
-| `npm test` | Unit, integration (incl. real-Postgres migration tests) and security tests (189 on `pilot-readiness`; see [TEST_REPORT.md](docs/TEST_REPORT.md)) |
+| `npm test` | Unit, integration (incl. real-Postgres migration tests) and security tests (212 on `release-candidate`; see [TEST_REPORT.md](docs/TEST_REPORT.md)) |
+| `npm run test:stack` | Tests against real Supabase servers: a local stack (`scripts/local-stack`) or a hosted **staging** project; see [STAGING.md](docs/STAGING.md) |
 | `npm run test:legacy` | The original prototype's 10 tests, run unchanged in Node |
-| `npm run test:e2e` | Playwright end-to-end and accessibility tests, 64 on `pilot-readiness` (run `npx playwright install chromium` once) |
+| `npm run test:e2e` | Playwright end-to-end and accessibility tests, 74 on `release-candidate` (run `npx playwright install chromium` once) |
 | `npm run experiment` | Reproduces the README experiment and benchmarks the solver |
 | `npm run check` | typecheck + lint + tests + legacy tests + build |
 | `python3 scripts/validate_documentation.py` | Checks that relative links in the README files resolve (Python 3.10+, standard library; development utility only) |

@@ -52,14 +52,14 @@ Congressional App Challenge 2026
 
 The project exists in two versions. This README describes both and labels every difference.
 
-| | **Production (release A)** | **Development branch `pilot-readiness`** |
+| | **Production (release A)** | **Development branches `pilot-readiness` → `release-candidate`** |
 |---|---|---|
 | What it is | The Congressional App Challenge submission | Pilot-readiness work done after the submission |
-| Where | [mobilityrelay.vercel.app](https://mobilityrelay.vercel.app/), built from `main` | Branch `pilot-readiness` on GitHub. **Not deployed.** |
+| Where | [mobilityrelay.vercel.app](https://mobilityrelay.vercel.app/), built from `main` | Branch `release-candidate` (built on `pilot-readiness`). **Not deployed.** |
 | Framework | Next.js 15.5.28, Zod 3.25, MapLibre GL 4.7, Vitest 3.2 | Next.js 16.4.3, Zod 4.6, MapLibre GL 6.16, Vitest 5.0 |
-| Database migrations | `0001`–`0004` (applied to the live Supabase project) | `0001`–`0009` (`0005`–`0009` not applied to production) |
-| Spanish | Navigation, homepage, display settings, search questions, footer | Every recipient and donor journey (search, forms, account pages) |
-| Tests (latest recorded) | Vitest 143/143, Playwright 54/54, original prototype 10/10 | Vitest 189/189, Playwright 64/64, original prototype 10/10 |
+| Database migrations | `0001`–`0004` (applied to the live Supabase project) | `0001`–`0010` (`0005`–`0010` not applied to production) |
+| Spanish | Navigation, homepage, display settings, search questions, footer | Every customer page, including information and policy pages; staff pages say in Spanish that they are English-only |
+| Tests (latest recorded) | Vitest 143/143, Playwright 54/54, original prototype 10/10 | Vitest 212/212, Playwright 74/74, original prototype 10/10; against real Supabase servers (local stack): 48 API tests and 8 browser journeys |
 
 Branch-only features are marked **(branch)** throughout this document. Anything unmarked exists in both versions. The deployment process for the branch (a separate staging database and a Vercel preview first) is in [DEPLOYMENT.md §6](mobilityrelay/docs/DEPLOYMENT.md#6-staging-before-production-branch-pilot-readiness).
 
@@ -379,7 +379,7 @@ Versions are the exact installed versions from each branch's `package-lock.json`
 | Backend | Next.js route handlers | as above | as above | `/api/health`, and the optional AI listing assistant and search parser |
 | | [Zod](https://zod.dev/) | 3.25.76 | 4.6.7 | Validation for every form and API input |
 | | Anthropic Claude API (optional) | `claude-haiku-4-5` default | same | Draft form fields from a sentence; sentence-to-filters search. Off unless a server key is set |
-| Database | [PostgreSQL](https://www.postgresql.org/) on [Supabase](https://supabase.com/) | migrations 0001–0004 | 0001–0009 | Tables, row-level security, server-side functions, auth, photo storage |
+| Database | [PostgreSQL](https://www.postgresql.org/) on [Supabase](https://supabase.com/) | migrations 0001–0004 | 0001–0010 | Tables, row-level security, server-side functions, auth, photo storage |
 | | `@supabase/supabase-js` | 2.118.0 | 2.118.0 | Database and auth client |
 | | SQL (PL/pgSQL) | | | Every write path, state machine and safety re-check |
 | Optimization | Hungarian algorithm in TypeScript | | | Exact assignment solver (`src/lib/engine/hungarian.ts`) |
@@ -445,7 +445,7 @@ flowchart TB
 
 **Row-level security.** Every table has RLS. Donors and recipients see only their own donations, requests, messages, notifications and saved listings; staff see only their own organization; public visitors see only listings that the database itself has filtered and rounded.
 
-**Storage.** Photos live in a Supabase Storage bucket limited to 5 MB JPEG, PNG or WebP, and each user can write only under their own folder. In production the bucket is public with unguessable paths, listed only for approved items. **(branch)** The bucket is private: every read goes through a storage policy and a one-hour signed URL, and a photo is publicly readable only while its item is listed.
+**Storage.** Photos live in a Supabase Storage bucket limited to 5 MB JPEG, PNG or WebP, and each user can write only under their own folder. In production the bucket is public with unguessable paths, listed only for approved items. **(branch)** The bucket is private: every read goes through a storage policy and a 10-minute signed URL, and a photo is publicly readable only while its item is listed. A signed URL already issued keeps working until it expires, even after withdrawal (verified against the real Storage API).
 
 **Transactional approvals.** `mr_approve_proposal` and `mr_approve_override` re-check every hard rule (`_mr_incompatibility`), refuse stale proposals and vetoed pairs, and create the handoff and reservation in one transaction. Partial unique indexes make double booking impossible even if two approvals race.
 
@@ -494,7 +494,8 @@ cac-product/                       repository root
     │       ├── i18n/              English and Spanish dictionaries
     │       └── ai/                optional server-only Claude integration and local fallback parser
     ├── supabase/
-    │   ├── migrations/            0001–0009 SQL migrations (0005–0009 on the branch only)
+    │   ├── migrations/            0001–0010 SQL migrations (0005–0010 on the branch only)
+    │   ├── rollback/              tested down scripts for 0005–0010
     │   └── bootstrap.sql          makes a chosen account the platform administrator
     ├── tests/
     │   ├── unit/                  engine, solver, legacy parity, routing, i18n, rate limit…
@@ -694,8 +695,9 @@ Any transition not shown is rejected by both the TypeScript commands and the SQL
 | `0007_safety_hardening.sql` | Checklist-only approval, trigger-based stale proposals, reviewer id | Branch only |
 | `0008_pilot_metrics.sql` | Pilot metrics from an organization's own records | Branch only |
 | `0009_org_accepted_equipment.sql` | Equipment types each organization accepts | Branch only |
+| `0010_admin_security.sql` | Two-step verification for administrators, staff invitations, website shape check, pilot-metric completeness | Branch only |
 
-**Applying them safely.** Run each file once, in order, as its own query in the Supabase SQL editor. None drops or rewrites existing data, and each file begins with a rollback note. Apply `0005`–`0009` together with the matching code deployment: the private bucket in `0005` needs the signed-URL code, or photos stop showing. Test them first on a separate staging project, as described in [DEPLOYMENT.md §6](mobilityrelay/docs/DEPLOYMENT.md#6-staging-before-production-branch-pilot-readiness). All migrations are also exercised automatically on every `npm test` run, in embedded PostgreSQL.
+**Applying them safely.** Follow [MIGRATIONS.md](mobilityrelay/docs/MIGRATIONS.md): back up first, apply in order, administrators enrol in two-step verification before `0010`, run the verification queries. None drops or rewrites existing data; tested rollback scripts are in `supabase/rollback/`. Apply `0005`–`0010` together with the matching code deployment: the private bucket in `0005` needs the signed-URL code, or photos stop showing. Test them first on a separate staging project, as described in [STAGING.md](mobilityrelay/docs/STAGING.md). Fresh install, upgrade from a populated `0004` database, backup/restore and rollback were tested against Supabase's own servers run locally. All migrations are also exercised automatically on every `npm test` run, in embedded PostgreSQL.
 
 ---
 
@@ -786,7 +788,9 @@ Many people who need mobility equipment are older adults, and many requests are 
 
 **Production, release A (`main`).** Recorded on 26 October 2026 in [TEST_REPORT.md](mobilityrelay/docs/TEST_REPORT.md) on `main`: Vitest 143/143, Playwright 54/54, original prototype tests 10/10, typecheck and lint pass, experiment exact match. These are separate results for a separate version and are not combined with the branch figures above.
 
-**Not yet tested on either version:** Firefox and WebKit, manual screen-reader testing, the hosted account flows end to end, usability sessions with real people, and an external security review.
+**Branch `release-candidate` (27 October 2026, not deployed):** Vitest 212/212, Playwright 74/74, prototype tests 10/10, experiment exact match, `npm audit` 0; against real Supabase servers on a local stack, 48 API tests (auth, storage, RLS, rate limiter, MFA, workflow) and 8 browser journeys; upgrade, restore and rollback scripts pass. Lighthouse: public pages 93–99, demo pages 79–83. Details in [TEST_REPORT.md](mobilityrelay/docs/TEST_REPORT.md).
+
+**Not yet tested on either version:** hosted Supabase staging and a Vercel preview, Firefox and WebKit (browser downloads blocked in the build environment), manual screen-reader testing, usability sessions with real people, and an external security review.
 
 ---
 
@@ -814,9 +818,9 @@ Many people who need mobility equipment are older adults, and many requests are 
 - **Real organizations needed.** The inspection checklists, priority weights and workflows need review and adaptation by an actual equipment-reuse program.
 - **Usability testing needed.** No sessions with older adults, caregivers or coordinators have taken place, and no manual assistive-technology testing has been done.
 - **External review needed.** No external security review, penetration test, accessibility audit, legal review or HIPAA assessment has been done.
-- **Routing.** Distances are straight-line estimates by default, labelled as such. Road distances need a self-hosted or licensed OSRM-compatible server **(branch)**; the public OSRM demo server is not suitable for production. Neither measures accessible transportation.
+- **Routing.** Distances are straight-line estimates by default, labelled as such. Road distances need a self-hosted or licensed OSRM-compatible server **(branch)**; the public OSRM demo server is not suitable for production. When only a straight-line estimate is available, a recipient's hard travel limit is checked against 1.4 × the estimate and the coordinator is asked to confirm the trip **(release-candidate)**. Neither measures accessible transportation.
 - **Unverified integrations.** The Claude-powered features have been tested through their fallback parser but not with a production API key; email notifications need an email provider that is not included; map tiles depend on OpenFreeMap's availability.
-- **Spanish.** Drafted with AI and not yet reviewed by a fluent speaker; staff-facing pages and database-written notifications are English only.
+- **Spanish.** Drafted with AI and not yet reviewed by a fluent speaker; staff-facing pages are English only, and notification details written by the database stay in English (titles are translated).
 - **Browsers.** Automated tests run only in Chromium.
 - **Scale.** The browser solver handles about 800 × 1,000 in a second; larger queues would need per-region runs or a server worker.
 
