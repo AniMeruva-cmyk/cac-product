@@ -60,13 +60,27 @@ describe('secrets', () => {
     expect(ignored).toMatch(/^\.env\.local$/m);
   });
 
-  it.skipIf(!existsSync(path.join(root, '.next/static')))('client bundle contains no service-role key or private keys', () => {
+  it.skipIf(!existsSync(path.join(root, '.next/static')))('client bundle contains no service-role key or private keys (only the public anon key)', () => {
     const files = walk(path.join(root, '.next/static')).filter((f) => f.endsWith('.js'));
     expect(files.length).toBeGreaterThan(0);
     const hits: string[] = [];
     for (const f of files) {
       const t = readFileSync(f, 'utf8');
-      for (const re of SECRET_PATTERNS) if (re.test(t)) hits.push(`${path.relative(root, f)} ~ ${re}`);
+      for (const re of SECRET_PATTERNS) {
+        if (re.source.startsWith('eyJ')) continue; // JWTs are checked by role below
+        if (re.test(t)) hits.push(`${path.relative(root, f)} ~ ${re}`);
+      }
+      // The public anon key is a JWT and belongs in the bundle of a configured build.
+      // Any other JWT role (service_role, authenticated, ...) must never ship.
+      for (const m of t.matchAll(/eyJhbGciOiJ[A-Za-z0-9_-]{10,}\.([A-Za-z0-9_-]{10,})\.[A-Za-z0-9_-]{10,}/g)) {
+        let role = 'unreadable';
+        try {
+          role = JSON.parse(Buffer.from(m[1]!, 'base64url').toString()).role ?? 'none';
+        } catch {
+          /* keep 'unreadable' */
+        }
+        if (role !== 'anon') hits.push(`${path.relative(root, f)} ~ JWT with role ${role}`);
+      }
     }
     expect(hits).toEqual([]);
   });
