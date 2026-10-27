@@ -123,6 +123,29 @@ describe.skipIf(!configured)('organization workflow end to end (real APIs)', () 
     await rpc(w.adminA.sb, 'mr_update_org_settings', { p_org: w.orgA, p: { acceptsDonations: true, acceptsRequests: true } });
   });
 
+  it('concurrent approvals: the same item can be handed to only one request, even when approvals race', async () => {
+    const eq = await rpc<string>(w.donor.sb, 'mr_submit_donation', { p_org: w.orgA, p: { ...donation, description: 'Race walker' } });
+    await rpc(w.coordA.sb, 'mr_record_inspection', { p_org: w.orgA, p_id: eq, p_outcome: 'approved', p_notes: 'ok', p_checklist: CHECKLIST });
+    const reqs: string[] = [];
+    for (const ps of ['C.A.', 'C.B.']) {
+      // staff-entered, already verified requests (keeps this test independent of per-person request limits)
+      reqs.push(await rpc<string>(w.coordA.sb, 'mr_create_request', { p_org: w.orgA, p: { ...request, pseudonym: ps, verified: true } }));
+    }
+    // two coordinator sessions approve different pairings for the same item at the same moment
+    const res = await Promise.all(reqs.map((rq) => w.coordA.sb.rpc('mr_approve_override', { p_org: w.orgA, p_equipment: eq, p_request: rq, p_reason: 'Race condition test' })));
+    expect(res.filter((r) => !r.error)).toHaveLength(1);
+    expect(Number(sql(`select count(*) from public.handoffs where org_id = '${w.orgA}' and equipment_id = '${eq}' and status in ('approved','reserved','handed_off')`))).toBe(1);
+    // the same proposal approved twice at once yields one handoff
+    const eq2 = await rpc<string>(w.donor.sb, 'mr_submit_donation', { p_org: w.orgA, p: { ...donation, description: 'Race walker 2' } });
+    await rpc(w.coordA.sb, 'mr_record_inspection', { p_org: w.orgA, p_id: eq2, p_outcome: 'approved', p_notes: 'ok', p_checklist: CHECKLIST });
+    const loser = res.findIndex((r) => r.error);
+    await rpc(w.coordA.sb, 'mr_record_match_run', { p_org: w.orgA, p: { mode: 'v2', fillReward: 1, ms: 1, metrics: {}, fcfsMetrics: {}, proposals: [{ equipmentId: eq2, requestId: reqs[loser]!, miles: 1, cost: {} }] } });
+    const p = sql(`select id from public.proposed_matches where org_id = '${w.orgA}' and equipment_id = '${eq2}' and status = 'proposed'`);
+    const twice = await Promise.all([1, 2].map(() => w.coordA.sb.rpc('mr_approve_proposal', { p_org: w.orgA, p_proposal: p })));
+    expect(twice.filter((r) => !r.error)).toHaveLength(1);
+    expect(Number(sql(`select count(*) from public.handoffs where org_id = '${w.orgA}' and equipment_id = '${eq2}'`))).toBe(1);
+  });
+
   it('pilot metrics count only this organization’s records', async () => {
     const before = await rpc<Record<string, number>>(w.adminB.sb, 'mr_pilot_metrics', { p_org: w.orgB });
     expect(before.donations_received).toBe(0);

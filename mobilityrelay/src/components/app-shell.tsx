@@ -243,7 +243,11 @@ function ShellInner({ children }: { children: ReactNode }) {
           ) : ready ? (
             children
           ) : (
-            <div className="space-y-4" aria-busy="true" aria-label="Loading">
+            <div className="space-y-4" aria-busy="true">
+              {/* Announced once; the shapes below hold the layout so nothing jumps when data arrives. */}
+              <p role="status" className="text-lg text-ink-2">
+                {base === '/demo' ? 'Loading the demo workspace (fictional data, kept in this browser)…' : 'Loading your organization’s records…'}
+              </p>
               <Skeleton className="h-8 w-64" />
               <div className="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4">
                 {Array.from({ length: 8 }, (_, i) => (
